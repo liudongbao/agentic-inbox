@@ -61,3 +61,15 @@ const reply = sent.emails.find((mail) => mail.subject === `Re: ${original.subjec
 assert.equal(reply.in_reply_to, `${run}-forwarded@example.net`);
 assert.equal(reply.thread_id, original.thread_id);
 console.log("Local Worker outbox: compose, reply, original thread");
+
+const inboundReply = [
+	`From: ${sender}`, `To: ${mailbox}`, `Subject: Re: ${original.subject}`,
+	`Message-ID: <${run}-next@example.net>`, `In-Reply-To: <${run}-forwarded@example.net>`,
+	`References: <${run}-forwarded@example.net>`, "", "Simulated threaded reply",
+].join("\r\n");
+const replyPath = new URLSearchParams({ from: sender, to: mailbox });
+await request(`/cdn-cgi/local/email?${replyPath}`, { method: "POST", body: inboundReply }, [200, 202, 204]);
+const refreshedInbox = await (await request(`${api}?folder=inbox`, {}, [200])).json();
+const threadedInbound = refreshedInbox.emails.find((mail) => mail.subject === `Re: ${original.subject}`);
+assert.equal(threadedInbound.thread_id, original.thread_id);
+console.log("Local Worker inbound reply: actual Message-ID matched the stored thread");

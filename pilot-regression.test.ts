@@ -157,7 +157,7 @@ test("decodes a forwarded attachment and preserves reply headers on inbound mail
 	const env = {
 		EMAIL_ADDRESSES: [mailbox],
 		BUCKET: { head: async () => true, put: async (_key: string, bytes: Uint8Array) => { attachment = bytes; } },
-		MAILBOX: { idFromName: (id: string) => id, get: () => ({ createEmail: async (...args: unknown[]) => writes.push(args) }) },
+		MAILBOX: { idFromName: (id: string) => id, get: () => ({ findThreadByMessageIds: async () => null, createEmail: async (...args: unknown[]) => writes.push(args) }) },
 	};
 	await Reflect.apply(receiveEmail, undefined, [{ to: mailbox, raw: new Blob([payload]).stream(), rawSize: payload.length }, env]);
 	assert.equal(new TextDecoder().decode(attachment), "inbox fixture");
@@ -175,6 +175,24 @@ test("rejects an unknown envelope recipient even when To names the mailbox", asy
 	const env = { EMAIL_ADDRESSES: [mailbox], BUCKET: { head: async () => { throw new Error("Unexpected storage read"); } } };
 	await Reflect.apply(receiveEmail, undefined, [{ to: "unknown@example.com", setReject: (message: string) => effects.push(message) }, env]);
 	assert.deepEqual(effects, ["Mailbox unavailable"]);
+});
+
+test("matches incoming reply headers to the stored conversation by actual Message-ID", async () => {
+	const payload = new TextEncoder().encode(`From: ${external}\r\nTo: ${mailbox}\r\nSubject: Re: Pilot\r\nIn-Reply-To: <child@example.net>\r\nReferences: <root@example.net> <child@example.net>\r\n\r\nReply`);
+	const recorded: string[] = [];
+	const env = {
+		EMAIL_ADDRESSES: [mailbox],
+		BUCKET: { head: async () => true },
+		MAILBOX: { idFromName: (id: string) => id, get: () => ({
+			findThreadByMessageIds: async (ids: string[]) => {
+				assert.deepEqual(ids, ["child@example.net", "root@example.net"]);
+				return "existing-conversation";
+			},
+			createEmail: async (_folder: string, email: { thread_id: string }) => { recorded.push(email.thread_id); },
+		}) },
+	};
+	await Reflect.apply(receiveEmail, undefined, [{ to: mailbox, raw: new Blob([payload]).stream(), rawSize: payload.length }, env]);
+	assert.deepEqual(recorded, ["existing-conversation"]);
 });
 
 for (const route of ["", "/original/reply", "/original/forward"]) {
@@ -208,6 +226,7 @@ for (const route of ["", "/original/reply", "/original/forward"]) {
 	test(`${route || "compose"} submits BCC and attachment before filing the sent message`, async () => {
 		const effects: string[] = [];
 		const submitted: { from: string; to: string; raw: string }[] = [];
+		const filed: Record<string, unknown>[] = [];
 		const attachment = { filename: "fixture.txt", content: "aW5ib3ggZml4dHVyZQ0K", type: "text/plain", disposition: "attachment" };
 		const binaryAttachment = { filename: "fixture.bin", content: "AP+A", type: "application/octet-stream", disposition: "attachment" };
 		const env = {
@@ -216,15 +235,17 @@ for (const route of ["", "/original/reply", "/original/forward"]) {
 				checkSendRateLimit: async () => null,
 				getEmail: async () => ({ id: "original", message_id: "original@example.net", email_references: '["parent@example.net"]', thread_id: "thread" }),
 				markThreadRead: async () => undefined,
-				createEmail: async () => effects.push("filed"),
+				createEmail: async (_folder: string, email: Record<string, unknown>) => { filed.push(email); effects.push("filed"); },
 			}) },
-			EMAIL: { send: async (value: { from: string; to: string; raw: string }) => { submitted.push(value); effects.push("provider"); return { messageId: "receipt" }; } },
+			EMAIL: { send: async (value: { from: string; to: string; raw: string }) => { submitted.push(value); effects.push("provider"); return { messageId: "<actual-provider@example.net>" }; } },
 		};
 		const response = await Reflect.apply(app.request, app, [
 			`/api/v1/mailboxes/${mailbox}/emails${route}`,
 			{ method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: external, bcc: "owner@example.net", from: mailbox, subject: "Pilot", text: "Test only", attachments: [attachment, binaryAttachment] }) }, env,
 		]);
 		assert.equal(response.status, 202);
+		assert.equal((await response.json()).delivery_status, "submitted");
+		assert.equal(filed[0].message_id, "actual-provider@example.net");
 		assert.deepEqual(effects, ["provider", "provider", "attachment", "attachment", "filed"]);
 		assert.deepEqual(submitted.map(({ to }) => to), [external, "owner@example.net"]);
 		assert.equal(submitted[0].raw, submitted[1].raw);

@@ -740,6 +740,23 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Threading helpers (raw SQL) ────────────────────────────────
 
+	async findThreadByMessageIds(ids: string[]): Promise<string | null> {
+		const candidates = [...new Set(ids)].slice(0, 100);
+		if (candidates.length === 0) return null;
+		const placeholders = candidates.map(() => "?").join(", ");
+		const matches = [...this.ctx.storage.sql.exec<{ message_id: string; thread_id: string }>(
+			`SELECT message_id, thread_id FROM emails
+			 WHERE message_id IN (${placeholders}) AND thread_id IS NOT NULL
+			 ORDER BY date DESC`,
+			...candidates,
+		)];
+		for (const id of candidates) {
+			const row = matches.find((entry) => entry.message_id === id);
+			if (row) return row.thread_id;
+		}
+		return null;
+	}
+
 	async findThreadBySubject(subject: string, senderAddress?: string): Promise<string | null> {
 		const normalized = subject
 			.replace(/^(?:(?:re|fwd?|fw|aw|wg|r[eé]f|sv)\s*:\s*)+/i, "")

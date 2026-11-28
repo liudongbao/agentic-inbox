@@ -294,7 +294,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			else if (mode === "forward" && originalId) await forwardMutation.mutateAsync({ mailboxId, emailId: originalId, email });
 			else await sendEmailMutation.mutateAsync({ mailboxId, email });
 			if (draftId) deleteEmailMutation.mutate({ mailboxId, id: draftId });
-			toastManager.add({ title: "Email sent!" });
+			toastManager.add({ title: "Submitted for delivery", description: "Check Email Service Activity for the delivery result." });
 			if (useUIStore.getState().composeOptions === composeOptions) onClose();
 		} catch (err: unknown) { const message = (err instanceof Error ? err.message : null) || "Failed to send email."; setError(message); toastManager.add({ title: message, variant: "error" }); }
 		finally { operationPending.current = false; setIsSending(false); }

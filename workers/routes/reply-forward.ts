@@ -10,7 +10,7 @@ import type { EmailFull } from "../lib/schemas";
 import {
 	validateSender,
 	SenderValidationError,
-	generateMessageId,
+	providerMessageId,
 	buildReferencesChain,
 	buildThreadingHeaders,
 	resolveOriginalEmail,
@@ -38,15 +38,15 @@ export async function handleReplyEmail(c: AppContext) {
 	const originalEmail = await resolveOriginalEmail(stub, rawOriginal);
 	const { originalMsgId, references, threadId: thread_id } = buildReferencesChain(originalEmail);
 
-	let toStr: string, fromEmail: string, fromDomain: string;
+	let toStr: string, fromEmail: string;
 	try {
-		({ toStr, fromEmail, fromDomain } = validateSender(to, from, mailboxId));
+		({ toStr, fromEmail } = validateSender(to, from, mailboxId));
 	} catch (e) {
 		if (e instanceof SenderValidationError) return c.json({ error: e.message }, 400);
 		throw e;
 	}
 
-	const { messageId, outgoingMessageId } = generateMessageId(fromDomain);
+	const messageId = crypto.randomUUID();
 
 	const rateLimitError = await (stub as unknown as RateLimitStub)
 		.checkSendRateLimit();
@@ -59,6 +59,7 @@ export async function handleReplyEmail(c: AppContext) {
 		headers: buildThreadingHeaders(originalMsgId, references),
 	});
 	if ("error" in delivery) return c.json({ error: delivery.error }, 502);
+	const outgoingMessageId = providerMessageId(delivery.messageId);
 	const attachmentData = await storeAttachments(c.env.BUCKET, messageId, attachments);
 
 	await stub.createEmail(
@@ -83,7 +84,7 @@ export async function handleReplyEmail(c: AppContext) {
 				...(bcc ? [{ key: "bcc", value: Array.isArray(bcc) ? bcc.join(", ") : bcc }] : []),
 				{ key: "subject", value: subject },
 				{ key: "date", value: new Date().toISOString() },
-				{ key: "message-id", value: `<${outgoingMessageId}>` },
+				...(outgoingMessageId ? [{ key: "message-id", value: `<${outgoingMessageId}>` }] : []),
 				...(originalMsgId ? [{ key: "in-reply-to", value: `<${originalMsgId}>` }] : []),
 				...(references.length > 0 ? [{ key: "references", value: references.map((r: string) => `<${r}>`).join(" ") }] : []),
 			]),
@@ -93,7 +94,7 @@ export async function handleReplyEmail(c: AppContext) {
 
 	await stub.markThreadRead(thread_id);
 
-	return c.json({ id: messageId, status: "sent" }, 202);
+	return c.json({ id: messageId, status: "sent", delivery_status: "submitted" }, 202);
 }
 
 export async function handleForwardEmail(c: AppContext) {
@@ -111,15 +112,15 @@ export async function handleForwardEmail(c: AppContext) {
 
 	await resolveOriginalEmail(stub, rawOriginal);
 
-	let toStr: string, fromEmail: string, fromDomain: string;
+	let toStr: string, fromEmail: string;
 	try {
-		({ toStr, fromEmail, fromDomain } = validateSender(to, from, mailboxId));
+		({ toStr, fromEmail } = validateSender(to, from, mailboxId));
 	} catch (e) {
 		if (e instanceof SenderValidationError) return c.json({ error: e.message }, 400);
 		throw e;
 	}
 
-	const { messageId, outgoingMessageId } = generateMessageId(fromDomain);
+	const messageId = crypto.randomUUID();
 
 	const rateLimitError = await (stub as unknown as RateLimitStub)
 		.checkSendRateLimit();
@@ -129,6 +130,7 @@ export async function handleForwardEmail(c: AppContext) {
 
 	const delivery = await sendFromInbox(c.env.EMAIL, { to, cc, bcc, from, subject, html, text, attachments });
 	if ("error" in delivery) return c.json({ error: delivery.error }, 502);
+	const outgoingMessageId = providerMessageId(delivery.messageId);
 	const attachmentData = await storeAttachments(c.env.BUCKET, messageId, attachments);
 
 	await stub.createEmail(
@@ -153,11 +155,11 @@ export async function handleForwardEmail(c: AppContext) {
 				...(bcc ? [{ key: "bcc", value: Array.isArray(bcc) ? bcc.join(", ") : bcc }] : []),
 				{ key: "subject", value: subject },
 				{ key: "date", value: new Date().toISOString() },
-				{ key: "message-id", value: `<${outgoingMessageId}>` },
+				...(outgoingMessageId ? [{ key: "message-id", value: `<${outgoingMessageId}>` }] : []),
 			]),
 		},
 		attachmentData,
 	);
 
-	return c.json({ id: messageId, status: "sent" }, 202);
+	return c.json({ id: messageId, status: "sent", delivery_status: "submitted" }, 202);
 }

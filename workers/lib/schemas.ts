@@ -97,4 +97,5 @@ export const SendEmailRequestSchema = z
 export const SendEmailResponseSchema = z.object({
 	id: z.string(),
 	status: z.string(),
+	delivery_status: z.literal("submitted"),
 });

@@ -10,7 +10,7 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 - **Dependencies:** updated and aligned the React Router runtime and build packages, upgraded Tiptap and Zod, and removed unused AI and MCP dependencies from the pilot.
 - **Access:** requires a signed Cloudflare Access token for the configured audience and operator. The browser entry point is private, preview URLs are disabled, and AI auto-drafting and MCP are disabled in this edition.
 - **Inbound mail:** selects the mailbox using the SMTP envelope recipient. Only approved, provisioned addresses are accepted. An optional verified destination receives a copy after the original and its attachments are stored.
-- **Sending:** waits for Cloudflare's send result before filing a Sent copy. The interface surfaces refusals and reports partial acceptance separately.
+- **Sending:** waits for Cloudflare's send result before filing a Sent copy. The interface reports submission for delivery and surfaces refusals and partial acceptance. It stores Cloudflare's Message-ID for reply headers and uses inbound reference headers to find the existing conversation.
 - **Attachments:** supports uploads in new messages and replies, retains original attachments when forwarding, and saves attachments in drafts. Sends files as bytes to the structured binding and explicitly encodes MIME when a message contains an ordinary text attachment.
 
 ## Usage and validation
@@ -22,7 +22,7 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 
 | Site | Use | Status |
 | --- | --- | --- |
-| Site A | Customer-service mailbox pilot | Private Worker deployed. Outbound delivery tested with an external mailbox. The site's existing provider still handles production inbound mail. |
+| Site A | Customer-service mailbox pilot | Private Worker deployed. QQ received new mail, a reply grouped in the original conversation and a manual forward. All tested attachments matched. The site's existing provider still handles production inbound mail. |
 
 The pilot is for one operator across provisioned mailboxes. Reporting partial delivery requires checking provider activity before resending. Public inbound routing, full round-trip threading, and automatic forwarding are cutover checks rather than assumptions.
 
