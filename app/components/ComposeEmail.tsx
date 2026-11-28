@@ -1,3 +1,4 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
@@ -7,6 +8,7 @@ import { FloppyDiskIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useParams } from "react-router";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
+import ComposeAttachments from "./ComposeAttachments";
 import { useUIStore } from "~/hooks/useUIStore";
 
 export default function ComposeEmail() {
@@ -36,12 +38,15 @@ export default function ComposeEmail() {
 		formTitle,
 		handleSaveDraft,
 		handleSend,
+		attachments,
+		addAttachments,
+		removeAttachment,
 	} = useComposeForm(mailboxId, folder);
 
 	return (
 		<Dialog.Root
 			open={isComposeModalOpen}
-			onOpenChange={(open) => !open && !isSending && closeComposeModal()}
+			onOpenChange={(open) => !open && !isSending && !isSavingDraft && closeComposeModal()}
 		>
 			<Dialog size="lg" className="p-6 max-h-[85vh] overflow-y-auto">
 				<Dialog.Title className="text-lg font-semibold mb-5">
@@ -106,13 +111,19 @@ export default function ComposeEmail() {
 						</Text>
 						<RichTextEditor value={body} onChange={setBody} />
 					</div>
-					<div className="flex justify-between items-center pt-2">
+					<ComposeAttachments
+						attachments={attachments}
+						addAttachments={addAttachments}
+						removeAttachment={removeAttachment}
+						disabled={isSending || isSavingDraft}
+					/>
+					<div className="flex flex-wrap justify-between items-center gap-2 pt-2">
 						<Button
 							type="button"
 							variant="ghost"
 							size="sm"
 							onClick={closeComposeModal}
-							disabled={isSending}
+							disabled={isSending || isSavingDraft}
 						>
 							Discard
 						</Button>
@@ -122,7 +133,7 @@ export default function ComposeEmail() {
 								variant="secondary"
 								size="sm"
 								loading={isSavingDraft}
-								disabled={isSending}
+								disabled={isSending || isSavingDraft}
 								icon={<FloppyDiskIcon size={14} />}
 								onClick={handleSaveDraft}
 							>

@@ -1,3 +1,4 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
@@ -17,6 +18,7 @@ import {
 import { useDeleteEmail, useForwardEmail, useReplyToEmail, useSaveDraft, useSendEmail } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
 import { useUIStore } from "~/hooks/useUIStore";
+import { composeAttachmentLimit, prepareComposeAttachments, storedComposeAttachments, type ComposeAttachment } from "~/lib/compose-attachments";
 
 function appendUniqueAddress(
 	addresses: string[],
@@ -181,6 +183,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const [error, setError] = useState<string | null>(null);
 	const [isSavingDraft, setIsSavingDraft] = useState(false);
 	const [isSending, setIsSending] = useState(false);
+	const [attachments, setAttachments] = useState<ComposeAttachment[]>([]);
+	const operationPending = useRef(false);
+	const savedDraftId = useRef<string | undefined>(undefined);
 	const lastInitializedOptionsRef = useRef<typeof composeOptions | null>(null);
 	const isDraftEdit = !!composeOptions.draftEmail;
 
@@ -207,21 +212,52 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setShowCcBcc(initialFields.showCcBcc);
 		setSubject(initialFields.subject);
 		setBody(initialFields.body);
+		savedDraftId.current = composeOptions.draftEmail?.id;
+		const sourceEmail = composeOptions.draftEmail ?? (composeOptions.mode === "forward" ? composeOptions.originalEmail : undefined);
+		setAttachments(sourceEmail ? storedComposeAttachments(sourceEmail.id, sourceEmail.attachments) : []);
 	}, [composeOptions, currentMailbox?.email, sigBlock]);
 
+	const addAttachments = (files: File[]) => {
+		if (operationPending.current) return;
+		const next = [...attachments, ...files.map((file) => ({
+			key: crypto.randomUUID(),
+			filename: file.name,
+			size: file.size,
+			file,
+		}))];
+		const limit = composeAttachmentLimit(next);
+		setError(limit);
+		if (!limit) setAttachments(next);
+	};
+
+	const removeAttachment = (key: string) => {
+		if (operationPending.current) return;
+		setAttachments((current) => current.filter((item) => item.key !== key));
+		setError(null);
+	};
+
 	const handleSaveDraft = async () => {
-		if (!mailboxId || isSending) return; setIsSavingDraft(true); setError(null);
+		if (!mailboxId || operationPending.current) return;
+		operationPending.current = true;
+		setIsSavingDraft(true);
+		setError(null);
 		try {
-			await saveDraftMutation.mutateAsync({ mailboxId, draft: {
+			const reply = composeOptions.mode === "reply" || composeOptions.mode === "reply-all";
+			const draft = await saveDraftMutation.mutateAsync({ mailboxId, draft: {
 				to,
 				cc: cc || undefined,
 				bcc: bcc || undefined,
 				subject,
 				body,
-				in_reply_to: composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to || undefined,
-				thread_id: composeOptions.originalEmail?.thread_id || composeOptions.draftEmail?.thread_id || undefined,
-				draft_id: composeOptions.draftEmail?.id || undefined,
+				in_reply_to: reply ? composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to || undefined : undefined,
+				thread_id: reply ? composeOptions.originalEmail?.thread_id || composeOptions.draftEmail?.thread_id || undefined : undefined,
+				draft_id: savedDraftId.current,
+				attachments: await prepareComposeAttachments(mailboxId, attachments),
 			} });
+			if (useUIStore.getState().composeOptions === composeOptions) {
+				savedDraftId.current = draft.id;
+				setAttachments(storedComposeAttachments(draft.id, draft.attachments));
+			}
 			toastManager.add({ title: "Draft saved!" });
 		}
 		catch (err: unknown) {
@@ -229,11 +265,11 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			setError(message);
 			toastManager.add({ title: message, variant: "error" });
 		}
-		finally { setIsSavingDraft(false); }
+		finally { operationPending.current = false; setIsSavingDraft(false); }
 	};
 
 	const handleSend = async (e: FormEvent, onClose: () => void) => {
-		e.preventDefault(); if (isSending) return; setError(null);
+		e.preventDefault(); if (operationPending.current) return; setError(null);
 		if (!currentMailbox || !mailboxId) { setError("No mailbox selected."); return; }
 		const toRecipients = splitEmailList(to);
 		if (toRecipients.length === 0) { setError("Add at least one recipient."); return; }
@@ -249,18 +285,20 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			html: body,
 			text: htmlToPlainText(body),
 		};
-		const draftId = composeOptions.draftEmail?.id; const mode = composeOptions.mode; const originalId = composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to;
+		const draftId = savedDraftId.current; const mode = composeOptions.mode; const originalId = composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to;
+		operationPending.current = true;
 		setIsSending(true); toastManager.add({ title: "Sending email..." });
 		try {
-			if ((mode === "reply" || mode === "reply-all") && originalId) await replyMutation.mutateAsync({ mailboxId, emailId: originalId, email: emailData });
-			else if (mode === "forward" && originalId) await forwardMutation.mutateAsync({ mailboxId, emailId: originalId, email: emailData });
-			else await sendEmailMutation.mutateAsync({ mailboxId, email: emailData });
+			const email = { ...emailData, attachments: await prepareComposeAttachments(mailboxId, attachments) };
+			if ((mode === "reply" || mode === "reply-all") && originalId) await replyMutation.mutateAsync({ mailboxId, emailId: originalId, email });
+			else if (mode === "forward" && originalId) await forwardMutation.mutateAsync({ mailboxId, emailId: originalId, email });
+			else await sendEmailMutation.mutateAsync({ mailboxId, email });
 			if (draftId) deleteEmailMutation.mutate({ mailboxId, id: draftId });
 			toastManager.add({ title: "Email sent!" });
-			onClose();
+			if (useUIStore.getState().composeOptions === composeOptions) onClose();
 		} catch (err: unknown) { const message = (err instanceof Error ? err.message : null) || "Failed to send email."; setError(message); toastManager.add({ title: message, variant: "error" }); }
-		finally { setIsSending(false); }
+		finally { operationPending.current = false; setIsSending(false); }
 	};
 
-	return { to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel };
+	return { to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel, attachments, addAttachments, removeAttachment };
 }

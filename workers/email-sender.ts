@@ -1,6 +1,10 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
+
+import { decodeAttachment } from "./lib/attachments";
+import { PartialEmailDelivery, sendRawEmail } from "./lib/raw-email";
 
 /**
  * Email sending via Cloudflare Email Service binding.
@@ -41,6 +45,10 @@ export async function sendEmail(
 	binding: SendEmail,
 	params: SendEmailParams,
 ): Promise<{ messageId: string }> {
+	// A raw MIME attachment lets us force Base64 for text files and keep their exact line endings.
+	if (params.attachments?.some(({ disposition, type }) => disposition === "attachment" && /^text\//i.test(type))) {
+		return sendRawEmail(binding, params);
+	}
 	const message: Record<string, unknown> = {
 		to: params.to,
 		from: params.from,
@@ -59,7 +67,8 @@ export async function sendEmail(
 
 	if (params.attachments && params.attachments.length > 0) {
 		message.attachments = params.attachments.map((att) => ({
-			content: att.content,
+			// The hosted binding treats string content as text. Pass bytes so it encodes the file once.
+			content: decodeAttachment(att.content),
 			filename: att.filename,
 			type: att.type,
 			disposition: att.disposition,
@@ -69,4 +78,17 @@ export async function sendEmail(
 
 	const result = await binding.send(message as any);
 	return { messageId: result.messageId };
+}
+
+export async function sendFromInbox(binding: SendEmail, params: SendEmailParams) {
+	try {
+		return await sendEmail(binding, params);
+	} catch (error) {
+		if (error instanceof PartialEmailDelivery) return { error: error.message };
+		const code = (error as { code?: unknown } | null)?.code;
+		if (typeof code === "string" && /^E_[A-Z0-9_]+$/.test(code) && code !== "E_INTERNAL_SERVER_ERROR") {
+			return { error: `Cloudflare Email Sending rejected this message (${code}).` };
+		}
+		return { error: "Cloudflare Email Sending could not confirm the result. Check Email Sending Activity before retrying." };
+	}
 }

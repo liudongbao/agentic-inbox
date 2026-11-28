@@ -1,3 +1,4 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
@@ -534,14 +535,14 @@ export class MailboxDO extends DurableObject<Env> {
 		return { threadId, markedRead: true };
 	}
 
-	async deleteEmail(id: string) {
+	async deleteEmail(id: string, expectedFolder?: string) {
 		const email = this.db
-			.select({ id: schema.emails.id })
+			.select({ folder: schema.emails.folder_id })
 			.from(schema.emails)
 			.where(eq(schema.emails.id, id))
 			.get();
 
-		if (!email) return null;
+		if (!email || (expectedFolder && expectedFolder !== email.folder)) return null;
 
 		const emailAttachments = this.db
 			.select({

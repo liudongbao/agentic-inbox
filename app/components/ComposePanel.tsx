@@ -1,3 +1,4 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
@@ -7,6 +8,7 @@ import { FloppyDiskIcon, PaperPlaneTiltIcon, XIcon } from "@phosphor-icons/react
 import { useParams } from "react-router";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
+import ComposeAttachments from "./ComposeAttachments";
 
 export default function ComposePanel() {
 	const { mailboxId, folder } = useParams<{
@@ -35,6 +37,9 @@ export default function ComposePanel() {
 		handleSend,
 		closeCompose,
 		closePanel,
+		attachments,
+		addAttachments,
+		removeAttachment,
 	} = useComposeForm(mailboxId, folder);
 
 	return (
@@ -50,7 +55,7 @@ export default function ComposePanel() {
 						size="sm"
 						icon={<XIcon size={18} />}
 						onClick={closeCompose}
-						disabled={isSending}
+						disabled={isSending || isSavingDraft}
 						aria-label="Close compose"
 					/>
 				</div>
@@ -71,6 +76,7 @@ export default function ComposePanel() {
 							<div className="flex-1 flex items-center gap-2 min-w-0">
 								<Input
 									type="text"
+									aria-label="To"
 									placeholder="recipient@example.com"
 									size="sm"
 									value={to}
@@ -130,6 +136,7 @@ export default function ComposePanel() {
 							<div className="flex-1">
 								<Input
 									type="text"
+									aria-label="Subject"
 									placeholder="Email subject"
 									size="sm"
 									value={subject}
@@ -146,12 +153,18 @@ export default function ComposePanel() {
 							onChange={setBody}
 						/>
 					</div>
+					<ComposeAttachments
+						attachments={attachments}
+						addAttachments={addAttachments}
+						removeAttachment={removeAttachment}
+						disabled={isSending || isSavingDraft}
+					/>
 				</div>
 
 				{/* Footer actions */}
 				<div className="mt-auto px-4 py-3 border-t border-kumo-line bg-kumo-fill/30 shrink-0 md:px-6">
-					<div className="flex items-center justify-between">
-						<Button type="button" variant="ghost" size="sm" onClick={closeCompose} disabled={isSending}>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<Button type="button" variant="ghost" size="sm" onClick={closeCompose} disabled={isSending || isSavingDraft}>
 							Discard
 						</Button>
 						<div className="flex items-center gap-2">
@@ -160,7 +173,7 @@ export default function ComposePanel() {
 								variant="secondary"
 								size="sm"
 								loading={isSavingDraft}
-								disabled={isSending}
+								disabled={isSending || isSavingDraft}
 								icon={<FloppyDiskIcon size={14} />}
 								onClick={handleSaveDraft}
 							>

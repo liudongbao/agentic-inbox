@@ -1,0 +1,7 @@
+Agentic Inbox — private mailbox pilot
+Based on Cloudflare Agentic Inbox (https://github.com/cloudflare/agentic-inbox).
+The upstream work is Copyright (c) 2026 Cloudflare, Inc. and is distributed
+under the Apache License, Version 2.0. See LICENSE.
+
+package.json and package-lock.json were modified by the liudongbao fork.
+The other modified upstream files carry a modification notice.
