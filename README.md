@@ -1,6 +1,8 @@
 <!-- Modified from Cloudflare Agentic Inbox by the liudongbao fork. -->
 # Agentic Inbox — private mailbox pilot
 
+[简体中文](README.zh-CN.md) · English
+
 A fork of [Cloudflare Agentic Inbox](https://github.com/cloudflare/agentic-inbox), based on [upstream commit `48039bb`](https://github.com/cloudflare/agentic-inbox/tree/48039bb6785af34e592c2966f87cde2b255c4c80). This edition is a single-operator webmail pilot for approved site mailboxes. It uses Cloudflare Workers, SQLite Durable Objects, R2, Email Routing and Email Sending.
 
 The upstream project and this fork retain the [Apache 2.0 license](LICENSE). This is an independent fork maintained outside Cloudflare.
@@ -14,14 +16,16 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 - **Attachments:** supports uploads in new messages and replies, retains original attachments when forwarding, and saves attachments in drafts. Sends files as bytes to the structured binding and explicitly encodes MIME when a message contains an ordinary text attachment.
 
 - **Mailbox views:** cards and list both show unread mailboxes first. Chinese/English, layout, and system/light/dark appearance are independent browser preferences.
-- **Display settings:** comfortable and compact rows, plus a right-side or full-width message view. Preferences persist after reload. The full-width reader provides a keyboard-accessible return to the same list.
+- **Display settings:** comfortable and compact rows, plus right, below, or full-width message views. Preferences persist after reload. The full-width reader provides a keyboard-accessible return to the same list.
 - **Search:** search the current mailbox or all configured mailboxes. The all-mailbox view shows a bounded preview per mailbox, flags any partial failures, and opens a result in its owning mailbox. Date filters use UTC.
 - **Customer follow-up:** per-mailbox queues for conversations that need a reply, are waiting for the customer, or are resolved. New incoming messages reopen tracked conversations. Recipient lists and sending still use the mailbox context. Per-mailbox text templates are inserted into a draft for review.
+- **Organization:** mailbox-scoped labels, exact sender-domain and subject rules, read-only rule preview, customer-category defaults, and inbox snoozing. New replies release a pending reminder. Older messages without thread IDs are snoozed individually.
+- **Signatures:** optional plain-text signatures can be edited in mailbox settings.
 - **Sender identity:** compose forms and saved draft previews show the active mailbox address before submission.
 - **Order mail operations:** an optional named service binding exposes redacted delivery history for one explicitly configured active mailbox. The view separates original and replacement attempts, and asks for confirmation before requesting a server-guarded replacement. A deployment without the binding keeps this view disabled.
-- **Mailbox tools:** select conversations on the current page to mark them read or unread, archive, move, recoverably delete, or download. Downloads are ZIP files containing selected attachments or message JSON plus attachments, with a 32 MB input limit. Print preview uses plain text. Forwarding can optionally move the original to Trash after accepted submission.
+- **Mailbox tools:** select conversations on the current page to mark them read or unread, archive, move, recoverably delete, or download. Downloads are ZIP files containing selected attachments or reconstructed standard .eml files with embedded attachments, with a 32 MiB batch limit that includes .eml encoding overhead. Print preview uses plain text. Forwarding can optionally move the original to Trash after accepted submission.
 
-The mailbox tools were exercised locally using synthetic messages, including plain-text print preview, folder-scoped bulk actions, binary attachment ZIP comparisons, and accepted and refused forwarding. The display preferences were checked with 16 synthetic mailboxes, including refresh, a direct mailbox URL, and a narrow viewport. These checks are for this source candidate.
+The mailbox tools were exercised locally using synthetic messages, including plain-text print preview, folder-scoped bulk actions, binary attachment ZIP comparisons, and accepted and refused forwarding. The display preferences were checked with 16 synthetic mailboxes, including refresh, a direct mailbox URL, and a narrow viewport. These are earlier synthetic checks. The fixed organization release and its production readback are described in the pilot notes.
 
 ## Usage and validation
 
@@ -68,4 +72,4 @@ node --test .wrangler/pilot-regression.test.cjs
 
 Run `npm run build` and `npx wrangler deploy --dry-run` with your chosen release configuration before uploading. Keep the exact Git commit and resulting Cloudflare version ID in your deployment record.
 
-See [the pilot notes](docs/pilot-notes.md) for the verification history and current limits.
+See [the pilot notes](docs/pilot-notes.md) for the verification history and current limits, and [the operations and lessons guide](docs/operations.en.md) for daily use, deployment, acceptance and rollback. Both documents have corresponding Chinese versions.

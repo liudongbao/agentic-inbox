@@ -1,5 +1,7 @@
 # Pilot notes
 
+[简体中文](pilot-notes.zh-CN.md) · English
+
 The pilot started from Cloudflare Agentic Inbox commit `48039bb`. The work took place in a separate Worker and storage instance. The public fork keeps its example configuration independent of the deployed account.
 
 The initial pilot on 2026-11-28 was checked with a clean lockfile install, TypeScript, the application build, and 19 automated cases. npm's advisory audit reported zero known vulnerabilities for that lockfile. The subsequent automation and rollback release passed 29 automated cases, TypeScript, the application build and the local Workerd smoke test.
@@ -79,8 +81,16 @@ Open **Organize mail** inside a mailbox to create or rename labels, view labeled
 
 Use **Preview matches** to list historical incoming matches in the current mailbox before enabling a rule. The read-only preview does not apply a label or reclassify mail. Enabled rules apply to new incoming messages. In a message, **Labels and reminder** adds or removes labels without moving the message. Snoozing an inbox conversation hides it from the inbox list until it is due or receives a new reply. Due conversations appear near the top of the inbox. Older messages grouped only by subject can be snoozed individually. Reminders appear in the web app.
 
-Select messages and choose **Export .eml** for a ZIP containing a standard MIME message for each selection. Each file includes its stored body and attachments, with original message and reply identifiers and original date when available. Exports are reconstructed from stored data. They do not preserve original authentication signatures or byte-for-byte originals. The existing attachment-only ZIP remains available.
+Select messages and choose **Export .eml** for a ZIP containing one standard MIME message per exported email in the current folder. Selected conversations are expanded and duplicate messages are removed. Each file includes its stored body and attachments, with original message and reply identifiers and original date when available. Exports are reconstructed from stored data. They do not preserve original authentication signatures or byte-for-byte originals. The existing attachment-only ZIP remains available.
 
 The language switch covers folder empty states, built-in folders, tooltips, toolbar labels, pagination, and send failure feedback. Under **Display settings**, choose right, below, or off for the reading pane. Below keeps the list and reader visible in the same viewport on desktop and mobile. Mailbox settings expose an optional plain-text signature.
 
 Run `node multi-domain-smoke.mjs` for the two-mailbox rule preview, label and reminder checks. The fixtures use synthetic addresses and local storage.
+
+## Documentation and release scope
+
+The organization release source is `f0cea1194228d5068ea2ae6623a07b06a9bd2048`. Its build, TypeScript check, 29 existing mail regressions, three rule/MIME tests and two-mailbox Workerd checks passed. The deployed application exposed organization settings and the below reading pane in an authenticated browser. Desktop and mobile checks used browser viewports, including 390 and 320 CSS pixels. The browser download bridge did not return a ZIP path. A separate programmatic check invoked the existing ZIP export path and parsed the resulting MIME and attachment bytes successfully.
+
+An application integration subsequently routed Site A submission review notices directly into its support mailbox. The operator completed the production form security check and confirmed receipt there with no QQ copy. That integration is maintained in the site repository. Other sites need their own integration. The unified order lookup and replacement screen is currently connected to Site A. Other migrated transaction senders still need their own adapters for that screen.
+
+See [operations and lessons](operations.en.md) for feature coverage, deployment, validation and rollback.
