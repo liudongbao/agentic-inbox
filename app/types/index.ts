@@ -67,3 +67,9 @@ export interface Folder {
 	unreadCount: number;
 	pendingCount?: number;
 }
+
+type MailState = "submitted" | "delivered" | "bounced" | "unknown" | "not_sent";
+export type OrderMailAttempt = { status: MailState; submittedAt: number | null; observedAt: number | null };
+export type OrderMailView = {
+	orderId: string; orderState: "paid" | "refunded"; original: OrderMailAttempt; resend: OrderMailAttempt | null; canResend: boolean;
+};

@@ -3,7 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import type { Attachment, Email, Folder, Mailbox } from "~/types";
+import type { Attachment, Email, Folder, Mailbox, OrderMailView } from "~/types";
 import type { ReplyTemplate, SupportState } from "../../shared/support-workflow";
 import type { OutboundAttachment } from "../../shared/outbound-attachments";
 
@@ -101,7 +101,7 @@ interface EmailListResponse {
 const api = {
 	// Config
 	getConfig: () =>
-		get<{ domains: string[]; emailAddresses: string[] }>("/api/v1/config"),
+		get<{ domains: string[]; emailAddresses: string[]; orderMailMailbox?: string }>("/api/v1/config"),
 
 	// Mailboxes
 	listMailboxes: () => get<Mailbox[]>("/api/v1/mailboxes"),
@@ -174,6 +174,11 @@ const api = {
 		put<ReplyTemplate>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/reply-templates/${encodeURIComponent(template.id)}`, template),
 	deleteReplyTemplate: (mailboxId: string, id: string) =>
 		del<void>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/reply-templates/${encodeURIComponent(id)}`),
+
+	getOrderMail: (mailboxId: string, orderId: string, signal?: AbortSignal) =>
+		get<OrderMailView>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/order-mail`, {params: {orderId}, signal}),
+	resendOrderMail: (mailboxId: string, orderId: string) =>
+		post<{result:string}>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/order-mail`, {orderId}),
 
 	// Search
 	searchEmails: (mailboxId: string, params: Record<string, string>, signal?: AbortSignal) =>

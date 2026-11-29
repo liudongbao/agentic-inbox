@@ -16,6 +16,9 @@ import {
 	TrashIcon,
 	TrayIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import api from "~/services/api";
+import { queryKeys } from "~/queries/keys";
 import { useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate, useParams } from "react-router";
 import { Folders, SYSTEM_FOLDER_IDS } from "shared/folders";
@@ -81,6 +84,7 @@ export default function Sidebar() {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const openComposeModal = useUIStore((state) => state.openComposeModal);
+	const { data: config } = useQuery({ queryKey: queryKeys.config, queryFn: () => api.getConfig(), staleTime: 60_000 });
 	const { data: folders = [] } = useFolders(mailboxId);
 	const { t } = useInboxLocale();
 	const createFolderMutation = useCreateFolder();
@@ -185,6 +189,10 @@ export default function Sidebar() {
 					label={t("Customer follow-up", "客服跟进")}
 					onClick={handleNavClick}
 				/>
+				{config?.orderMailMailbox && config.orderMailMailbox === mailboxId && (
+					<FolderLink to={`/mailbox/${mailboxId}/order-mail`} icon={<PaperPlaneTiltIcon size={18} />}
+						label={t("Order email", "订单邮件")} onClick={handleNavClick} />
+				)}
 				{/* Custom folders */}
 				{customFolders.length > 0 && (
 					<div className="pt-5">

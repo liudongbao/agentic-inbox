@@ -13,4 +13,9 @@ export interface Env extends Cloudflare.Env {
 	FEISHU_INBOX_APP_SECRET?: string;
 	FEISHU_INBOX_OWNER_OPEN_ID?: string;
 	AI?: Ai;
+	ORDER_MAIL_MAILBOX?: string;
+	ORDER_MAIL_OPERATIONS?: {
+		lookup(orderId: string): Promise<{ httpStatus: number; order?: unknown }>;
+		resend(orderId: string): Promise<{ httpStatus: number; result?: string }>;
+	};
 }

@@ -97,7 +97,35 @@ app.get("/api/v1/config", (c) => {
 	const domainsRaw = c.env.DOMAINS || "";
 	const domains = domainsRaw.split(",").map((d) => d.trim()).filter(Boolean);
 	const emailAddresses = c.env.EMAIL_ADDRESSES ?? [];
-	return c.json({ domains, emailAddresses });
+	const orderMailMailbox = c.env.ORDER_MAIL_OPERATIONS ? c.env.ORDER_MAIL_MAILBOX : undefined;
+	return c.json({ domains, emailAddresses, orderMailMailbox });
+});
+
+// -- Order email operations (behind the Worker Access check) --------
+
+app.on(["GET", "POST"], "/api/v1/mailboxes/:mailboxId/order-mail", requireActiveMailbox, async (c) => {
+	const mailbox = c.req.param("mailboxId")!;
+	const ops = c.env.ORDER_MAIL_OPERATIONS;
+	if (!ops || !c.env.ORDER_MAIL_MAILBOX || c.env.ORDER_MAIL_MAILBOX.toLowerCase() !== mailbox.toLowerCase()) {
+		return c.json({ error: "Order mail is unavailable for this mailbox" }, 404);
+	}
+	c.header("Cache-Control", "no-store");
+	const order = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+	if (c.req.method === "POST") {
+		const origin = c.req.header("Origin");
+		if (!origin || origin !== new URL(c.req.url).origin || !/^application\/json(?:;|$)/i.test(c.req.header("Content-Type") ?? "")) {
+			return c.json({ error: "Forbidden" }, 403);
+		}
+		const body = z.object({ orderId: order }).strict().parse(await c.req.json());
+		const result = await ops.resend(body.orderId);
+		if (result.httpStatus === 404) return c.json({ code: result.result }, 404);
+		if (result.httpStatus === 503) return c.json({ code: result.result }, 503);
+		if (result.httpStatus === 409) return c.json({ code: result.result }, 409);
+		return c.json({ result: result.result });
+	}
+	const result = await ops.lookup(order.parse(c.req.query("orderId")));
+	if (result.httpStatus !== 200 || !result.order) return c.json({ error: "Order not found or unavailable" }, 404);
+	return c.json(result.order);
 });
 
 // -- Mailboxes ------------------------------------------------------
