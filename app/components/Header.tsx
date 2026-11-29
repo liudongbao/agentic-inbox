@@ -4,7 +4,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import { Button, Dialog, Input, Tooltip } from "@cloudflare/kumo";
-import { GearSixIcon, ListIcon, SlidersHorizontalIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { GearSixIcon, GlobeIcon, ListIcon, SlidersHorizontalIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useInboxLanguageControl } from "~/lib/inbox-locale";
@@ -21,7 +21,7 @@ export default function Header() {
 	const navigate = useNavigate();
 	const location = useLocation();
 	const [searchParams] = useSearchParams();
-	const { toggleSidebar } = useUIStore();
+	const { toggleSidebar, isComposing, isComposeModalOpen } = useUIStore();
 
 	// Sync search input with URL query param so it stays populated
 	const urlQuery = searchParams.get("q") || "";
@@ -156,6 +156,12 @@ export default function Header() {
 					</Dialog>
 				</Dialog.Root>
 				<Button variant="ghost" size="sm" onClick={toggle}>{t("中文", "English")}</Button>
+				<Button variant="ghost" shape="square" size="sm"
+					icon={<GlobeIcon size={17} />}
+					aria-label={t("Search all mailboxes", "搜索所有邮箱")}
+					disabled={isComposing || isComposeModalOpen}
+					onClick={() => navigate(`/search?${new URLSearchParams({ fromMailbox: mailboxId ?? "", q: searchQuery.trim() })}`)}
+				/>
 				<Tooltip content="Settings" side="bottom" asChild>
 					<Button
 						variant={isSettingsActive ? "secondary" : "ghost"}

@@ -16,6 +16,39 @@ interface SearchResponse {
 	totalCount: number;
 }
 
+export async function searchMailbox(mailboxId: string, query: string, page: number, limit: number, signal?: AbortSignal) {
+	const parsed = parseSearchQuery(query);
+	const params: Record<string, string> = {
+		page: String(page),
+		limit: String(limit),
+	};
+	if (parsed.query) params.query = parsed.query;
+	if (parsed.from) params.from = parsed.from;
+	if (parsed.to) params.to = parsed.to;
+	if (parsed.subject) params.subject = parsed.subject;
+	if (parsed.folder) params.folder = parsed.folder;
+	if (parsed.date_start) params.date_start = parsed.date_start;
+	if (parsed.date_end) params.date_end = parsed.date_end;
+	if (parsed.is_read !== undefined)
+		params.is_read = String(parsed.is_read);
+	if (parsed.is_starred !== undefined)
+		params.is_starred = String(parsed.is_starred);
+	if (parsed.has_attachment) params.has_attachment = "true";
+	if (parsed.customer_segment) params.customer_segment = parsed.customer_segment;
+
+	const data = await api.searchEmails(mailboxId, params, signal) as
+		| SearchResponse
+		| Email[];
+	if (data && typeof data === "object" && "emails" in data && Array.isArray(data.emails) && Number.isSafeInteger(data.totalCount)) {
+		return {
+			results: (data as SearchResponse).emails ?? [],
+			totalCount: (data as SearchResponse).totalCount ?? 0,
+		};
+	}
+	if (Array.isArray(data)) return { results: data, totalCount: data.length };
+	throw new Error("Unexpected search response");
+}
+
 export function useSearchEmails(
 	mailboxId: string | undefined,
 	query: string,
@@ -25,38 +58,7 @@ export function useSearchEmails(
 		queryKey: mailboxId && query
 			? queryKeys.search.results(mailboxId, query, page)
 			: ["search", "_disabled"],
-		queryFn: async () => {
-			const parsed = parseSearchQuery(query);
-			const params: Record<string, string> = {
-				page: String(page),
-				limit: String(SEARCH_PAGE_SIZE),
-			};
-			if (parsed.query) params.query = parsed.query;
-			if (parsed.from) params.from = parsed.from;
-			if (parsed.to) params.to = parsed.to;
-			if (parsed.subject) params.subject = parsed.subject;
-			if (parsed.folder) params.folder = parsed.folder;
-			if (parsed.date_start) params.date_start = parsed.date_start;
-			if (parsed.date_end) params.date_end = parsed.date_end;
-			if (parsed.is_read !== undefined)
-				params.is_read = String(parsed.is_read);
-			if (parsed.is_starred !== undefined)
-				params.is_starred = String(parsed.is_starred);
-			if (parsed.has_attachment) params.has_attachment = "true";
-			if (parsed.customer_segment) params.customer_segment = parsed.customer_segment;
-
-			const data = await api.searchEmails(mailboxId!, params) as
-				| SearchResponse
-				| Email[];
-			if (data && typeof data === "object" && "emails" in data) {
-				return {
-					results: (data as SearchResponse).emails ?? [],
-					totalCount: (data as SearchResponse).totalCount ?? 0,
-				};
-			}
-			const arr = Array.isArray(data) ? data : [];
-			return { results: arr, totalCount: arr.length };
-		},
+		queryFn: ({ signal }) => searchMailbox(mailboxId!, query, page, SEARCH_PAGE_SIZE, signal),
 		enabled: !!mailboxId && !!query,
 	});
 }

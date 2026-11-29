@@ -119,7 +119,7 @@ const api = {
 	sendEmail: (mailboxId: string, email: unknown) =>
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails`, email),
 	getEmail: (mailboxId: string, id: string, opts?: { signal?: AbortSignal }) =>
-		get<Email>(`/api/v1/mailboxes/${mailboxId}/emails/${id}`, { signal: opts?.signal }),
+		get<Email>(`/api/v1/mailboxes/${mailboxId}/emails/${encodeURIComponent(id)}`, { signal: opts?.signal }),
 	updateEmail: (mailboxId: string, id: string, data: unknown) =>
 		put<Email>(`/api/v1/mailboxes/${mailboxId}/emails/${id}`, data),
 	deleteEmail: (mailboxId: string, id: string) =>
@@ -162,8 +162,8 @@ const api = {
 		del<void>(`/api/v1/mailboxes/${mailboxId}/folders/${id}`),
 
 	// Search
-	searchEmails: (mailboxId: string, params: Record<string, string>) =>
-		get<EmailListResponse | Email[]>(`/api/v1/mailboxes/${mailboxId}/search`, { params }),
+	searchEmails: (mailboxId: string, params: Record<string, string>, signal?: AbortSignal) =>
+		get<EmailListResponse | Email[]>(`/api/v1/mailboxes/${mailboxId}/search`, { params, signal }),
 };
 
 export default api;

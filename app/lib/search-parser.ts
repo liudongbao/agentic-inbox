@@ -107,7 +107,10 @@ export function parseSearchQuery(input: string): ParsedSearch {
 				break;
 			}
 			case "before":
-				result.date_end = normalizeDate(value);
+				const end = normalizeDate(value);
+				result.date_end = end && /^\d{4}-\d{2}-\d{2}$/.test(value)
+					? new Date(new Date(end).getTime() - 1).toISOString()
+					: end;
 				break;
 			case "after":
 				result.date_start = normalizeDate(value);

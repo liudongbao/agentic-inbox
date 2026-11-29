@@ -13,7 +13,7 @@ import {
 	Text,
 	useKumoToastManager,
 } from "@cloudflare/kumo";
-import { EnvelopeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { EnvelopeIcon, MagnifyingGlassIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
@@ -186,6 +186,9 @@ export default function HomeRoute() {
 								<Select.Option value="light">{t("Light", "浅色")}</Select.Option>
 								<Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
 							</Select>
+							<RouterLink className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-kumo-link hover:bg-kumo-tint" to="/search">
+								<MagnifyingGlassIcon size={16} />{t("Search mailboxes", "搜索邮箱")}
+							</RouterLink>
 							<Button variant="ghost" size="sm" onClick={toggle} aria-label={t("Switch language to Chinese", "切换为英文")}>{t("中文", "English")}</Button>
 						</div>
 						{!isConfigured && (

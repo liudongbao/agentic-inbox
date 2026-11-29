@@ -8,9 +8,10 @@ import { ArrowLeftIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useMailDisplay } from "~/lib/mail-display";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import MailboxSplitView from "~/components/MailboxSplitView";
 import { formatListDate, getSnippetText } from "~/lib/utils";
-import { useUpdateEmail } from "~/queries/emails";
+import { useEmail, useUpdateEmail } from "~/queries/emails";
 import { useSearchEmails, SEARCH_PAGE_SIZE } from "~/queries/search";
 import { useUIStore } from "~/hooks/useUIStore";
 import type { Email } from "~/types";
@@ -35,9 +36,12 @@ export default function SearchResultsRoute() {
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const [searchParams] = useSearchParams();
 	const navigate = useNavigate();
-	const { selectedEmailId, isComposing, selectEmail, closePanel } = useUIStore();
+	const { selectedEmailId, isComposing, isComposeModalOpen, selectEmail, closePanel } = useUIStore();
 	const updateEmail = useUpdateEmail();
 	const urlQuery = searchParams.get("q") || "";
+	const openEmailId = searchParams.get("open");
+	const { t } = useInboxLocale();
+	const { data: requestedEmail, isError: openFailed } = useEmail(mailboxId, openEmailId ?? undefined);
 	const [page, setPage] = useState(1);
 	const searchKey = useMemo(
 		() => `${mailboxId ?? ""}::${urlQuery}`,
@@ -62,6 +66,19 @@ export default function SearchResultsRoute() {
 		urlQuery,
 		currentPage,
 	);
+	const openKey = openEmailId ? `${searchKey}:${openEmailId}` : null;
+	const consumedOpen = useRef<string | null>(null);
+	useEffect(() => {
+		if (!openKey || consumedOpen.current === openKey) return;
+		if (isComposing || isComposeModalOpen || selectedEmailId) {
+			consumedOpen.current = openKey;
+			return;
+		}
+		if (requestedEmail && requestedEmail.id === openEmailId) {
+			consumedOpen.current = openKey;
+			selectEmail(requestedEmail.id);
+		}
+	}, [openKey, openEmailId, requestedEmail, isComposing, isComposeModalOpen, selectedEmailId, selectEmail]);
 	const results = searchData?.results ?? [];
 	const totalCount = searchData?.totalCount ?? 0;
 	const { density, readingPane } = useMailDisplay();
@@ -80,6 +97,7 @@ export default function SearchResultsRoute() {
 					<Tooltip content="Back to inbox" side="bottom" asChild><Button variant="ghost" shape="square" size="sm" icon={<ArrowLeftIcon size={18} />} onClick={() => navigate(`/mailbox/${mailboxId}/emails/inbox`)} aria-label="Back to inbox" /></Tooltip>
 					<div className="min-w-0 flex-1"><h1 className="text-lg font-semibold text-kumo-default truncate">Search Results</h1>{!isLoading && <span className="text-sm text-kumo-subtle">{totalCount} result{totalCount !== 1 ? "s" : ""}{urlQuery ? ` for "${urlQuery}"` : ""}</span>}</div>
 				</div>
+				{(openFailed || (requestedEmail && requestedEmail.id !== openEmailId)) && <p role="alert" className="px-4 py-2 text-sm text-kumo-danger">{t("The selected message could not be opened.", "无法打开选中的邮件。")}</p>}
 				<div className="flex-1 overflow-y-auto">
 					{isLoading ? <div className="flex justify-center py-16"><Loader size="lg" /></div> : results.length === 0 ? (
 						<div className="flex flex-col items-center justify-center py-24 px-6 text-center">
