@@ -90,7 +90,7 @@ export function providerMessageId(value: string | undefined): string | null {
 /**
  * Build the References chain and In-Reply-To from an original email.
  */
-export function buildReferencesChain(original: EmailFull): {
+export function buildReferencesChain(original: Pick<EmailFull, "id" | "message_id" | "folder_id" | "email_references" | "thread_id">): {
 	originalMsgId: string | null;
 	references: string[];
 	threadId: string;

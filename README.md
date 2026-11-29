@@ -25,6 +25,8 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 | Site A | Production customer-service mailbox | Cloudflare handles production inbound mail. Gmail confirmed public inbound and an original-thread reply. QQ received the pilot compose, reply and manual forward, and all tested attachments matched. |
 | Site B | Production customer-service mailbox on the same Worker | Gmail and QQ confirmed delivery, original-thread replies and exact attachment bytes. [Cutover evidence](docs/pilot-notes.md#second-production-domain) |
 
+The [AI draft and mailbox-scoped MCP pilot](docs/pilot-notes.md#ai-draft-and-mailbox-scoped-mcp-pilot) uses an isolated loopback Worker and exposes only list, read and draft tools. Production MCP remains disabled.
+
 The inbox is for one operator across provisioned mailboxes. Check provider activity before retrying a partial delivery. Each additional domain needs real inbound, outbound and reply checks. The first production site keeps the optional automatic forwarding feature off.
 
 ## Local development
