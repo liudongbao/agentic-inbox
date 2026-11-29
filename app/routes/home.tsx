@@ -156,8 +156,8 @@ export default function HomeRoute() {
 	const existingIds = new Set(mailboxes.map((mailbox) => mailbox.id));
 	const inboxQueries = useQueries({
 		queries: accounts.map((account) => ({
-			queryKey: queryKeys.folders.list(account.id),
-			queryFn: () => api.listFolders(account.id),
+			queryKey: [...queryKeys.folders.list(account.id), "support"],
+			queryFn: () => api.listFolders(account.id, true),
 			enabled: existingIds.has(account.id),
 			refetchInterval: 60_000,
 		})),
@@ -167,6 +167,7 @@ export default function HomeRoute() {
 		index,
 		unread: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.unreadCount,
 		countFailed: inboxQueries[index]?.isError,
+		pending: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.pendingCount,
 	})).sort((a, b) => (b.unread ?? 0) - (a.unread ?? 0) || a.index - b.index);
 	const isLoading = !configData;
 
@@ -234,7 +235,12 @@ export default function HomeRoute() {
 												)}
 											</span>
 										</div>
-										<div className="break-all text-sm text-kumo-subtle">{account.email}</div>
+										<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm text-kumo-subtle">
+											<span className="min-w-0 break-all">{account.email}</span>
+											{typeof account.pending === "number" && account.pending > 0 && (
+												<span className="shrink-0 font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>
+											)}
+										</div>
 									</RouterLink>
 									{!isConfigured && (
 										<div className="absolute right-2 top-2">

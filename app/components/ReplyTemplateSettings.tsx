@@ -1,0 +1,51 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
+import { Button, Input } from "@cloudflare/kumo";
+import { useRef, useState, type FormEvent } from "react";
+import { useInboxLocale } from "~/lib/inbox-locale";
+import { useChangeReplyTemplate, useReplyTemplates } from "~/queries/support-workflow";
+
+export default function ReplyTemplateSettings({ mailboxId }: { mailboxId: string }) {
+	const { t } = useInboxLocale();
+	const query = useReplyTemplates(mailboxId);
+	const mutation = useChangeReplyTemplate(mailboxId);
+	const [id, setId] = useState("");
+	const [name, setName] = useState("");
+	const [body, setBody] = useState("");
+	const newId = useRef<string | null>(null);
+	const reset = () => { setId(""); setName(""); setBody(""); newId.current = null; mutation.reset(); };
+	const submit = (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		mutation.mutate({ save: { id: id || (newId.current ??= crypto.randomUUID()), name, body } }, { onSuccess: reset });
+	};
+	return (
+		<section className="space-y-4 rounded-lg border border-kumo-line bg-kumo-base p-4">
+			<h2 className="font-medium">{t("Reply templates", "常用回复模板")}</h2>
+			{query.isError && <p role="alert">{t("Templates could not be loaded.", "无法加载回复模板。")}</p>}
+			{(query.data ?? []).length > 0 && <ul className="space-y-2">
+				{query.data!.map((item) => <li key={item.id} className="flex min-w-0 items-center justify-between gap-2">
+					<span className="min-w-0 break-words text-sm">{item.name}</span>
+					<Button type="button" size="sm" disabled={mutation.isPending} variant="secondary" onClick={() => {
+						setId(item.id); setName(item.name); setBody(item.body); mutation.reset();
+					}}>{t("Edit", "编辑")}</Button>
+				</li>)}
+			</ul>}
+			<form onSubmit={submit} className="space-y-3">
+				<Input label={t("Template name", "模板名称")} value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
+				<label className="grid gap-1 text-sm">
+					{t("Template text", "模板正文")}
+					<textarea rows={4} className="w-full rounded-md border border-kumo-line bg-kumo-base p-2" value={body} onChange={(event) => setBody(event.target.value)} maxLength={8000} required />
+				</label>
+				{mutation.isError && <p role="alert" className="text-sm text-kumo-danger">{t("The template could not be updated.", "无法更新模板。")}</p>}
+				<div className="flex flex-wrap gap-2">
+					<Button type="submit" size="sm" variant="primary" loading={mutation.isPending} disabled={!name.trim() || !body.trim()}>{t("Save template", "保存模板")}</Button>
+					{id && <>
+						<Button type="button" size="sm" variant="secondary" onClick={reset} disabled={mutation.isPending}>{t("Cancel edit", "取消编辑")}</Button>
+						<Button type="button" size="sm" variant="secondary" onClick={() => {
+							if (window.confirm(t("Delete this reply template?", "删除这个回复模板？"))) mutation.mutate({ delete: id }, { onSuccess: reset });
+						}} disabled={mutation.isPending}>{t("Delete template", "删除模板")}</Button>
+					</>}
+				</div>
+			</form>
+		</section>
+	);
+}

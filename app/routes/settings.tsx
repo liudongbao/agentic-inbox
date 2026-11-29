@@ -6,6 +6,7 @@
 import { Button, Input, Loader, useKumoToastManager } from "@cloudflare/kumo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
+import ReplyTemplateSettings from "~/components/ReplyTemplateSettings";
 import { useMailbox, useUpdateMailbox } from "~/queries/mailboxes";
 
 export default function SettingsRoute() {
@@ -71,7 +72,9 @@ export default function SettingsRoute() {
 					</div>
 				</div>
 
-				{/* Save */}
+				{mailboxId && <ReplyTemplateSettings key={mailboxId} mailboxId={mailboxId} />}
+
+				{/* Save account settings */}
 				<div className="flex justify-end">
 					<Button variant="primary" onClick={handleSave} loading={isSaving}>
 						Save Changes

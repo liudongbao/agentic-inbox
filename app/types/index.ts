@@ -65,4 +65,5 @@ export interface Folder {
 	id: string;
 	name: string;
 	unreadCount: number;
+	pendingCount?: number;
 }

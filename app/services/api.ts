@@ -4,6 +4,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import type { Attachment, Email, Folder, Mailbox } from "~/types";
+import type { ReplyTemplate, SupportState } from "../../shared/support-workflow";
 import type { OutboundAttachment } from "../../shared/outbound-attachments";
 
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -152,14 +153,27 @@ const api = {
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails/${emailId}/forward`, email),
 
 	// Folders
-	listFolders: (mailboxId: string) =>
-		get<Folder[]>(`/api/v1/mailboxes/${mailboxId}/folders`),
+	listFolders: (mailboxId: string, includeSupport = false) =>
+		get<Folder[]>(`/api/v1/mailboxes/${mailboxId}/folders`, includeSupport ? { params: { support: "1" } } : undefined),
 	createFolder: (mailboxId: string, name: string) =>
 		post<Folder>(`/api/v1/mailboxes/${mailboxId}/folders`, { name }),
 	updateFolder: (mailboxId: string, id: string, name: string) =>
 		put<Folder>(`/api/v1/mailboxes/${mailboxId}/folders/${id}`, { name }),
 	deleteFolder: (mailboxId: string, id: string) =>
 		del<void>(`/api/v1/mailboxes/${mailboxId}/folders/${id}`),
+
+	getSupportQueue: (mailboxId: string, state: SupportState, page: number, signal?: AbortSignal) =>
+		get<{ emails: Email[]; totalCount: number }>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/support`, { params: { state, page: String(page) }, signal }),
+	getSupportState: (mailboxId: string, emailId: string, signal?: AbortSignal) =>
+		get<{ state: SupportState | null; revision: string | null }>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(emailId)}/support`, { signal }),
+	setSupportState: (mailboxId: string, emailId: string, state: SupportState, revision: string | null) =>
+		put<{ state: SupportState }>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(emailId)}/support`, { state, revision }),
+	listReplyTemplates: (mailboxId: string, signal?: AbortSignal) =>
+		get<ReplyTemplate[]>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/reply-templates`, { signal }),
+	saveReplyTemplate: (mailboxId: string, template: ReplyTemplate) =>
+		put<ReplyTemplate>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/reply-templates/${encodeURIComponent(template.id)}`, template),
+	deleteReplyTemplate: (mailboxId: string, id: string) =>
+		del<void>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/reply-templates/${encodeURIComponent(id)}`),
 
 	// Search
 	searchEmails: (mailboxId: string, params: Record<string, string>, signal?: AbortSignal) =>

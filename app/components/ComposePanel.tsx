@@ -9,6 +9,7 @@ import { useParams } from "react-router";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
+import InsertReplyTemplate from "./InsertReplyTemplate";
 import ComposeAttachments from "./ComposeAttachments";
 
 export default function ComposePanel() {	const { t } = useInboxLocale();
@@ -152,6 +153,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 					</div>
 
 					<div className="border border-kumo-line rounded-md overflow-hidden bg-kumo-base">
+						<InsertReplyTemplate mailboxId={mailboxId} onInsert={(html) => setBody(html + body)} />
 						<RichTextEditor
 							value={body}
 							onChange={setBody}

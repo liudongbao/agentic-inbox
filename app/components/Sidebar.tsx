@@ -1,3 +1,4 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
@@ -6,6 +7,7 @@ import { Badge, Button, Dialog, Input, Tooltip } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	CaretLeftIcon,
+	ChatCircleDotsIcon,
 	FileIcon,
 	FolderIcon,
 	PaperPlaneTiltIcon,
@@ -15,7 +17,7 @@ import {
 	TrayIcon,
 } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
-import { NavLink, useNavigate, useParams } from "react-router";
+import { NavLink, useLocation, useNavigate, useParams } from "react-router";
 import { Folders, SYSTEM_FOLDER_IDS } from "shared/folders";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { useCreateFolder, useFolders } from "~/queries/folders";
@@ -77,6 +79,8 @@ function FolderLink({
 export default function Sidebar() {
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const navigate = useNavigate();
+	const location = useLocation();
+	const openComposeModal = useUIStore((state) => state.openComposeModal);
 	const { data: folders = [] } = useFolders(mailboxId);
 	const { t } = useInboxLocale();
 	const createFolderMutation = useCreateFolder();
@@ -152,7 +156,12 @@ export default function Sidebar() {
 				<Button
 					variant="primary"
 					icon={<PencilSimpleIcon size={16} />}
-					onClick={() => startCompose()}
+					onClick={() => {
+						if (location.pathname.endsWith("/settings")) {
+							handleNavClick();
+							openComposeModal();
+						} else startCompose();
+					}}
 					className="w-full"
 				>{t("Compose", "写信")}</Button>
 			</div>
@@ -170,6 +179,12 @@ export default function Sidebar() {
 					/>
 				))}
 
+				<FolderLink
+					to={`/mailbox/${mailboxId}/support`}
+					icon={<ChatCircleDotsIcon size={18} />}
+					label={t("Customer follow-up", "客服跟进")}
+					onClick={handleNavClick}
+				/>
 				{/* Custom folders */}
 				{customFolders.length > 0 && (
 					<div className="pt-5">

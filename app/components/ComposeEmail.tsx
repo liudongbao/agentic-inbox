@@ -9,6 +9,7 @@ import { useParams } from "react-router";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
+import InsertReplyTemplate from "./InsertReplyTemplate";
 import ComposeAttachments from "./ComposeAttachments";
 import { useUIStore } from "~/hooks/useUIStore";
 
@@ -113,6 +114,7 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 						<Text size="sm" DANGEROUS_className="font-medium mb-1.5 block">
 							Message
 						</Text>
+						<InsertReplyTemplate mailboxId={isComposeModalOpen ? mailboxId : undefined} onInsert={(html) => setBody(html + body)} />
 						<RichTextEditor value={body} onChange={setBody} />
 					</div>
 					<ComposeAttachments

@@ -7,6 +7,7 @@ import { useKumoToastManager } from "@cloudflare/kumo";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { Folders } from "shared/folders";
+import SupportStatePicker from "~/components/SupportStatePicker";
 import EmailPrintPreview from "~/components/email-panel/EmailPrintPreview";
 import EmailPanelDialogs from "~/components/email-panel/EmailPanelDialogs";
 import EmailPanelHeader from "~/components/email-panel/EmailPanelHeader";
@@ -182,6 +183,9 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 				onDelete={handleDelete}
 			/>
 
+			{mailboxId && !isDraftFolder && email.folder_id !== Folders.DRAFT && email.folder_id !== Folders.TRASH && email.folder_id !== "spam" && (
+				<SupportStatePicker key={`${mailboxId}:${email.id}`} mailboxId={mailboxId} emailId={email.id} loadedIds={allMessages.map((message) => message.id)} />
+			)}
 			<EmailPanelHeader
 				subject={email.subject}
 				messageCount={allMessages.length}

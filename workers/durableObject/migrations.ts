@@ -184,4 +184,26 @@ export const mailboxMigrations: Migration[] = [
 			);
 		`),
 	},
+	{
+		name: "11_support_workflow",
+		sql: txn(`
+			ALTER TABLE emails ADD COLUMN direction TEXT;
+			ALTER TABLE emails ADD COLUMN received_at TEXT;
+			ALTER TABLE emails ADD COLUMN receive_sequence INTEGER;
+			CREATE TABLE support_receive_clock (id INTEGER PRIMARY KEY, sequence INTEGER NOT NULL);
+			INSERT INTO support_receive_clock (id, sequence) VALUES (1, (SELECT COALESCE(MAX(rowid), 0) FROM emails));
+			CREATE TABLE support_threads (
+				thread_key TEXT PRIMARY KEY,
+				state TEXT NOT NULL CHECK (state IN ('pending', 'waiting', 'done')),
+				last_inbound_id TEXT,
+				last_inbound_date TEXT,
+				last_inbound_sequence INTEGER
+			);
+			CREATE TABLE reply_templates (
+				id TEXT PRIMARY KEY,
+				name TEXT NOT NULL,
+				body TEXT NOT NULL
+			);
+		`),
+	},
 ];

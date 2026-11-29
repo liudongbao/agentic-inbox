@@ -9,6 +9,7 @@ import { eq, and, or, asc, desc, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import * as schema from "../db/schema";
 import { Folders } from "../../shared/folders";
+import type { ReplyTemplate, SupportState } from "../../shared/support-workflow";
 import type { Env } from "../types";
 import { applyMigrations, mailboxMigrations } from "./migrations";
 
@@ -101,6 +102,35 @@ interface AttachmentData {
 	content_id?: string | null;
 	disposition?: string | null;
 }
+
+const supportThreadsSql = (scope = "") => `
+WITH candidates AS (
+	SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id,
+		COALESCE(thread_id, id) AS thread_key,
+		COALESCE(received_at, date) AS observed_at,
+		COALESCE(receive_sequence, rowid) AS observed_sequence,
+		CASE WHEN direction = 'incoming' THEN 1 WHEN direction = 'outgoing' THEN 0
+			ELSE lower(sender) != lower(?1) AND folder_id != 'sent' END AS inbound
+	FROM emails WHERE folder_id NOT IN ('draft', 'trash', 'spam') ${scope}
+), ranked AS (
+	SELECT candidates.*,
+		FIRST_VALUE(CASE WHEN inbound THEN id END) OVER latest_inbound AS last_inbound_id,
+		FIRST_VALUE(CASE WHEN inbound THEN observed_at END) OVER latest_inbound AS last_inbound_date,
+		FIRST_VALUE(CASE WHEN inbound THEN observed_sequence END) OVER latest_inbound AS last_inbound_sequence,
+		ROW_NUMBER() OVER (PARTITION BY thread_key ORDER BY observed_at DESC, observed_sequence DESC, id DESC) AS rank
+	FROM candidates
+	WINDOW latest_inbound AS (PARTITION BY thread_key ORDER BY inbound DESC, observed_at DESC, observed_sequence DESC, id DESC)
+), support_queue AS (
+	SELECT ranked.*,
+		CASE WHEN support_threads.state IS NOT NULL THEN
+			CASE WHEN ranked.last_inbound_id IS NOT NULL AND
+				(support_threads.last_inbound_date IS NULL OR ranked.last_inbound_date > support_threads.last_inbound_date
+				OR (ranked.last_inbound_date = support_threads.last_inbound_date AND ranked.last_inbound_sequence > support_threads.last_inbound_sequence))
+				THEN 'pending' ELSE support_threads.state END
+			WHEN ranked.inbound AND ranked.folder_id = 'inbox' THEN 'pending'
+		END AS support_state
+	FROM ranked LEFT JOIN support_threads USING (thread_key) WHERE rank = 1
+)`;
 
 export class MailboxDO extends DurableObject<Env> {
 	declare __DURABLE_OBJECT_BRAND: never;
@@ -576,7 +606,60 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Folders (Drizzle) ──────────────────────────────────────────
 
-	async getFolders() {
+	async getSupportQueue(mailboxId: string, state: SupportState, page = 1) {
+		const size = 25;
+		const count = this.ctx.storage.sql.exec<{ n: number }>(`${supportThreadsSql()} SELECT COUNT(*) AS n FROM support_queue WHERE support_state = ?2`, mailboxId, state).one().n;
+		const emails = [...this.ctx.storage.sql.exec(`
+			${supportThreadsSql()}
+			SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id
+			FROM support_queue WHERE support_state = ?2 ORDER BY observed_at DESC, observed_sequence DESC, id DESC LIMIT ?3 OFFSET ?4`,
+			mailboxId, state, size, (page - 1) * size,
+		)].map((row) => ({ ...row, read: Boolean(row.read), starred: Boolean(row.starred) }));
+		return { emails, totalCount: count };
+	}
+
+	#getSupportSnapshot(mailboxId: string, emailId: string) {
+		return this.ctx.storage.sql.exec<{ thread_key: string; support_state: SupportState | null; last_inbound_id: string | null; last_inbound_date: string | null; last_inbound_sequence: number | null }>(`
+			${supportThreadsSql("AND COALESCE(thread_id, id) = (SELECT COALESCE(thread_id, id) FROM emails WHERE id = ?2 AND folder_id NOT IN ('draft', 'trash', 'spam'))")}
+			SELECT thread_key, support_state, last_inbound_id, last_inbound_date, last_inbound_sequence FROM support_queue`, mailboxId, emailId).toArray()[0];
+	}
+
+	async getSupportState(mailboxId: string, emailId: string) {
+		const row = this.#getSupportSnapshot(mailboxId, emailId);
+		return row ? { state: row.support_state, revision: row.last_inbound_id } : null;
+	}
+
+	async setSupportState(mailboxId: string, emailId: string, state: SupportState, revision: string | null) {
+		return this.ctx.storage.transactionSync(() => {
+			const row = this.#getSupportSnapshot(mailboxId, emailId);
+			if (!row) return "missing";
+			if (row.last_inbound_id !== revision) return "changed";
+			this.ctx.storage.sql.exec(`INSERT INTO support_threads (thread_key, state, last_inbound_id, last_inbound_date, last_inbound_sequence) VALUES (?, ?, ?, ?, ?)
+				ON CONFLICT(thread_key) DO UPDATE SET state = excluded.state, last_inbound_id = excluded.last_inbound_id, last_inbound_date = excluded.last_inbound_date, last_inbound_sequence = excluded.last_inbound_sequence`,
+				row.thread_key, state, row.last_inbound_id, row.last_inbound_date, row.last_inbound_sequence);
+			return "saved";
+		});
+	}
+
+	async listReplyTemplates() {
+		return this.ctx.storage.sql.exec<ReplyTemplate>("SELECT id, name, body FROM reply_templates ORDER BY name COLLATE NOCASE, id").toArray();
+	}
+
+	async putReplyTemplate(template: ReplyTemplate) {
+		return this.ctx.storage.transactionSync(() => {
+			const count = this.ctx.storage.sql.exec<{ n: number }>("SELECT count(*) AS n FROM reply_templates WHERE id != ?", template.id).one().n;
+			if (count >= 20) return false;
+			this.ctx.storage.sql.exec(`INSERT INTO reply_templates (id, name, body) VALUES (?, ?, ?)
+				ON CONFLICT(id) DO UPDATE SET name = excluded.name, body = excluded.body`, template.id, template.name, template.body);
+			return true;
+		});
+	}
+
+	async deleteReplyTemplate(id: string) {
+		this.ctx.storage.sql.exec("DELETE FROM reply_templates WHERE id = ?", id);
+	}
+
+	async getFolders(supportMailboxId?: string) {
 		const result = this.db
 			.select({
 				id: schema.folders.id,
@@ -587,7 +670,11 @@ export class MailboxDO extends DurableObject<Env> {
 			.leftJoin(schema.emails, eq(schema.emails.folder_id, schema.folders.id))
 			.groupBy(schema.folders.id, schema.folders.name)
 			.all();
-		return result;
+		if (!supportMailboxId) return result;
+		const { n: pendingCount } = this.ctx.storage.sql.exec<{ n: number }>(
+			`${supportThreadsSql()} SELECT COUNT(*) AS n FROM support_queue WHERE support_state = 'pending'`, supportMailboxId,
+		).one();
+		return result.map((folder) => folder.id === Folders.INBOX ? { ...folder, pendingCount } : folder);
 	}
 
 	async createFolder(id: string, name: string, is_deletable: number = 1) {
@@ -881,33 +968,44 @@ export class MailboxDO extends DurableObject<Env> {
 		const folderId = folderRow.id;
 		const isSent = folderId === Folders.SENT;
 
-		// Sent emails are always read — the sender obviously knows what they wrote.
-		// This prevents sent replies from inflating thread_unread_count.
-		this.db
-			.insert(schema.emails)
-			.values({
-				id: email.id,
-				folder_id: folderId,
-				subject: email.subject,
-				sender: email.sender,
-				recipient: email.recipient,
-				cc: email.cc ?? null,
-				bcc: email.bcc ?? null,
-				date: email.date,
-				read: isSent ? 1 : (email.read ? 1 : 0),
-				starred: email.starred ? 1 : 0,
-				body: email.body,
-				in_reply_to: email.in_reply_to ?? null,
-				email_references: email.email_references ?? null,
-				thread_id: email.thread_id ?? null,
-				message_id: email.message_id ?? null,
-				raw_headers: email.raw_headers ?? null,
-				customer_segment: email.customer_segment ?? null,
-			})
-			.run();
+		const isReceived = folderId === Folders.INBOX;
+		this.ctx.storage.transactionSync(() => {
+			const receiveSequence = isReceived
+				? this.ctx.storage.sql.exec<{ sequence: number }>(
+					"UPDATE support_receive_clock SET sequence = sequence + 1 WHERE id = 1 RETURNING sequence",
+				).one().sequence
+				: null;
+			// Sent emails are always read — the sender obviously knows what they wrote.
+			// This prevents sent replies from inflating thread_unread_count.
+			this.db
+				.insert(schema.emails)
+				.values({
+					id: email.id,
+					folder_id: folderId,
+					subject: email.subject,
+					sender: email.sender,
+					recipient: email.recipient,
+					cc: email.cc ?? null,
+					bcc: email.bcc ?? null,
+					date: email.date,
+					read: isSent ? 1 : (email.read ? 1 : 0),
+					starred: email.starred ? 1 : 0,
+					body: email.body,
+					in_reply_to: email.in_reply_to ?? null,
+					email_references: email.email_references ?? null,
+					thread_id: email.thread_id ?? null,
+					message_id: email.message_id ?? null,
+					raw_headers: email.raw_headers ?? null,
+					customer_segment: email.customer_segment ?? null,
+					direction: folderId === Folders.INBOX ? "incoming" : isSent ? "outgoing" : null,
+					received_at: isReceived ? new Date().toISOString() : null,
+					receive_sequence: receiveSequence,
+				})
+				.run();
 
-		if (attachments.length > 0) {
-			this.db.insert(schema.attachments).values(attachments).run();
-		}
+			if (attachments.length > 0) {
+				this.db.insert(schema.attachments).values(attachments).run();
+			}
+		});
 	}
 }

@@ -295,7 +295,7 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", requireActiveMailbox
 
 // -- Folders --------------------------------------------------------
 
-app.get("/api/v1/mailboxes/:mailboxId/folders", async (c: AppContext) => c.json(await c.var.mailboxStub.getFolders()));
+app.get("/api/v1/mailboxes/:mailboxId/folders", async (c: AppContext) => c.json(await c.var.mailboxStub.getFolders(c.req.query("support") === "1" ? c.req.param("mailboxId")! : undefined)));
 
 app.post("/api/v1/mailboxes/:mailboxId/folders", async (c: AppContext) => {
 	const { name } = (await c.req.json()) as { name: string };
@@ -314,6 +314,48 @@ app.put("/api/v1/mailboxes/:mailboxId/folders/:id", async (c: AppContext) => {
 app.delete("/api/v1/mailboxes/:mailboxId/folders/:id", async (c: AppContext) => {
 	const ok = await c.var.mailboxStub.deleteFolder(c.req.param("id")!);
 	return ok ? c.body(null, 204) : c.json({ error: "Folder not found or cannot be deleted" }, 400);
+});
+
+const SupportStateBody = z.enum(["pending", "waiting", "done"]);
+const ReplyTemplateBody = z.object({
+	name: z.string().trim().min(1).max(80),
+	body: z.string().max(8000).refine((body) => body.trim().length > 0),
+});
+const ReplyTemplateId = z.string().uuid();
+
+app.get("/api/v1/mailboxes/:mailboxId/support", async (c: AppContext) => {
+	const state = SupportStateBody.parse(c.req.query("state") ?? "pending");
+	const page = Math.max(1, Math.min(100000, intQuery(c, "page") ?? 1));
+	return c.json(await c.var.mailboxStub.getSupportQueue(c.req.param("mailboxId")!, state, page));
+});
+
+app.get("/api/v1/mailboxes/:mailboxId/emails/:id/support", async (c: AppContext) => {
+	const result = await c.var.mailboxStub.getSupportState(c.req.param("mailboxId")!, c.req.param("id")!);
+	return result ? c.json(result) : c.json({ error: "Email is unavailable for follow-up" }, 404);
+});
+
+app.put("/api/v1/mailboxes/:mailboxId/emails/:id/support", async (c: AppContext) => {
+	const { state, revision } = z.object({ state: SupportStateBody, revision: z.string().max(200).nullable() }).parse(await c.req.json());
+	const result = await c.var.mailboxStub.setSupportState(c.req.param("mailboxId")!, c.req.param("id")!, state, revision);
+	if (result === "missing") return c.json({ error: "Email is unavailable for follow-up" }, 404);
+	if (result === "changed") return c.json({ error: "The conversation changed. Review the new activity and try again." }, 409);
+	return c.json({ state, revision });
+});
+
+app.get("/api/v1/mailboxes/:mailboxId/reply-templates", async (c: AppContext) =>
+	c.json(await c.var.mailboxStub.listReplyTemplates()),
+);
+
+app.put("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext) => {
+	const template = { id: ReplyTemplateId.parse(c.req.param("id")), ...ReplyTemplateBody.parse(await c.req.json()) };
+	return await c.var.mailboxStub.putReplyTemplate(template)
+		? c.json(template)
+		: c.json({ error: "A mailbox can have up to 20 templates" }, 409);
+});
+
+app.delete("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext) => {
+	await c.var.mailboxStub.deleteReplyTemplate(ReplyTemplateId.parse(c.req.param("id")));
+	return c.body(null, 204);
 });
 
 // -- Search ---------------------------------------------------------
