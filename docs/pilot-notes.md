@@ -23,6 +23,15 @@ Each active mailbox must be listed in `EMAIL_ADDRESSES` and paired with its own 
 
 Run `node multi-domain-smoke.mjs` after installing dependencies to reproduce the dual-domain Workerd regression. It uses synthetic addresses, local SQLite and local object storage. It checks envelope isolation, attachment bytes, threading, sender validation, provider refusal and rollback. Public delivery was verified separately for the first pilot project, Site A. A second domain requires its own public delivery check.
 
+### Second production domain
+
+On 2026-11-29, Site B joined the shared private Worker for its existing support address. The release used the Worker source represented by this fork at `69f7f93`. Cloudflare added Email Sending authentication records and kept the original three root-domain inbound MX records. The change affected one exact support routing rule.
+
+- Before the switch, the old QQ forwarding path failed a TLS handshake. The operator exercised the Gmail fallback by sending from a separate owned mailbox to the public Site B support address. The message arrived in the Gmail Inbox with forwarding headers. The fallback remains available by restoring the exact routing rule to its verified destination.
+- Gmail and QQ probes arrived in the correct Site B inbox. A separate Site A probe arrived in its own inbox, with no cross-delivery in these tests. Gmail received a new outbound message, a manual reply and the outside-hours acknowledgement. The replies referenced the original message and appeared in its Gmail conversation. SPF, DKIM and DMARC passed. The second independent message from the same Gmail sender produced no additional automatic acknowledgement that day.
+- Gmail received the forwarded attachment, and the decoded 51-byte UTF-8 test file matched the original byte for byte. QQ received the manual reply in the original conversation and the forwarded attachment. The QQ web interface displayed the expected name and 51-byte size. The Gmail sample supplied the byte-for-byte comparison.
+- The existing private Feishu conversation received three Site B notifications, each showing the support address and timestamp. These tests covered support mail. The rollout left transaction mail and other sites' routing unchanged.
+
 Configure the optional policy as a JSON object keyed by full mailbox address. This example uses a synthetic domain.
 
 ```json
