@@ -59,6 +59,12 @@ On 2026-11-29 an owned Gmail account sent a synthetic support request to Site A.
 
 Run `node --test scoped-mcp.test.mjs` with Node 22.18 or newer for transport and permission checks. The integration entrypoint is `test-support/mcp-pilot-worker.ts`. Bind the listener to `127.0.0.1` and use local R2 and SQLite, with an explicit pilot mailbox in `EMAIL_ADDRESSES`. Supply `MCP_PILOT_MAILBOX`, `MCP_PILOT_OTHER_MAILBOX` (a synthetic decoy), `MCP_PILOT_ORIGINAL_SENDER` and separate random `MCP_PILOT_TOKEN` and `MCP_PILOT_OPERATOR_TOKEN` values. The operator seeds an RFC 5322 test message through `POST /seed` with `X-Pilot-Operator`. The MCP client connects to `/mcp` with its own Bearer token. Use `MCP_PILOT_FAKE_MODEL=true` to test offline or configure only the AI binding for inference. Leave the email provider unbound. Use signed-in human access for any production send workflow. [MCP transport specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
+## Local mailbox recovery
+
+Run `node mailbox-restore-smoke.mjs` to exercise a local recovery using a synthetic message with a binary attachment. The runner stops the source Workerd instance, copies its local SQLite and object storage together, then starts a separate instance from the copy. It checks the stored message identifier, thread, body, unread count, and attachment bytes through the normal download handler. The fixture state stays in the Git-ignored `.wrangler` directory.
+
+This test exercises a local snapshot. On Cloudflare, Durable Object point-in-time recovery applies to the object's SQLite storage. A production recovery plan also needs a corresponding copy of the R2 attachment objects. [SQLite-backed Durable Object storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
+
 ## Message handling limits
 
 - The editor permits up to 32 attachments and 16 MiB of original file bytes. The provider applies its own complete-message limit.
