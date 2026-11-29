@@ -312,5 +312,5 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		finally { operationPending.current = false; setIsSending(false); }
 	};
 
-	return { to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel, attachments, addAttachments, removeAttachment, trashAfterForward, setTrashAfterForward, canTrashAfterForward: composeOptions.mode === "forward" && !!composeOptions.originalEmail };
+	return { fromMailbox: currentMailbox?.email, to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel, attachments, addAttachments, removeAttachment, trashAfterForward, setTrashAfterForward, canTrashAfterForward: composeOptions.mode === "forward" && !!composeOptions.originalEmail };
 }

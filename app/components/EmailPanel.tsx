@@ -7,6 +7,7 @@ import { useKumoToastManager } from "@cloudflare/kumo";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { Folders } from "shared/folders";
+import ComposeSender from "~/components/ComposeSender";
 import SupportStatePicker from "~/components/SupportStatePicker";
 import EmailPrintPreview from "~/components/email-panel/EmailPrintPreview";
 import EmailPanelDialogs from "~/components/email-panel/EmailPanelDialogs";
@@ -148,6 +149,7 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 	return (
 		<div className="flex flex-col h-full">
 			{printEmailId === email.id && <EmailPrintPreview email={email} onClose={() => setPrintEmailId(null)} />}
+			{isDraftFolder && <div className="px-4 pt-2"><ComposeSender address={currentMailbox?.email} recipient={email.recipient} /></div>}
 			<EmailPanelToolbar
 				email={email}
 				mailboxId={mailboxId}

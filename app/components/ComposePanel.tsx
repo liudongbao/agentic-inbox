@@ -10,6 +10,7 @@ import { useInboxLocale } from "~/lib/inbox-locale";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
 import InsertReplyTemplate from "./InsertReplyTemplate";
+import ComposeSender from "./ComposeSender";
 import ComposeAttachments from "./ComposeAttachments";
 
 export default function ComposePanel() {	const { t } = useInboxLocale();
@@ -19,6 +20,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 	}>();
 
 	const {
+		fromMailbox,
 		to,
 		setTo,
 		cc,
@@ -72,6 +74,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 			>
 				<div className="p-4 md:p-6 space-y-4">
 					{error && <Banner variant="error" text={error} />}
+					<ComposeSender address={fromMailbox} />
 
 					<div className="space-y-3">
 						<div className="flex items-center gap-2">

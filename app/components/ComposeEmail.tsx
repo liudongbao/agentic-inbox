@@ -10,6 +10,7 @@ import { useInboxLocale } from "~/lib/inbox-locale";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
 import InsertReplyTemplate from "./InsertReplyTemplate";
+import ComposeSender from "./ComposeSender";
 import ComposeAttachments from "./ComposeAttachments";
 import { useUIStore } from "~/hooks/useUIStore";
 
@@ -22,6 +23,7 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 	const { isComposeModalOpen, closeComposeModal } = useUIStore();
 
 	const {
+		fromMailbox,
 		to,
 		setTo,
 		cc,
@@ -59,6 +61,7 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 				</Dialog.Title>
 				<form onSubmit={(e) => handleSend(e, closeComposeModal)} className="space-y-4">
 					{error && <Banner variant="error" text={error} />}
+					<ComposeSender address={fromMailbox} />
 					<div className="flex items-center gap-2">
 						<div className="flex-1">
 							<Input
