@@ -23,7 +23,7 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 | Site | Use | Status |
 | --- | --- | --- |
 | Site A | Production customer-service mailbox | Cloudflare handles production inbound mail. Gmail confirmed public inbound and an original-thread reply. QQ received the pilot compose, reply and manual forward, and all tested attachments matched. |
-| Site B | Production customer-service mailbox on the same Worker | Gmail confirmed inbound mail, outbound mail, original-thread replies and attachment bytes. QQ confirmed receipt of the reply and forwarded attachment. [Cutover evidence](docs/pilot-notes.md#second-production-domain) |
+| Site B | Production customer-service mailbox on the same Worker | Gmail and QQ confirmed delivery, original-thread replies and exact attachment bytes. [Cutover evidence](docs/pilot-notes.md#second-production-domain) |
 
 The inbox is for one operator across provisioned mailboxes. Check provider activity before retrying a partial delivery. Each additional domain needs real inbound, outbound and reply checks. The first production site keeps the optional automatic forwarding feature off.
 
