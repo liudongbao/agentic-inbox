@@ -20,7 +20,8 @@ import { OutboundAttachmentsSchema, SendEmailRequestSchema } from "./lib/schemas
 import { handleReplyEmail, handleForwardEmail } from "./routes/reply-forward";
 import { Folders } from "../shared/folders";
 import type { Env } from "./types";
-import { requireMailbox, type MailboxContext } from "./lib/mailbox";
+import { isActiveMailbox, requireActiveMailbox, requireMailbox, type MailboxContext } from "./lib/mailbox";
+import { classifyCustomer, configuredAutomation, runInboxAutomation } from "./inbox-automation";
 
 type AppContext = Context<MailboxContext>;
 
@@ -172,7 +173,7 @@ app.get("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 	return c.json(emails);
 });
 
-app.post("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
+app.post("/api/v1/mailboxes/:mailboxId/emails", requireActiveMailbox, async (c: AppContext) => {
 	const mailboxId = c.req.param("mailboxId")!;
 	const body = SendEmailRequestSchema.parse(await c.req.json());
 	const { to, cc, bcc, from, subject, html, text, attachments, in_reply_to, references, thread_id } = body;
@@ -289,8 +290,8 @@ app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppCon
 
 // -- Reply / Forward ------------------------------------------------
 
-app.post("/api/v1/mailboxes/:mailboxId/emails/:id/reply", handleReplyEmail);
-app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", handleForwardEmail);
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/reply", requireActiveMailbox, handleReplyEmail);
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", requireActiveMailbox, handleForwardEmail);
 
 // -- Folders --------------------------------------------------------
 
@@ -323,6 +324,7 @@ app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
 		to: c.req.query("to"), subject: c.req.query("subject"), date_start: c.req.query("date_start"),
 		date_end: c.req.query("date_end"), is_read: boolQuery(c, "is_read"),
 		is_starred: boolQuery(c, "is_starred"), has_attachment: boolQuery(c, "has_attachment"),
+		customer_segment: c.req.query("customer_segment"),
 	};
 	const stub = c.var.mailboxStub as any;
 	const emails = await stub.searchEmails({ ...searchOpts, page: intQuery(c, "page"), limit: intQuery(c, "limit") });
@@ -359,20 +361,29 @@ async function streamToArrayBuffer(stream: ReadableStream, streamSize: number) {
 	const result = new Uint8Array(streamSize);
 	let bytesRead = 0;
 	const reader = stream.getReader();
-	while (true) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		if (bytesRead + value.length > streamSize) { reader.cancel(); throw new Error(`Stream exceeds declared size`); }
-		result.set(value, bytesRead);
-		bytesRead += value.length;
+	try {
+		while (true) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			if (bytesRead + value.length > streamSize) {
+				await reader.cancel().catch(() => undefined);
+				throw new Error("Stream exceeds declared size");
+			}
+			result.set(value, bytesRead);
+			bytesRead += value.length;
+		}
+	} finally {
+		reader.releaseLock();
 	}
 	return result;
 }
 
-async function receiveEmail(event: Pick<ForwardableEmailMessage, "to" | "raw" | "rawSize" | "setReject" | "forward">, env: Env) {
+type InboundMessage = Pick<ForwardableEmailMessage, "to" | "raw" | "rawSize" | "setReject" | "forward">
+	& Partial<Pick<ForwardableEmailMessage, "from" | "headers" | "reply">>;
+
+async function receiveEmail(event: InboundMessage, env: Env) {
 	const mailboxId = event.to.trim().toLowerCase();
-	const allowedAddresses = ((env.EMAIL_ADDRESSES ?? []) as string[]).map((a) => a.toLowerCase());
-	if (!allowedAddresses.includes(mailboxId) || !(await env.BUCKET.head(`mailboxes/${mailboxId}.json`))) {
+	if (!isActiveMailbox(env, mailboxId) || !(await env.BUCKET.head(`mailboxes/${mailboxId}.json`))) {
 		event.setReject("Mailbox unavailable");
 		return;
 	}
@@ -412,16 +423,37 @@ async function receiveEmail(event: Pick<ForwardableEmailMessage, "to" | "raw" | 
 	}
 
 	const originalMessageId = parsedEmail.messageId ? extractMsgId(parsedEmail.messageId) : null;
+	const policy = configuredAutomation(env.INBOX_AUTOMATION, mailboxId);
+	const sender = (parsedEmail.from?.address || "").trim().toLowerCase();
+	const receivedAt = new Date();
 
 	await stub.createEmail(Folders.INBOX, {
 		id: messageId, subject: parsedEmail.subject || "",
-		sender: (parsedEmail.from?.address || "").toLowerCase(), recipient: allRecipients.join(", "),
+		sender, recipient: allRecipients.join(", "),
 		cc: ccRecipients.join(", ") || null, bcc: bccRecipients.join(", ") || null,
-		date: new Date().toISOString(), // uses receive time, not the email's Date header
+		date: receivedAt.toISOString(), // uses receive time, not the email's Date header
 		body: parsedEmail.html || parsedEmail.text || "",
 		in_reply_to: inReplyTo, email_references: emailReferences.length > 0 ? JSON.stringify(emailReferences) : null,
 		thread_id: threadId, message_id: originalMessageId, raw_headers: JSON.stringify(parsedEmail.headers),
+		customer_segment: classifyCustomer(sender, policy),
 	}, attachmentData);
+
+	if (policy) {
+		try {
+			// Binding the RPC method to the entire event can serialize the consumed raw stream.
+			const reply: ForwardableEmailMessage["reply"] | undefined = event.reply
+				? (message) => event.reply!(message)
+				: undefined;
+			await runInboxAutomation(env, stub, policy, {
+				id: messageId, originalId: originalMessageId, threadId, receivedAt,
+				mailbox: mailboxId, sender, envelope: event.from?.trim().toLowerCase() ?? "",
+				subject: parsedEmail.subject || "", headers: event.headers ?? new Headers(),
+				threaded: Boolean(inReplyTo || emailReferences.length), plain: parsedEmail.text || parsedEmail.html || "",
+			}, reply);
+		} catch {
+			console.error("Inbox automation unavailable after message was saved", { mailboxId, emailId: messageId });
+		}
+	}
 
 	const destination = env.INBOUND_FORWARD_TO?.trim();
 	if (destination) {

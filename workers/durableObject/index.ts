@@ -61,6 +61,7 @@ interface SearchFilterOptions {
 	is_read?: boolean;
 	is_starred?: boolean;
 	has_attachment?: boolean;
+	customer_segment?: string;
 }
 
 interface GetEmailsOptions {
@@ -88,6 +89,7 @@ interface EmailData {
 	thread_id?: string | null;
 	message_id?: string | null;
 	raw_headers?: string | null;
+	customer_segment?: "business" | "personal" | null;
 }
 
 interface AttachmentData {
@@ -161,6 +163,7 @@ export class MailboxDO extends DurableObject<Env> {
 				email_references: schema.emails.email_references,
 				thread_id: schema.emails.thread_id,
 				folder_id: schema.emails.folder_id,
+				customer_segment: schema.emails.customer_segment,
 				snippet: sql<string>`SUBSTR(${schema.emails.body}, 1, 300)`,
 			})
 			.from(schema.emails)
@@ -355,7 +358,7 @@ export class MailboxDO extends DurableObject<Env> {
 			SELECT
 				lif.id, lif.subject, lif.sender, lif.recipient, lif.date,
 				lif.read, lif.starred, lif.thread_id, lif.folder_id,
-				lif.in_reply_to, lif.email_references,
+				lif.in_reply_to, lif.email_references, lif.customer_segment,
 				SUBSTR(lif.body, 1, 300) as snippet,
 				cs.thread_count, cs.thread_unread_count, cs.participants,
 				CASE WHEN lmc.folder_id != (SELECT id FROM folders WHERE name = 'sent' LIMIT 1)
@@ -660,7 +663,7 @@ export class MailboxDO extends DurableObject<Env> {
 		options: SearchFilterOptions,
 		tableAlias = "",
 	): { conditions: string[]; params: (string | number)[] } {
-		const { query, folder, from, to, subject, date_start, date_end, is_read, is_starred, has_attachment } = options;
+		const { query, folder, from, to, subject, date_start, date_end, is_read, is_starred, has_attachment, customer_segment } = options;
 		const prefix = tableAlias ? `${tableAlias}.` : "";
 		const conditions: string[] = [];
 		const params: (string | number)[] = [];
@@ -691,6 +694,9 @@ export class MailboxDO extends DurableObject<Env> {
 		if (is_read !== undefined) { const p = addParam(is_read ? 1 : 0); conditions.push(`${prefix}read = ${p}`); }
 		if (is_starred !== undefined) { const p = addParam(is_starred ? 1 : 0); conditions.push(`${prefix}starred = ${p}`); }
 		if (has_attachment) { conditions.push(`${prefix}id IN (SELECT DISTINCT email_id FROM attachments)`); }
+		if (customer_segment === "business" || customer_segment === "personal") {
+			conditions.push(`${prefix}customer_segment = ${addParam(customer_segment)}`);
+		}
 
 		return { conditions, params };
 	}
@@ -809,10 +815,11 @@ export class MailboxDO extends DurableObject<Env> {
 	 * Returns null if under limit, or an error message string if exceeded.
 	 */
 	async checkSendRateLimit(): Promise<string | null> {
+		// Normalize stored timestamps before comparing the rolling send windows.
 		const hourRow = [...this.ctx.storage.sql.exec(
 			`SELECT COUNT(*) as cnt FROM emails
 			 WHERE folder_id = ?1
-			   AND date >= datetime('now', '-1 hour')`,
+			   AND julianday(date) >= julianday('now', '-1 hour')`,
 			Folders.SENT,
 		)][0] as { cnt: number } | undefined;
 
@@ -823,7 +830,7 @@ export class MailboxDO extends DurableObject<Env> {
 		const dayRow = [...this.ctx.storage.sql.exec(
 			`SELECT COUNT(*) as cnt FROM emails
 			 WHERE folder_id = ?1
-			   AND date >= datetime('now', '-1 day')`,
+			   AND julianday(date) >= julianday('now', '-1 day')`,
 			Folders.SENT,
 		)][0] as { cnt: number } | undefined;
 
@@ -835,6 +842,21 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 
 	// ── Email creation (Drizzle) ───────────────────────────────────
+
+	async claimInboxAutomation(key: string): Promise<boolean> {
+		const rows = this.ctx.storage.sql.exec(
+			"INSERT INTO inbox_automation_attempts (key, started_at, status) VALUES (?, ?, 'started') ON CONFLICT(key) DO NOTHING RETURNING key",
+			key, Date.now(),
+		);
+		return rows.toArray().length === 1;
+	}
+
+	async finishInboxAutomation(key: string, success: boolean): Promise<void> {
+		this.ctx.storage.sql.exec(
+			"UPDATE inbox_automation_attempts SET status = ? WHERE key = ? AND status = 'started'",
+			success ? "completed" : "failed_or_unknown", key,
+		);
+	}
 
 	async createEmail(
 		folder: string,
@@ -880,6 +902,7 @@ export class MailboxDO extends DurableObject<Env> {
 				thread_id: email.thread_id ?? null,
 				message_id: email.message_id ?? null,
 				raw_headers: email.raw_headers ?? null,
+				customer_segment: email.customer_segment ?? null,
 			})
 			.run();
 

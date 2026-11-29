@@ -29,6 +29,7 @@ export const emails = sqliteTable("emails", {
 	thread_id: text("thread_id"),
 	message_id: text("message_id"),
 	raw_headers: text("raw_headers"),
+	customer_segment: text("customer_segment", { enum: ["business", "personal"] }),
 });
 
 export const attachments = sqliteTable("attachments", {

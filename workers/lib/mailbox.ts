@@ -18,6 +18,18 @@ export type MailboxContext = {
 	};
 };
 
+export function isActiveMailbox(env: Env, mailboxId: string) {
+	return (env.EMAIL_ADDRESSES ?? []).some((address) => address.trim().toLowerCase() === mailboxId.toLowerCase());
+}
+
+export const requireActiveMailbox = createMiddleware<MailboxContext>(async (c, next) => {
+	const mailboxId = c.req.param("mailboxId");
+	if (!mailboxId || !isActiveMailbox(c.env, mailboxId)) {
+		return c.json({ error: "Sending is disabled for this mailbox." }, 403);
+	}
+	await next();
+});
+
 export const requireMailbox = createMiddleware<MailboxContext>(async (c, next) => {
 	const rawId = c.req.param("mailboxId");
 	if (!rawId) return c.json({ error: "Mailbox ID required" }, 400);

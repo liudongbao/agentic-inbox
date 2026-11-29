@@ -15,7 +15,34 @@ The pilot was checked with a clean lockfile install, TypeScript, the application
 7. On the updated pilot, QQ received all three messages. TXT, PDF, DOCX and XLSX matched the originals byte for byte in the compose, reply and manual forward samples. QQ grouped the reply with its original, and the reply's In-Reply-To and References matched the original delivered Message-ID. A local Worker run also checked that an incoming reply with a known reference joined the correct SQLite conversation.
 8. The pilot keeps public inbound on the existing provider. A public round trip back to the Worker and the automatic inbound copy remain unverified. Upstream already has a related [attachment decoding pull request](https://github.com/cloudflare/agentic-inbox/pull/79).
 
-## Operational limits
+## Operator automation and shared inboxes
+
+The fork adds per-mailbox unread counts, sender-domain labels, private Feishu notices, and an optional outside-hours acknowledgement. Notices contain the mailbox address and timestamp. Set the owner identifier and application credentials in private Cloudflare bindings. The acknowledgement uses the original thread, skips automated or previously threaded messages, and is limited to one per sender per mailbox per local day.
+
+Each active mailbox must be listed in `EMAIL_ADDRESSES` and paired with its own literal Email Routing rule and approved sending identity. Use the full address as the mailbox identifier. To roll a site back, first restore its previous route and verify mail at the old destination. Keep the shared mailbox receiving while routing converges. Then remove its active address and provider sender permission. Save a direct link to the old mailbox beforehand so the operator can still review retained mail. The old mailbox can be read after removal, while compose, reply and forward return an error.
+
+Run `node multi-domain-smoke.mjs` after installing dependencies to reproduce the dual-domain Workerd regression. It uses synthetic addresses, local SQLite and local object storage. It checks envelope isolation, attachment bytes, threading, sender validation, provider refusal and rollback. Public delivery was verified separately for the first pilot project, Site A. A second domain requires its own public delivery check.
+
+Configure the optional policy as a JSON object keyed by full mailbox address. This example uses a synthetic domain.
+
+```json
+{
+  "contact@example.com": {
+    "businessDomains": ["partner.example"],
+    "notifyFeishu": true,
+    "timeZone": "Asia/Shanghai",
+    "startHour": 9,
+    "endHour": 18,
+    "offHoursReply": "Thanks for your message. We will reply during business hours."
+  }
+}
+```
+
+Use `INBOX_AUTOMATION` for that policy. For private notices, use the bindings `FEISHU_INBOX_APP_ID`, `FEISHU_INBOX_APP_SECRET`, and `FEISHU_INBOX_OWNER_OPEN_ID`. Store the app secret and recipient identifier as Worker Secrets. Enable a mailbox policy after verifying the recipient in the intended private chat.
+
+Optional AI draft code has been tested with a model stub and leaves a draft for review. Keep it off while assessing real model behavior and data handling. This fork's MCP routes are disabled.
+
+## Message handling limits
 
 - The editor permits up to 32 attachments and 16 MiB of original file bytes. The provider applies its own complete-message limit.
 - For a message with text attachments, the raw MIME binding sends separately to each envelope recipient. Bcc recipients do not appear in the MIME headers. The sender should check delivery activity before retrying a partial send.

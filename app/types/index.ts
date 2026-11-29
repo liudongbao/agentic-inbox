@@ -25,6 +25,7 @@ export interface Mailbox {
 
 export interface Email {
 	id: string;
+	customer_segment?: "business" | "personal" | null;
 	thread_id?: string | null;
 	folder_id?: string | null;
 	subject: string;

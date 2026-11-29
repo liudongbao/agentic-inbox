@@ -8,4 +8,9 @@ export interface Env extends Cloudflare.Env {
 	TEAM_DOMAIN: string;
 	ACCESS_OPERATOR_EMAIL: string;
 	INBOUND_FORWARD_TO?: string;
+	INBOX_AUTOMATION?: unknown;
+	FEISHU_INBOX_APP_ID?: string;
+	FEISHU_INBOX_APP_SECRET?: string;
+	FEISHU_INBOX_OWNER_OPEN_ID?: string;
+	AI?: Ai;
 }

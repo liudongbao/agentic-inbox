@@ -3,6 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import {
+	Badge,
 	Button,
 	Dialog,
 	Empty,
@@ -23,9 +24,26 @@ import {
 	useMailboxes,
 } from "~/queries/mailboxes";
 import { queryKeys } from "~/queries/keys";
+import { useFolders } from "~/queries/folders";
+import { Folders } from "../../shared/folders";
 
 export function meta() {
 	return [{ title: "Agentic Inbox" }];
+}
+
+function InboxUnreadCount({ mailboxId }: { mailboxId: string }) {
+	const { data: folders, isError } = useFolders(mailboxId);
+	if (isError) {
+		return <span className="shrink-0 text-sm text-kumo-subtle">Unread unavailable</span>;
+	}
+	const inbox = folders?.find((folder) => folder.id === Folders.INBOX);
+	if (!inbox) return null;
+
+	return (
+		<span className="shrink-0 whitespace-nowrap">
+			<Badge variant="secondary">{inbox.unreadCount} unread</Badge>
+		</span>
+	);
 }
 
 export default function HomeRoute() {
@@ -183,10 +201,13 @@ export default function HomeRoute() {
 									<div className="text-sm font-medium text-kumo-default truncate">
 										{account.name}
 									</div>
-									<div className="text-sm text-kumo-subtle">
+									<div className="truncate text-sm text-kumo-subtle">
 										{account.email}
 									</div>
 								</div>
+								{mailboxes.some((mailbox) => mailbox.id === account.id) && (
+									<InboxUnreadCount mailboxId={account.id} />
+								)}
 								{!isConfigured && (
 									<Button
 										variant="ghost"

@@ -173,4 +173,15 @@ export const mailboxMigrations: Migration[] = [
 		name: "9_add_message_id_index",
 		sql: "CREATE INDEX IF NOT EXISTS idx_emails_message_id ON emails(message_id);",
 	},
+	{
+		name: "10_inbox_automation",
+		sql: txn(`
+			ALTER TABLE emails ADD COLUMN customer_segment TEXT;
+			CREATE TABLE inbox_automation_attempts (
+				key TEXT PRIMARY KEY,
+				started_at INTEGER NOT NULL,
+				status TEXT NOT NULL
+			);
+		`),
+	},
 ];

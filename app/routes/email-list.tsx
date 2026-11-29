@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { Button, Pagination, Tooltip } from "@cloudflare/kumo";
+import { Badge, Button, Pagination, Tooltip } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
@@ -367,6 +367,11 @@ export default function EmailListRoute() {
 												>
 													{formatParticipants(email)}
 												</span>
+												{email.customer_segment && (
+													<span className="shrink-0">
+														<Badge variant="secondary">{email.customer_segment === "business" ? "B2B" : "Personal"}</Badge>
+													</span>
+												)}
 												{(email.thread_count ?? 1) > 1 && (
 													<span className="shrink-0 text-xs text-kumo-subtle bg-kumo-fill rounded-full px-1.5 py-0.5 font-medium">
 														{email.thread_count}
