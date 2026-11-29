@@ -22,9 +22,9 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 
 | Site | Use | Status |
 | --- | --- | --- |
-| Site A | Customer-service mailbox pilot | Private Worker deployed. QQ received new mail, a reply grouped in the original conversation and a manual forward. All tested attachments matched. The site's existing provider still handles production inbound mail. |
+| Site A | Production customer-service mailbox | Cloudflare handles production inbound mail. Gmail confirmed public inbound and an original-thread reply. QQ received the pilot compose, reply and manual forward, and all tested attachments matched. |
 
-The pilot is for one operator across provisioned mailboxes. Reporting partial delivery requires checking provider activity before resending. Public inbound routing, full round-trip threading, and automatic forwarding are cutover checks rather than assumptions.
+The inbox is for one operator across provisioned mailboxes. Check provider activity before retrying a partial delivery. Each additional domain needs real inbound, outbound and reply checks. The first production site keeps the optional automatic forwarding feature off.
 
 ## Local development
 

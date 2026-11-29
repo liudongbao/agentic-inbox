@@ -2,7 +2,7 @@
 
 The pilot started from Cloudflare Agentic Inbox commit `48039bb`. The work took place in a separate Worker and storage instance. The public fork keeps its example configuration independent of the deployed account.
 
-The pilot was checked with a clean lockfile install, TypeScript, the application build, and 19 automated cases. npm's advisory audit reported zero known vulnerabilities for the unchanged lockfile on 2026-11-28.
+The initial pilot on 2026-11-28 was checked with a clean lockfile install, TypeScript, the application build, and 19 automated cases. npm's advisory audit reported zero known vulnerabilities for that lockfile. The subsequent automation and rollback release passed 29 automated cases, TypeScript, the application build and the local Workerd smoke test.
 
 ## Test progression
 
@@ -13,7 +13,7 @@ The pilot was checked with a clean lockfile install, TypeScript, the application
 5. The external inbox received the explicit MIME compose sample. TXT, PDF, DOCX and XLSX all matched the originals byte for byte, and SPF, DKIM and DMARC passed. On this revision the provider accepted the manual forward and reply samples and the app filed them in Sent. External receipt for those two samples had not yet been confirmed. On an earlier pilot revision, real forwards preserved the PDF and Office files and added one byte to the TXT file.
 6. The Cloudflare Activity log later reported TLS connection failures to the destination server for those two samples. The UI now reports submission for delivery and directs the operator to Email Service Activity for the final result. Messages retain the provider's Message-ID for reply headers.
 7. On the updated pilot, QQ received all three messages. TXT, PDF, DOCX and XLSX matched the originals byte for byte in the compose, reply and manual forward samples. QQ grouped the reply with its original, and the reply's In-Reply-To and References matched the original delivered Message-ID. A local Worker run also checked that an incoming reply with a known reference joined the correct SQLite conversation.
-8. The pilot keeps public inbound on the existing provider. A public round trip back to the Worker and the automatic inbound copy remain unverified. Upstream already has a related [attachment decoding pull request](https://github.com/cloudflare/agentic-inbox/pull/79).
+8. During the initial pilot, public inbound remained with the existing provider. The later production switch verified actual inbound and an original-thread reply. The site currently keeps optional automatic forwarding off. Upstream has a related [attachment decoding pull request](https://github.com/cloudflare/agentic-inbox/pull/79).
 
 ## Operator automation and shared inboxes
 
