@@ -1,4 +1,4 @@
-import { createMimeMessage } from "mimetext";
+import { createMimeMessage } from "mimetext/browser";
 import type { Email } from "~/types";
 
 type EmlAttachment = { name: string; type: string; bytes: Uint8Array; contentId?: string; inline?: boolean };
