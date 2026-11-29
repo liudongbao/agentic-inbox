@@ -1,5 +1,15 @@
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Folders } from "shared/folders";
+
+const chineseFolderNames = new Map<string, string>([
+	[Folders.INBOX, "收件箱"],
+	[Folders.SENT, "已发送"],
+	[Folders.DRAFT, "草稿箱"],
+	[Folders.ARCHIVE, "归档"],
+	[Folders.TRASH, "回收站"],
+	[Folders.SPAM, "垃圾邮件"],
+]);
 
 const KEY = "agentic-inbox-language";
 const CHANGE = "agentic-inbox-language-change";
@@ -31,7 +41,23 @@ function subscribe(listener: () => void) {
 
 export function useInboxLocale() {
 	const locale = useSyncExternalStore(subscribe, language, () => "en");
-	return { locale, t: (en: string, zh: string) => locale === "zh-CN" ? zh : en };
+	return {
+		locale,
+		folderLabel: (id: string, name: string) => locale === "zh-CN" ? chineseFolderNames.get(id) ?? name : name,
+		t: (en: string, zh: string) => locale === "zh-CN" ? zh : en,
+	};
+}
+
+/** Preserve provider delivery semantics and diagnostic codes when localizing failures. */
+export function mailSendError(error: unknown, en: string, zh: string, locale: string) {
+	const message = error instanceof Error ? error.message : "";
+	if (locale !== "zh-CN") return message || en;
+	const refusal = /^Cloudflare Email Sending rejected this message \(([A-Za-z0-9_]+)\)\.$/.exec(message);
+	if (refusal) return `Cloudflare 已拒绝发送此邮件（${refusal[1]}）。`;
+	const partial = /^(\d+) of (\d+) recipients accepted\./.exec(message);
+	if (partial) return `仅有 ${partial[1]}／${partial[2]} 位收件人的邮件已获接收。重试前请核对邮件服务活动日志。`;
+	if (message.startsWith("Cloudflare Email Sending could not confirm the result.")) return "Cloudflare 无法确认投递结果。重试前请核对邮件服务活动日志。";
+	return zh;
 }
 
 export function useInboxLanguageControl() {

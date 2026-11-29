@@ -3,6 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { useEffect, useRef } from "react";
 import { Outlet, useParams } from "react-router";
 import ComposeEmail from "~/components/ComposeEmail";
@@ -12,6 +13,7 @@ import { useMailbox } from "~/queries/mailboxes";
 import { useUIStore } from "~/hooks/useUIStore";
 
 export default function MailboxRoute() {
+	const { t } = useInboxLocale();
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	// Prefetch mailbox data for child components
 	useMailbox(mailboxId);
@@ -47,14 +49,14 @@ export default function MailboxRoute() {
 					onKeyDown={(e) => e.key === "Escape" && closeSidebar()}
 					role="button"
 					tabIndex={-1}
-					aria-label="Close sidebar"
+					aria-label={t("Close sidebar", "关闭侧栏")}
 				/>
 			)}
 
 			{/* Sidebar: hidden on mobile by default, shown as overlay when open */}
 			<div
 				className={`fixed inset-y-0 left-0 z-40 w-64 transform transition-transform duration-200 ease-in-out md:relative md:translate-x-0 md:z-0 ${
-					isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+					isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full md:visible"
 				}`}
 			>
 				<Sidebar />

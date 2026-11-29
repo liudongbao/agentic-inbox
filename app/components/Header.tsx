@@ -70,7 +70,7 @@ export default function Header() {
 				size="sm"
 				icon={<ListIcon size={20} />}
 				onClick={toggleSidebar}
-				aria-label="Toggle sidebar"
+				aria-label={t("Toggle sidebar", "切换侧栏")}
 				className="md:hidden shrink-0"
 			/>
 
@@ -94,19 +94,19 @@ export default function Header() {
 							type="button"
 							onClick={clearSearch}
 							className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-kumo-subtle hover:text-kumo-default hover:bg-kumo-tint transition-colors"
-							aria-label="Clear search"
+							aria-label={t("Clear search", "清除搜索")}
 						>
 							<XIcon size={14} />
 						</button>
 					)}
 				</div>
-				<Tooltip content="Search" side="bottom" asChild>
+				<Tooltip content={t("Search", "搜索")} side="bottom" asChild>
 					<Button
 						variant="ghost"
 						shape="square"
 						icon={<MagnifyingGlassIcon size={20} />}
 						onClick={performSearch}
-						aria-label="Search"
+						aria-label={t("Search", "搜索")}
 					/>
 				</Tooltip>
 			</div>
@@ -119,7 +119,7 @@ export default function Header() {
 					size="sm"
 					icon={<MagnifyingGlassIcon size={20} />}
 					onClick={() => setIsSearchExpanded(true)}
-					aria-label="Search"
+					aria-label={t("Search", "搜索")}
 					className="md:hidden shrink-0"
 				/>
 			)}
@@ -148,6 +148,7 @@ export default function Header() {
 								{t("Reading pane", "阅读窗")}
 								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={readingPane} onChange={(event) => setReadingPane(event.target.value)}>
 									<option value="right">{t("Right", "右侧")}</option>
+									<option value="bottom">{t("Below", "下方")}</option>
 									<option value="off">{t("Off", "关闭")}</option>
 								</select>
 							</label>
@@ -155,14 +156,14 @@ export default function Header() {
 						<div className="mt-5 flex justify-end"><Button variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
 					</Dialog>
 				</Dialog.Root>
-				<Button variant="ghost" size="sm" onClick={toggle}>{t("中文", "English")}</Button>
+				<Button variant="ghost" size="sm" onClick={toggle} aria-label={t("Switch language to Chinese", "切换为英文")}>{t("中文", "English")}</Button>
 				<Button variant="ghost" shape="square" size="sm"
 					icon={<GlobeIcon size={17} />}
 					aria-label={t("Search all mailboxes", "搜索所有邮箱")}
 					disabled={isComposing || isComposeModalOpen}
 					onClick={() => navigate(`/search?${new URLSearchParams({ fromMailbox: mailboxId ?? "", q: searchQuery.trim() })}`)}
 				/>
-				<Tooltip content="Settings" side="bottom" asChild>
+				<Tooltip content={t("Settings", "设置")} side="bottom" asChild>
 					<Button
 						variant={isSettingsActive ? "secondary" : "ghost"}
 						shape="square"
@@ -174,7 +175,7 @@ export default function Header() {
 									: `/mailbox/${mailboxId}/settings`,
 							)
 						}
-						aria-label="Settings"
+						aria-label={t("Settings", "设置")}
 					/>
 				</Tooltip>
 			</div>

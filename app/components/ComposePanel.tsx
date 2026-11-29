@@ -63,7 +63,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 						icon={<XIcon size={18} />}
 						onClick={closeCompose}
 						disabled={isSending || isSavingDraft}
-						aria-label="Close compose"
+						aria-label={t("Close compose", "关闭写信")}
 					/>
 				</div>
 			</div>
@@ -78,9 +78,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 
 					<div className="space-y-3">
 						<div className="flex items-center gap-2">
-							<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">
-								To
-							</label>
+							<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">{t("To", "收件人")}</label>
 							<div className="flex-1 flex items-center gap-2 min-w-0">
 								<Input
 									type="text"
@@ -97,7 +95,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 										onClick={() => setShowCcBcc(true)}
 										className="shrink-0 text-xs text-kumo-link hover:text-kumo-link-hover font-medium"
 									>
-										CC / BCC
+										{t("CC / BCC", "抄送／密送")}
 									</button>
 								)}
 							</div>
@@ -106,7 +104,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 						{showCcBcc && (
 							<div className="flex items-center gap-2">
 								<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">
-									CC
+									{t("CC", "抄送")}
 								</label>
 								<div className="flex-1">
 									<Input
@@ -114,7 +112,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 										size="sm"
 										value={cc}
 										onChange={(e) => setCc(e.target.value)}
-										placeholder="Separate multiple addresses with commas"
+										placeholder={t("Separate multiple addresses with commas", "多个邮箱地址用逗号分隔")}
 									/>
 								</div>
 							</div>
@@ -123,7 +121,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 						{showCcBcc && (
 							<div className="flex items-center gap-2">
 								<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">
-									BCC
+									{t("BCC", "密送")}
 								</label>
 								<div className="flex-1">
 									<Input
@@ -131,21 +129,19 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 										size="sm"
 										value={bcc}
 										onChange={(e) => setBcc(e.target.value)}
-										placeholder="Separate multiple addresses with commas"
+										placeholder={t("Separate multiple addresses with commas", "多个邮箱地址用逗号分隔")}
 									/>
 								</div>
 							</div>
 						)}
 
 						<div className="flex items-center gap-2">
-							<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">
-								Subject
-							</label>
+							<label className="text-sm font-medium text-kumo-subtle w-14 shrink-0">{t("Subject", "主题")}</label>
 							<div className="flex-1">
 								<Input
 									type="text"
 									aria-label={t("Subject", "主题")}
-									placeholder="Email subject"
+									placeholder={t("Email subject", "邮件主题")}
 									size="sm"
 									value={subject}
 									onChange={(e) => setSubject(e.target.value)}

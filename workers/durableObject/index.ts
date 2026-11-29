@@ -8,6 +8,8 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { eq, and, or, asc, desc, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import * as schema from "../db/schema";
+import { classifyCustomer } from "../inbox-automation";
+import { matchesRule, type CustomerDomains, type MailLabel, type OrganizationRule } from "../../shared/mail-organization";
 import { Folders } from "../../shared/folders";
 import type { ReplyTemplate, SupportState } from "../../shared/support-workflow";
 import type { Env } from "../types";
@@ -331,6 +333,9 @@ export class MailboxDO extends DurableObject<Env> {
 					${NORMALIZED_SUBJECT_SQL} as normalized_subject
 				FROM emails
 				WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)
+				AND (?1 <> 'inbox' OR NOT EXISTS (
+					SELECT 1 FROM mail_reminders WHERE thread_key = COALESCE(emails.thread_id, emails.id) AND due_at > unixepoch() * 1000
+				))
 			),
 			thread_to_conversation AS (
 				SELECT
@@ -363,6 +368,7 @@ export class MailboxDO extends DurableObject<Env> {
 				WHERE conversation_id IN (
 					SELECT DISTINCT conversation_id FROM all_emails_with_conversation
 					WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)
+
 				)
 				GROUP BY conversation_id
 			),
@@ -391,6 +397,7 @@ export class MailboxDO extends DurableObject<Env> {
 				lif.in_reply_to, lif.email_references, lif.customer_segment,
 				SUBSTR(lif.body, 1, 300) as snippet,
 				cs.thread_count, cs.thread_unread_count, cs.participants,
+				CASE WHEN ?1 = 'inbox' THEN mr.due_at END AS reminder_due_at,
 				CASE WHEN lmc.folder_id != (SELECT id FROM folders WHERE name = 'sent' LIMIT 1)
 					AND lmc.folder_id != (SELECT id FROM folders WHERE name = 'draft' LIMIT 1)
 					AND cs.thread_read_count > 0
@@ -400,8 +407,12 @@ export class MailboxDO extends DurableObject<Env> {
 			JOIN conversation_stats cs ON lif.conversation_id = cs.conversation_id
 			LEFT JOIN latest_message_per_conversation lmc
 				ON lmc.conversation_id = lif.conversation_id AND lmc.rn = 1
+			LEFT JOIN mail_reminders mr
+				ON mr.thread_key = COALESCE(lif.thread_id, lif.id) AND mr.due_at <= unixepoch() * 1000
 			WHERE lif.rn = 1
-			ORDER BY lif.date DESC
+			ORDER BY CASE WHEN ?1 = 'inbox' AND mr.due_at IS NOT NULL
+				THEN MAX(lif.date, strftime('%Y-%m-%dT%H:%M:%fZ', mr.due_at / 1000.0, 'unixepoch'))
+				ELSE lif.date END DESC, lif.id DESC
 			LIMIT ?2 OFFSET ?3`,
 			folder, limit, offset
 		);
@@ -431,7 +442,8 @@ export class MailboxDO extends DurableObject<Env> {
 				...this.ctx.storage.sql.exec(
 					`SELECT COUNT(DISTINCT COALESCE(in_reply_to, id)) as total
 					 FROM emails
-					 WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)`,
+					 WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)
+`,
 					folder,
 				),
 			][0] as { total: number } | undefined;
@@ -448,6 +460,9 @@ export class MailboxDO extends DurableObject<Env> {
 					${NORMALIZED_SUBJECT_SQL} as normalized_subject
 					FROM emails
 					WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)
+				AND (?1 <> 'inbox' OR NOT EXISTS (
+					SELECT 1 FROM mail_reminders WHERE thread_key = COALESCE(emails.thread_id, emails.id) AND due_at > unixepoch() * 1000
+				))
 				),
 				thread_to_conversation AS (
 					SELECT
@@ -641,6 +656,124 @@ export class MailboxDO extends DurableObject<Env> {
 		});
 	}
 
+	#getCustomerDomains(): CustomerDomains | null {
+		const row = this.ctx.storage.sql.exec<{ value: string }>("SELECT value FROM mail_customer_domains WHERE id = 1").toArray()[0];
+		return row ? JSON.parse(row.value) as CustomerDomains : null;
+	}
+
+	async setCustomerDomains(value: CustomerDomains | null) {
+		const sql = this.ctx.storage.sql;
+		if (!value) sql.exec("DELETE FROM mail_customer_domains WHERE id = 1");
+		else sql.exec("INSERT INTO mail_customer_domains (id, value) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET value = excluded.value", JSON.stringify(value));
+	}
+
+	async listMailOrganization() {
+		const sql = this.ctx.storage.sql;
+		return {
+			customerDomains: this.#getCustomerDomains(),
+			labels: sql.exec<MailLabel>("SELECT id, name FROM mail_labels ORDER BY name, id").toArray(),
+			rules: sql.exec("SELECT id, domain, subject, label_id AS labelId, segment, enabled FROM mail_rules ORDER BY rowid").toArray()
+				.map((row) => ({ ...row, enabled: Boolean(row.enabled) } as OrganizationRule)),
+		};
+	}
+
+	async putMailLabel(label: MailLabel) {
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			if (sql.exec("SELECT id FROM mail_labels WHERE id <> ? AND name = ?", label.id, label.name).toArray().length) return "duplicate";
+			if (sql.exec<{ n: number }>("SELECT count(*) AS n FROM mail_labels WHERE id <> ?", label.id).one().n >= 50) return "limit";
+			sql.exec("INSERT INTO mail_labels (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name", label.id, label.name);
+			return "saved";
+		});
+	}
+
+	async deleteMailLabel(id: string) {
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			if (sql.exec("SELECT id FROM mail_rules WHERE label_id = ? LIMIT 1", id).toArray().length) return false;
+			sql.exec("DELETE FROM mail_labels WHERE id = ?", id);
+			return true;
+		});
+	}
+
+	async putMailRule(rule: OrganizationRule) {
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			if (rule.labelId && !sql.exec("SELECT id FROM mail_labels WHERE id = ?", rule.labelId).toArray().length) return "label_missing";
+			if (sql.exec<{ n: number }>("SELECT count(*) AS n FROM mail_rules WHERE id <> ?", rule.id).one().n >= 50) return "limit";
+			sql.exec(`INSERT INTO mail_rules (id, domain, subject, label_id, segment, enabled) VALUES (?, ?, ?, ?, ?, ?)
+				ON CONFLICT(id) DO UPDATE SET domain = excluded.domain, subject = excluded.subject,
+				label_id = excluded.label_id, segment = excluded.segment, enabled = excluded.enabled`,
+				rule.id, rule.domain, rule.subject, rule.labelId, rule.segment, Number(rule.enabled));
+			return "saved";
+		});
+	}
+
+	async deleteMailRule(id: string) {
+		this.ctx.storage.sql.exec("DELETE FROM mail_rules WHERE id = ?", id);
+	}
+
+	async previewMailRule(mailbox: string, rule: OrganizationRule, page: number) {
+		const sql = this.ctx.storage.sql;
+		const where = `FROM emails WHERE (direction = 'incoming' OR (direction IS NULL AND lower(sender) <> lower(?3) AND folder_id <> 'sent'))
+			AND folder_id NOT IN ('draft', 'trash', 'spam')
+			AND (?1 = '' OR (instr(sender, '@') > 1 AND lower(substr(trim(sender), instr(trim(sender), '@') + 1)) = ?1))
+			AND (?2 = '' OR instr(lower(subject), lower(?2)) > 0)`;
+		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n ${where}`, rule.domain, rule.subject, mailbox).one().n;
+		const emails = sql.exec(`SELECT id, sender, subject, date ${where} ORDER BY date DESC, id DESC LIMIT 25 OFFSET ?4`,
+			rule.domain, rule.subject, mailbox, (page - 1) * 25).toArray();
+		return { emails, totalCount };
+	}
+
+	async listOrganizedMessages(labelId: string | null, page: number) {
+		const sql = this.ctx.storage.sql;
+		const source = labelId
+			? "JOIN mail_label_assignments a ON a.email_id = e.id WHERE a.label_id = ?1"
+			: "JOIN mail_reminders a ON a.anchor_id = e.id WHERE ?1 IS NULL AND e.folder_id = 'inbox'";
+		const fields = "e.id, e.sender, e.subject, e.date";
+		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n FROM emails e ${source}`, labelId).one().n;
+		const emails = sql.exec(`SELECT ${fields}${labelId ? "" : ", a.due_at AS dueAt"} FROM emails e ${source}
+			ORDER BY ${labelId ? "e.date DESC" : "a.due_at ASC"}, e.id DESC LIMIT 25 OFFSET ?2`, labelId, (page - 1) * 25).toArray();
+		return { emails, totalCount };
+	}
+
+	async getEmailOrganization(emailId: string) {
+		const sql = this.ctx.storage.sql;
+		const target = sql.exec<{ thread_key: string }>(
+			"SELECT COALESCE(thread_id, id) AS thread_key FROM emails WHERE id = ?", emailId,
+		).toArray()[0];
+		if (!target) return null;
+		return {
+			labelIds: sql.exec<{ id: string }>("SELECT label_id AS id FROM mail_label_assignments WHERE email_id = ?", emailId).toArray().map(({ id }) => id),
+			dueAt: sql.exec<{ due_at: number }>("SELECT due_at FROM mail_reminders WHERE thread_key = ?", target.thread_key).toArray()[0]?.due_at ?? null,
+		};
+	}
+
+	async setEmailLabel(emailId: string, labelId: string, active: boolean) {
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			if (!sql.exec("SELECT id FROM emails WHERE id = ?", emailId).toArray().length
+				|| !sql.exec("SELECT id FROM mail_labels WHERE id = ?", labelId).toArray().length) return false;
+			if (active) sql.exec("INSERT OR IGNORE INTO mail_label_assignments (label_id, email_id) VALUES (?, ?)", labelId, emailId);
+			else sql.exec("DELETE FROM mail_label_assignments WHERE label_id = ? AND email_id = ?", labelId, emailId);
+			return true;
+		});
+	}
+
+	async setEmailReminder(emailId: string, dueAt: number | null) {
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			const target = sql.exec<{ thread_key: string }>(
+				"SELECT COALESCE(thread_id, id) AS thread_key FROM emails WHERE id = ? AND folder_id = 'inbox'", emailId,
+			).toArray()[0];
+			if (!target) return false;
+			if (dueAt === null) sql.exec("DELETE FROM mail_reminders WHERE thread_key = ?", target.thread_key);
+			else sql.exec(`INSERT INTO mail_reminders (thread_key, anchor_id, due_at) VALUES (?, ?, ?)
+				ON CONFLICT(thread_key) DO UPDATE SET anchor_id = excluded.anchor_id, due_at = excluded.due_at`, target.thread_key, emailId, dueAt);
+			return true;
+		});
+	}
+
 	async listReplyTemplates() {
 		return this.ctx.storage.sql.exec<ReplyTemplate>("SELECT id, name, body FROM reply_templates ORDER BY name COLLATE NOCASE, id").toArray();
 	}
@@ -731,13 +864,13 @@ export class MailboxDO extends DurableObject<Env> {
 
 		if (!folder) return false;
 
-		this.db
-			.update(schema.emails)
-			.set({ folder_id: folderId })
-			.where(eq(schema.emails.id, id))
-			.run();
-
-		return true;
+		return this.ctx.storage.transactionSync(() => {
+			if (folderId !== Folders.INBOX) {
+				this.ctx.storage.sql.exec("DELETE FROM mail_reminders WHERE anchor_id = ?", id);
+			}
+			this.db.update(schema.emails).set({ folder_id: folderId }).where(eq(schema.emails.id, id)).run();
+			return true;
+		});
 	}
 
 	// ── Search (raw SQL — dynamic condition builder) ───────────────
@@ -970,6 +1103,13 @@ export class MailboxDO extends DurableObject<Env> {
 
 		const isReceived = folderId === Folders.INBOX;
 		this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			const rules = isReceived ? sql.exec(
+				"SELECT id, domain, subject, label_id AS labelId, segment FROM mail_rules WHERE enabled = 1 ORDER BY rowid",
+			).toArray().map((rule) => ({ ...rule, enabled: true } as OrganizationRule)).filter(
+				(rule) => matchesRule(rule, email.sender, email.subject),
+			) : [];
+			const localDomains = isReceived ? this.#getCustomerDomains() : null;
 			const receiveSequence = isReceived
 				? this.ctx.storage.sql.exec<{ sequence: number }>(
 					"UPDATE support_receive_clock SET sequence = sequence + 1 WHERE id = 1 RETURNING sequence",
@@ -996,7 +1136,7 @@ export class MailboxDO extends DurableObject<Env> {
 					thread_id: email.thread_id ?? null,
 					message_id: email.message_id ?? null,
 					raw_headers: email.raw_headers ?? null,
-					customer_segment: email.customer_segment ?? null,
+					customer_segment: rules.find((rule) => rule.segment)?.segment ?? (localDomains ? classifyCustomer(email.sender, localDomains) : email.customer_segment ?? null),
 					direction: folderId === Folders.INBOX ? "incoming" : isSent ? "outgoing" : null,
 					received_at: isReceived ? new Date().toISOString() : null,
 					receive_sequence: receiveSequence,
@@ -1005,6 +1145,12 @@ export class MailboxDO extends DurableObject<Env> {
 
 			if (attachments.length > 0) {
 				this.db.insert(schema.attachments).values(attachments).run();
+			}
+			if (isReceived && email.thread_id) {
+				sql.exec("DELETE FROM mail_reminders WHERE thread_key = ? AND due_at > unixepoch() * 1000", email.thread_id);
+			}
+			for (const rule of rules) {
+				if (rule.labelId) sql.exec("INSERT OR IGNORE INTO mail_label_assignments (label_id, email_id) VALUES (?, ?)", rule.labelId, email.id);
 			}
 		});
 	}

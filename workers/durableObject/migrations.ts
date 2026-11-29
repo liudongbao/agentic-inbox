@@ -206,4 +206,28 @@ export const mailboxMigrations: Migration[] = [
 			);
 		`),
 	},
+	{
+		name: "12_mail_organization",
+		sql: txn(`
+			CREATE TABLE mail_labels (id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE);
+			CREATE TABLE mail_label_assignments (
+				label_id TEXT NOT NULL REFERENCES mail_labels(id) ON DELETE CASCADE,
+				email_id TEXT NOT NULL REFERENCES emails(id) ON DELETE CASCADE,
+				PRIMARY KEY(label_id, email_id)
+			);
+			CREATE INDEX idx_mail_label_assignments_email ON mail_label_assignments(email_id);
+			CREATE TABLE mail_customer_domains (id INTEGER PRIMARY KEY CHECK (id = 1), value TEXT NOT NULL);
+			CREATE TABLE mail_rules (
+				id TEXT PRIMARY KEY, domain TEXT NOT NULL, subject TEXT NOT NULL,
+				label_id TEXT REFERENCES mail_labels(id) ON DELETE RESTRICT,
+				segment TEXT, enabled INTEGER NOT NULL
+			);
+			CREATE TABLE mail_reminders (
+				thread_key TEXT PRIMARY KEY,
+				anchor_id TEXT NOT NULL REFERENCES emails(id) ON DELETE CASCADE,
+				due_at INTEGER NOT NULL
+			);
+			CREATE INDEX idx_mail_reminders_due ON mail_reminders(due_at);
+		`),
+	},
 ];

@@ -49,6 +49,7 @@ export interface Email {
 	thread_unread_count?: number;
 	participants?: string;
 	needs_reply?: boolean;
+	reminder_due_at?: number | null;
 	has_draft?: boolean;
 }
 

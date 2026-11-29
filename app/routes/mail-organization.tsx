@@ -1,0 +1,192 @@
+import MailPagination from "~/components/MailPagination";
+import { Button } from "@cloudflare/kumo";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import MailboxSplitView from "~/components/MailboxSplitView";
+import { useUIStore } from "~/hooks/useUIStore";
+import { useInboxLocale } from "~/lib/inbox-locale";
+import api, { ApiError, type OrganizedMessage } from "~/services/api";
+import { customerDomains, organizationRule, type CustomerDomains, type MailLabel, type OrganizationRule } from "../../shared/mail-organization";
+
+const field = "w-full min-w-0 rounded-md border border-kumo-line bg-kumo-elevated px-2 py-1.5";
+const freshRule = (): OrganizationRule => ({ id: crypto.randomUUID(), domain: "", subject: "", labelId: null, segment: null, enabled: false });
+const freshLabel = (): MailLabel => ({ id: crypto.randomUUID(), name: "" });
+type View = { kind: "manage" } | { kind: "reminders" } | { kind: "label"; id: string } | { kind: "preview"; rule: OrganizationRule };
+
+export default function MailOrganizationRoute() {
+	const { mailboxId } = useParams<{ mailboxId: string }>();
+	return mailboxId ? <MailOrganization key={mailboxId} mailbox={mailboxId} /> : null;
+}
+
+function MailOrganization({ mailbox }: { mailbox: string }) {
+	const { locale, t } = useInboxLocale();
+	const queryClient = useQueryClient();
+	const { selectedEmailId, selectEmail, isComposing, closePanel } = useUIStore();
+	useEffect(() => { closePanel(); }, [closePanel]);
+	const [view, setView] = useState<View>({ kind: "manage" });
+	const [page, setPage] = useState(1);
+	const [label, setLabel] = useState(freshLabel);
+	const [rule, setRule] = useState(freshRule);
+	const base = ["mail-organization", mailbox];
+	const settings = useQuery({ queryKey: [...base, "settings"], queryFn: () => api.getOrganization(mailbox) });
+	const messages = useQuery({
+		queryKey: [...base, "messages", view, page],
+		queryFn: () => view.kind === "preview"
+			? api.previewMailRule(mailbox, view.rule, page)
+			: api.getOrganizedMessages(mailbox, view.kind === "label" ? view.id : null, page),
+		enabled: view.kind !== "manage",
+		refetchInterval: view.kind === "reminders" ? 60_000 : false,
+	});
+	const update = useMutation({
+		mutationFn: (operation: () => Promise<unknown>) => operation(),
+		onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: base }); },
+	});
+	const show = (next: View) => { setView(next); setPage(1); closePanel(); };
+	const parsed = organizationRule.safeParse(rule);
+	const error = update.error instanceof ApiError ? update.error.message : null;
+	const labels = settings.data?.labels ?? [];
+	const rules = settings.data?.rules ?? [];
+	const selectedLabel = view.kind === "label" ? labels.find(({ id }) => id === view.id) : undefined;
+	const renderMessage = (email: OrganizedMessage) => {
+		const date = new Date(email.dueAt ?? email.date);
+		return <button type="button" key={email.id} onClick={() => selectEmail(email.id)}
+			className="grid w-full gap-1 border-b border-kumo-line px-3 py-2 text-left hover:bg-kumo-tint">
+			<strong className="break-words text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
+			<span className="flex flex-wrap gap-x-2 break-all text-xs text-kumo-subtle">
+				<span>{email.sender}</span>
+				{Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>}
+				{email.dueAt != null && email.dueAt <= Date.now() && <strong>{t("Due", "已到提醒时间")}</strong>}
+			</span>
+		</button>;
+	};
+
+	return <MailboxSplitView selectedEmailId={selectedEmailId} isComposing={isComposing}>
+		<div className="min-h-0 flex-1 overflow-y-auto">
+			<header className="border-b border-kumo-line px-4 py-3">
+				<h1 className="text-lg font-semibold">{t("Organize mail", "整理邮件")}</h1>
+				<div className="mt-2 flex flex-wrap gap-2">
+					<Button size="sm" variant="secondary" aria-pressed={view.kind === "manage"} onClick={() => show({ kind: "manage" })}>{t("Labels and rules", "标签与规则")}</Button>
+					<Button size="sm" variant="secondary" aria-pressed={view.kind === "reminders"} onClick={() => show({ kind: "reminders" })}>{t("Snoozed mail", "稍后提醒")}</Button>
+				</div>
+			</header>
+			{view.kind !== "manage" ? <section className="p-3">
+				<h2 className="mb-2 font-semibold">{selectedLabel?.name ?? (view.kind === "preview" ? t("Rule preview", "规则试运行") : t("Snoozed mail", "稍后提醒"))}</h2>
+				{view.kind === "preview" && <p className="mb-2 text-sm text-kumo-subtle">{t("Preview only. Existing messages are unchanged.", "试运行只显示匹配的邮件，不修改现有邮件。")}</p>}
+				{messages.isPending ? <p role="status">{t("Loading…", "正在加载…")}</p>
+					: messages.isError ? <p role="alert">{t("Could not load messages.", "无法加载邮件。")}</p>
+					: messages.data.emails.length === 0 ? <p>{t("No matching messages.", "没有匹配的邮件。")}</p>
+					: <><p className="mb-1 text-sm text-kumo-subtle">{t(`${messages.data.totalCount} messages`, `${messages.data.totalCount} 封邮件`)}</p>{messages.data.emails.map(renderMessage)}
+						{messages.data.totalCount > 25 && <MailPagination page={page} setPage={setPage} perPage={25} totalCount={messages.data.totalCount} />}</>}
+			</section> : settings.isPending ? <p role="status" className="p-4">{t("Loading…", "正在加载…")}</p>
+				: settings.isError ? <p role="alert" className="p-4">{t("Could not load mailbox settings.", "无法加载此邮箱的整理设置。")}</p>
+				: <div className="grid gap-6 p-4">
+					{update.isError && <p role="alert" className="text-kumo-danger">{error === "label_used_in_rule"
+						? t("Remove this label from its rules first.", "请先从相关规则中移除此标签。")
+						: error === "duplicate" ? t("That label name already exists.", "已有同名标签。")
+						: t("Could not save the change.", "无法保存修改。")}</p>}
+					<section className="grid gap-2">
+						<h2 className="font-semibold">{t("Labels", "标签")}</h2>
+						<form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+							event.preventDefault();
+							const value = { ...label, name: label.name.trim() };
+							update.mutate(() => api.saveMailLabel(mailbox, value), { onSuccess: () => setLabel(freshLabel()) });
+						}}>
+							<label className="grid flex-1 basis-40 gap-1 text-sm">{t("Label name", "标签名称")}
+								<input className={field} maxLength={60} value={label.name} onChange={(event) => setLabel({ ...label, name: event.target.value })} required />
+							</label>
+							<Button type="submit" size="sm" variant="primary" disabled={update.isPending || !label.name.trim()}>{labels.some(({ id }) => id === label.id) ? t("Save label", "保存标签") : t("Create label", "创建标签")}</Button>
+						</form>
+						{labels.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 border-b border-kumo-line pb-1">
+							<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
+							<Button size="sm" variant="secondary" onClick={() => setLabel(item)}>{t("Rename", "重命名")}</Button>
+							<Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => {
+								if (!window.confirm(t(`Delete “${item.name}” from this mailbox?`, `从此邮箱删除「${item.name}」标签？`))) return;
+								update.mutate(() => api.deleteMailLabel(mailbox, item.id), { onSuccess: () => { if (label.id === item.id) setLabel(freshLabel()); } });
+							}}>{t("Delete label", "删除标签")}</Button>
+						</div>)}
+					</section>
+					<section className="grid gap-2">
+						<h2 className="font-semibold">{t("Incoming mail rules", "来信规则")}</h2>
+						<CustomerDomainSettings key={JSON.stringify([settings.data.businessDomains, settings.data.personalDomains, settings.data.customizedDomains])}
+							domains={settings.data} customized={settings.data.customizedDomains} busy={update.isPending}
+							onSave={(domains) => update.mutate(() => api.saveCustomerDomains(mailbox, domains))} />
+						<p className="text-sm text-kumo-subtle">{t("Rules apply to new incoming mail for this address. A message can have several labels. The first matching customer category takes precedence.", "规则应用于发到此地址的新邮件。一封邮件可有多个标签，客户分类采用首条匹配规则。")}</p>
+						<form className="grid gap-3" onSubmit={(event) => {
+							event.preventDefault();
+							if (parsed.success) update.mutate(() => api.saveMailRule(mailbox, parsed.data), { onSuccess: () => setRule(freshRule()) });
+						}}>
+							<div className="grid gap-2 sm:grid-cols-2">
+								<label className="grid gap-1 text-sm">{t("Sender domain", "发件人域名")}
+									<input className={field} placeholder="example.com" maxLength={253} value={rule.domain} onChange={(event) => setRule({ ...rule, domain: event.target.value })} />
+								</label>
+								<label className="grid gap-1 text-sm">{t("Subject contains", "主题包含")}
+									<input className={field} maxLength={160} value={rule.subject} onChange={(event) => setRule({ ...rule, subject: event.target.value })} />
+								</label>
+								<label className="grid gap-1 text-sm">{t("Apply label", "添加标签")}
+									<select className={field} value={rule.labelId ?? ""} onChange={(event) => setRule({ ...rule, labelId: event.target.value || null })}>
+										<option value="">{t("None", "无")}</option>
+										{labels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+									</select>
+								</label>
+								<label className="grid gap-1 text-sm">{t("Customer category", "客户分类")}
+									<select className={field} value={rule.segment ?? ""} onChange={(event) => {
+										const segment = event.target.value;
+										setRule({ ...rule, segment: segment === "business" || segment === "personal" ? segment : null });
+									}}>
+										<option value="">{t("Keep existing classification", "沿用现有分类")}</option>
+										<option value="business">{t("Business", "企业")}</option>
+										<option value="personal">{t("Personal", "个人")}</option>
+									</select>
+								</label>
+							</div>
+							<label className="flex items-center gap-2 text-sm">
+								<input type="checkbox" checked={rule.enabled} onChange={(event) => setRule({ ...rule, enabled: event.target.checked })} />
+								{t("Enable for new mail", "对新来信启用")}
+							</label>
+							<p className="text-sm text-kumo-subtle">{t("Enter a sender domain or subject, then choose a label or category.", "填写域名或主题条件，并选择标签或客户分类。")}</p>
+							<div className="flex flex-wrap gap-2">
+								<Button type="button" size="sm" variant="secondary" disabled={!parsed.success} onClick={() => { if (parsed.success) show({ kind: "preview", rule: parsed.data }); }}>{t("Preview matches", "试运行")}</Button>
+								<Button type="submit" size="sm" variant="primary" disabled={!parsed.success || update.isPending}>{t("Save rule", "保存规则")}</Button>
+								{rules.some(({ id }) => id === rule.id) && <Button type="button" size="sm" variant="ghost" onClick={() => setRule(freshRule())}>{t("Cancel edit", "取消编辑")}</Button>}
+							</div>
+						</form>
+						{rules.map((item) => <div className="flex flex-wrap items-center gap-2 border-b border-kumo-line py-1" key={item.id}>
+							<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
+								item.segment === "business" ? t("Business", "企业") : item.segment === "personal" ? t("Personal", "个人") : null].filter(Boolean).join(" · ")}</span>
+							<span className="text-sm text-kumo-subtle">{item.enabled ? t("Enabled", "已启用") : t("Disabled", "未启用")}</span>
+							<Button size="sm" variant="secondary" onClick={() => setRule(item)}>{t("Edit rule", "编辑规则")}</Button>
+							<Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => {
+								if (window.confirm(t("Delete this mail rule?", "删除这条来信规则？"))) {
+									update.mutate(() => api.deleteMailRule(mailbox, item.id), { onSuccess: () => { if (rule.id === item.id) setRule(freshRule()); } });
+								}
+							}}>{t("Delete rule", "删除规则")}</Button>
+						</div>)}
+					</section>
+				</div>}
+		</div>
+	</MailboxSplitView>;
+}
+
+function CustomerDomainSettings({ domains, customized, busy, onSave }: {
+	domains: CustomerDomains; customized: boolean; busy: boolean; onSave: (value: CustomerDomains | null) => void;
+}) {
+	const { t } = useInboxLocale();
+	const [business, setBusiness] = useState(domains.businessDomains.join(", "));
+	const [personal, setPersonal] = useState(domains.personalDomains.join(", "));
+	const split = (input: string) => input.split(/[\s,，]+/).filter(Boolean);
+	const parsed = customerDomains.safeParse({ businessDomains: split(business), personalDomains: split(personal) });
+	return <details className="rounded-md border border-kumo-line p-3">
+		<summary className="cursor-pointer text-sm font-medium">{t("Default customer categories by domain", "按域名设置默认客户分类")}</summary>
+		<form className="mt-3 grid gap-2" onSubmit={(event) => { event.preventDefault(); if (parsed.success) onSave(parsed.data); }}>
+			<p className="text-sm text-kumo-subtle">{t("Separate domains with commas. An empty list leaves the category unset. Explicit incoming rules take precedence.", "多个域名用逗号分开。留空时不作默认分类。上方来信规则的分类优先。")}</p>
+			<label className="grid gap-1 text-sm">{t("Business domains", "企业域名")}<input className={field} maxLength={10000} value={business} onChange={(event) => setBusiness(event.target.value)} /></label>
+			<label className="grid gap-1 text-sm">{t("Personal domains", "个人域名")}<input className={field} maxLength={10000} value={personal} onChange={(event) => setPersonal(event.target.value)} /></label>
+			{!parsed.success && <p role="alert" className="text-sm">{t("Check the domain format and remove domains present in both lists.", "请检查域名格式，同一个域名只能出现在一组。")}</p>}
+			<div className="flex flex-wrap gap-2">
+				<Button type="submit" size="sm" variant="secondary" disabled={busy || !parsed.success}>{t("Save customer categories", "保存默认分类")}</Button>
+				{customized && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onSave(null)}>{t("Restore deployment defaults", "还原部署时的配置")}</Button>}
+			</div>
+		</form>
+	</details>;
+}

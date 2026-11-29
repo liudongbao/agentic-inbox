@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { Button, Dialog } from "@cloudflare/kumo";
 import { downloadFile } from "~/lib/utils";
 import type { Email } from "~/types";
@@ -61,6 +62,7 @@ export default function EmailPanelDialogs({
 	onCloseSource,
 	onClosePreview,
 }: EmailPanelDialogsProps) {
+	const { t } = useInboxLocale();
 	const sourceHeaders = sourceViewEmail ? getSourceHeaders(sourceViewEmail) : [];
 
 	return (
@@ -72,9 +74,7 @@ export default function EmailPanelDialogs({
 				}}
 			>
 				<Dialog size="lg">
-					<Dialog.Title>
-						Email Source Headers
-						{sourceViewEmail && (
+					<Dialog.Title>{t("Email Source Headers", "原始邮件标头")}{sourceViewEmail && (
 							<span className="text-sm font-normal text-kumo-subtle ml-2">
 								{sourceViewEmail.subject}
 							</span>
@@ -100,17 +100,13 @@ export default function EmailPanelDialogs({
 								</tbody>
 							</table>
 							{sourceHeaders.length === 0 && (
-								<p className="text-sm text-kumo-subtle text-center py-8">
-									No header data available for this email.
-								</p>
+								<p className="text-sm text-kumo-subtle text-center py-8">{t("No header data available for this email.", "这封邮件没有可查看的标头。")}</p>
 							)}
 						</div>
 					)}
 					<div className="flex justify-end mt-4">
 						<Dialog.Close>
-							<Button variant="secondary" size="sm">
-								Close
-							</Button>
+							<Button variant="secondary" size="sm">{t("Close", "关闭")}</Button>
 						</Dialog.Close>
 					</div>
 				</Dialog>
@@ -142,13 +138,9 @@ export default function EmailPanelDialogs({
 									downloadFile(previewImage.url, previewImage.filename);
 								}
 							}}
-						>
-							Download Original
-						</Button>
+						>{t("Download Original", "下载原件")}</Button>
 						<Dialog.Close>
-							<Button variant="primary" size="sm">
-								Close
-							</Button>
+							<Button variant="primary" size="sm">{t("Close", "关闭")}</Button>
 						</Dialog.Close>
 					</div>
 				</Dialog>

@@ -17,6 +17,7 @@ export default [
 		route("emails/:folder", "routes/email-list.tsx"),
 		route("settings", "routes/settings.tsx"),
 		route("support", "routes/support-queue.tsx"),
+		route("organization", "routes/mail-organization.tsx"),
 		route("order-mail", "routes/order-mail.tsx"),
 		route("search", "routes/search-results.tsx"),
 	]),

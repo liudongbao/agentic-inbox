@@ -3,6 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import type { CustomerDomains, MailLabel, OrganizationRule } from "../../shared/mail-organization";
 import type { Attachment, Email, Folder, Mailbox, OrderMailView } from "~/types";
 import type { ReplyTemplate, SupportState } from "../../shared/support-workflow";
 import type { OutboundAttachment } from "../../shared/outbound-attachments";
@@ -96,6 +97,12 @@ interface EmailListResponse {
 	totalCount: number;
 }
 
+export type OrganizedMessage = Pick<Email, "id" | "sender" | "subject" | "date"> & { dueAt?: number };
+type OrganizedMessages = { emails: OrganizedMessage[]; totalCount: number };
+type Organization = CustomerDomains & { labels: MailLabel[]; rules: OrganizationRule[]; customizedDomains: boolean };
+const organization = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}/organization`;
+const organizeEmail = (mailbox: string, id: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails/${encodeURIComponent(id)}/organization`;
+
 // ---------- API client ----------
 
 const api = {
@@ -179,6 +186,24 @@ const api = {
 		get<OrderMailView>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/order-mail`, {params: {orderId}, signal}),
 	resendOrderMail: (mailboxId: string, orderId: string) =>
 		post<{result:string}>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/order-mail`, {orderId}),
+
+	getOrganization: (mailbox: string) => get<Organization>(organization(mailbox)),
+	saveCustomerDomains: (mailbox: string, domains: CustomerDomains | null) =>
+		put<void>(`${organization(mailbox)}/customer-domains`, { domains }),
+	saveMailLabel: (mailbox: string, label: MailLabel) => put<MailLabel>(`${organization(mailbox)}/labels/${label.id}`, label),
+	deleteMailLabel: (mailbox: string, id: string) => del<void>(`${organization(mailbox)}/labels/${id}`),
+	saveMailRule: (mailbox: string, rule: OrganizationRule) => put<OrganizationRule>(`${organization(mailbox)}/rules/${rule.id}`, rule),
+	deleteMailRule: (mailbox: string, id: string) => del<void>(`${organization(mailbox)}/rules/${id}`),
+	previewMailRule: (mailbox: string, rule: OrganizationRule, page: number) =>
+		post<OrganizedMessages>(`${organization(mailbox)}/preview?page=${page}`, rule),
+	getOrganizedMessages: (mailbox: string, labelId: string | null, page: number) =>
+		get<OrganizedMessages>(`${organization(mailbox)}/messages`, { params: { ...(labelId ? { labelId } : {}), page: String(page) } }),
+	getEmailOrganization: (mailbox: string, id: string) =>
+		get<{ labelIds: string[]; dueAt: number | null }>(organizeEmail(mailbox, id)),
+	setEmailLabel: (mailbox: string, id: string, labelId: string, active: boolean) =>
+		put<void>(`${organizeEmail(mailbox, id)}/labels/${labelId}`, { active }),
+	setEmailReminder: (mailbox: string, id: string, dueAt: number | null) =>
+		put<void>(`${organizeEmail(mailbox, id)}/reminder`, { dueAt }),
 
 	// Search
 	searchEmails: (mailboxId: string, params: Record<string, string>, signal?: AbortSignal) =>

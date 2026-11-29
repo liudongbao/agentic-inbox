@@ -3,6 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { mailSendError, useInboxLocale } from "~/lib/inbox-locale";
 import { useKumoToastManager } from "@cloudflare/kumo";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -165,6 +166,7 @@ function buildInitialComposeFields(
 }
 
 export function useComposeForm(mailboxId?: string, _folder?: string) {
+	const { locale, t } = useInboxLocale();
 	const toastManager = useKumoToastManager();
 	const { composeOptions, closePanel, closeCompose } = useUIStore();
 	const { data: currentMailbox } = useMailbox(mailboxId);
@@ -191,10 +193,10 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const lastInitializedOptionsRef = useRef<typeof composeOptions | null>(null);
 	const isDraftEdit = !!composeOptions.draftEmail;
 
-	const formTitle = useMemo(() => {
-		if (isDraftEdit) return "Edit Draft";
-		switch (composeOptions.mode) { case "reply": return "Reply"; case "reply-all": return "Reply All"; case "forward": return "Forward"; default: return "New Message"; }
-	}, [composeOptions.mode, isDraftEdit]);
+	const formTitle = (() => {
+		if (isDraftEdit) return t("Edit Draft", "编辑草稿");
+		switch (composeOptions.mode) { case "reply": return t("Reply", "回复"); case "reply-all": return t("Reply All", "回复全部"); case "forward": return t("Forward", "转发"); default: return t("New Message", "写信"); }
+	})();
 
 	const sigBlock = useMemo(() => getSignatureBlock(currentMailbox?.settings), [currentMailbox]);
 
@@ -261,10 +263,10 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 				savedDraftId.current = draft.id;
 				setAttachments(storedComposeAttachments(draft.id, draft.attachments));
 			}
-			toastManager.add({ title: "Draft saved!" });
+			toastManager.add({ title: t("Draft saved!", "草稿已保存") });
 		}
 		catch (err: unknown) {
-			const message = (err instanceof Error ? err.message : null) || "Failed to save draft.";
+			const message = (err instanceof Error ? err.message : null) || t("Failed to save draft.", "无法保存草稿。");
 			setError(message);
 			toastManager.add({ title: message, variant: "error" });
 		}
@@ -273,9 +275,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 
 	const handleSend = async (e: FormEvent, onClose: () => void) => {
 		e.preventDefault(); if (operationPending.current) return; setError(null);
-		if (!currentMailbox || !mailboxId) { setError("No mailbox selected."); return; }
+		if (!currentMailbox || !mailboxId) { setError(t("No mailbox selected.", "请先选择邮箱。")); return; }
 		const toRecipients = splitEmailList(to);
-		if (toRecipients.length === 0) { setError("Add at least one recipient."); return; }
+		if (toRecipients.length === 0) { setError(t("Add at least one recipient.", "请至少填写一个收件人。")); return; }
 		const ccRecipients = splitEmailList(cc); const bccRecipients = splitEmailList(bcc);
 		const fromName = currentMailbox.settings?.fromName || currentMailbox.name;
 		const from = fromName && fromName !== currentMailbox.email ? { email: currentMailbox.email, name: fromName } : currentMailbox.email;
@@ -290,7 +292,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		};
 		const draftId = savedDraftId.current; const mode = composeOptions.mode; const originalId = composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to;
 		operationPending.current = true;
-		setIsSending(true); toastManager.add({ title: "Sending email..." });
+		setIsSending(true); toastManager.add({ title: t("Sending email...", "正在发送邮件…") });
 		try {
 			const email = { ...emailData, attachments: await prepareComposeAttachments(mailboxId, attachments) };
 			if ((mode === "reply" || mode === "reply-all") && originalId) await replyMutation.mutateAsync({ mailboxId, emailId: originalId, email });
@@ -300,15 +302,15 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 					try {
 						await moveEmailMutation.mutateAsync({ mailboxId, id: originalId, folderId: "trash" });
 					} catch {
-						toastManager.add({ title: "Forward submitted. The original could not be moved to Trash.", variant: "error" });
+						toastManager.add({ title: t("Forward submitted. The original could not be moved to Trash.", "转发已提交，但原邮件未能移到回收站。"), variant: "error" });
 					}
 				}
 			}
 			else await sendEmailMutation.mutateAsync({ mailboxId, email });
 			if (draftId) deleteEmailMutation.mutate({ mailboxId, id: draftId });
-			toastManager.add({ title: "Submitted for delivery", description: "Check Email Service Activity for the delivery result." });
+			toastManager.add({ title: t("Submitted for delivery", "已提交投递"), description: t("Check Email Service Activity for the delivery result.", "请在邮件服务活动日志中查看投递结果。") });
 			if (useUIStore.getState().composeOptions === composeOptions) onClose();
-		} catch (err: unknown) { const message = (err instanceof Error ? err.message : null) || "Failed to send email."; setError(message); toastManager.add({ title: message, variant: "error" }); }
+		} catch (err: unknown) { const message = mailSendError(err, "Failed to send email.", "邮件发送失败。", locale); setError(message); toastManager.add({ title: message, variant: "error" }); }
 		finally { operationPending.current = false; setIsSending(false); }
 	};
 

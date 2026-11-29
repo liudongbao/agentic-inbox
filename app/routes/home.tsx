@@ -109,7 +109,7 @@ export default function HomeRoute() {
 		e.preventDefault();
 		setCreateError(null);
 		if (!newPrefix || !selectedDomain) {
-			setCreateError("Please fill in all fields");
+			setCreateError(t("Please fill in all fields", "请填写必填项"));
 			return;
 		}
 		const email = `${newPrefix}@${selectedDomain}`;
@@ -117,12 +117,12 @@ export default function HomeRoute() {
 		setIsCreating(true);
 		try {
 			await createMailbox.mutateAsync({ email, name });
-			toastManager.add({ title: "Mailbox created successfully!" });
+			toastManager.add({ title: t("Mailbox created successfully!", "邮箱已创建") });
 			setIsCreateOpen(false);
 			setNewPrefix("");
 			setNewName("");
 		} catch (err: unknown) {
-			const message = (err instanceof Error ? err.message : null) || "Failed to create mailbox";
+			const message = (err instanceof Error ? err.message : null) || t("Failed to create mailbox", "无法创建邮箱");
 			setCreateError(message);
 		} finally {
 			setIsCreating(false);
@@ -134,11 +134,11 @@ export default function HomeRoute() {
 		setIsDeleting(true);
 		try {
 			await deleteMailbox.mutateAsync(mailboxToDelete.id);
-			toastManager.add({ title: "Mailbox deleted" });
+			toastManager.add({ title: t("Mailbox deleted", "邮箱已删除") });
 			setIsDeleteOpen(false);
 			setMailboxToDelete(null);
 		} catch {
-			toastManager.add({ title: "Failed to delete mailbox", variant: "error" });
+			toastManager.add({ title: t("Failed to delete mailbox", "无法删除邮箱"), variant: "error" });
 		} finally {
 			setIsDeleting(false);
 		}
@@ -197,9 +197,7 @@ export default function HomeRoute() {
 								variant="primary"
 								icon={<PlusIcon size={16} />}
 								onClick={() => setIsCreateOpen(true)}
-							>
-								New Mailbox
-							</Button>
+							>{t("New Mailbox", "新建邮箱")}</Button>
 						)}
 					</div>
 
@@ -249,7 +247,7 @@ export default function HomeRoute() {
 												size="sm"
 												shape="square"
 												icon={<TrashIcon size={16} />}
-												aria-label={`Delete mailbox ${account.email}`}
+												aria-label={t(`Delete mailbox ${account.email}`, `删除邮箱 ${account.email}`)}
 												onClick={() => {
 													setMailboxToDelete({ id: account.id, email: account.email });
 													setIsDeleteOpen(true);
@@ -271,22 +269,18 @@ export default function HomeRoute() {
 									className="text-kumo-subtle"
 								/>
 							</div>
-							<h3 className="text-base font-semibold text-kumo-default mb-1.5">
-								No mailboxes yet
-							</h3>
+							<h3 className="text-base font-semibold text-kumo-default mb-1.5">{t("No mailboxes yet", "暂无邮箱")}</h3>
 							<p className="text-sm text-kumo-subtle max-w-sm mb-5">
 								{isConfigured
-									? "Your email routing is configured but no mailboxes have been created yet. They will appear here automatically."
-									: "Create a mailbox to start sending and receiving emails with your domain."}
+									? t("Your email routing is configured but no mailboxes have been created yet. They will appear here automatically.", "邮件路由已配置。创建好的邮箱会自动显示在这里。")
+									: t("Create a mailbox to start sending and receiving emails with your domain.", "创建邮箱后即可使用你的域名收发邮件。")}
 							</p>
 							{!isConfigured && (
 								<Button
 									variant="primary"
 									icon={<PlusIcon size={16} />}
 									onClick={() => setIsCreateOpen(true)}
-								>
-									Create Mailbox
-								</Button>
+								>{t("Create Mailbox", "创建邮箱")}</Button>
 							)}
 						</div>
 					</div>
@@ -296,9 +290,7 @@ export default function HomeRoute() {
 			{/* Create Dialog */}
 			<Dialog.Root open={isCreateOpen} onOpenChange={setIsCreateOpen}>
 				<Dialog size="sm" className="p-6">
-					<Dialog.Title className="text-base font-semibold mb-5">
-						Create New Mailbox
-					</Dialog.Title>
+					<Dialog.Title className="text-base font-semibold mb-5">{t("Create New Mailbox", "新建邮箱")}</Dialog.Title>
 					<form onSubmit={handleCreate} className="space-y-4">
 						{createError && (
 							<Text variant="error" size="sm">
@@ -306,13 +298,11 @@ export default function HomeRoute() {
 							</Text>
 						)}
 						<div>
-							<span className="text-sm font-medium text-kumo-default mb-1.5 block">
-								Email Address
-							</span>
+							<span className="text-sm font-medium text-kumo-default mb-1.5 block">{t("Email Address", "邮箱地址")}</span>
 							<div className="flex items-center gap-2">
 								<div className="flex-1">
 									<Input
-										aria-label="Address prefix"
+										aria-label={t("Address prefix", "邮箱地址前缀")}
 										placeholder="info"
 										size="sm"
 										value={newPrefix}
@@ -324,7 +314,7 @@ export default function HomeRoute() {
 								{domains.length > 1 ? (
 									<div className="flex-1">
 							<Select
-								aria-label="Domain"
+								aria-label={t("Domain", "域名")}
 								value={selectedDomain}
 								onValueChange={(value) => {
 									if (value) setSelectedDomain(value);
@@ -345,8 +335,8 @@ export default function HomeRoute() {
 							</div>
 						</div>
 						<Input
-							label="Display Name (optional)"
-							placeholder="Info"
+							label={t("Display Name (optional)", "显示名称（选填）")}
+							placeholder={t("Info", "咨询")}
 							size="sm"
 							value={newName}
 							onChange={(e) => setNewName(e.target.value)}
@@ -354,9 +344,7 @@ export default function HomeRoute() {
 						<div className="flex justify-end gap-2 pt-2">
 							<Dialog.Close
 								render={(props) => (
-									<Button {...props} variant="secondary" size="sm">
-										Cancel
-									</Button>
+									<Button {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
 								)}
 							/>
 							<Button
@@ -365,9 +353,7 @@ export default function HomeRoute() {
 								size="sm"
 								loading={isCreating}
 								disabled={!selectedDomain}
-							>
-								Create
-							</Button>
+							>{t("Create", "创建")}</Button>
 						</div>
 					</form>
 				</Dialog>
@@ -382,11 +368,8 @@ export default function HomeRoute() {
 				}}
 			>
 				<Dialog size="sm" className="p-6">
-					<Dialog.Title className="text-base font-semibold mb-2">
-						Delete Mailbox
-					</Dialog.Title>
-					<Dialog.Description className="text-kumo-subtle text-sm mb-5">
-						Are you sure you want to delete{" "}
+					<Dialog.Title className="text-base font-semibold mb-2">{t("Delete Mailbox", "删除邮箱")}</Dialog.Title>
+					<Dialog.Description className="text-kumo-subtle text-sm mb-5">{t("Are you sure you want to delete", "确定要删除")}{" "}
 						<strong className="text-kumo-default">
 							{mailboxToDelete?.email}
 						</strong>
@@ -395,9 +378,7 @@ export default function HomeRoute() {
 					<div className="flex justify-end gap-2">
 						<Dialog.Close
 							render={(props) => (
-								<Button {...props} variant="secondary" size="sm">
-									Cancel
-								</Button>
+								<Button {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
 							)}
 						/>
 						<Button
@@ -405,9 +386,7 @@ export default function HomeRoute() {
 							size="sm"
 							loading={isDeleting}
 							onClick={handleDelete}
-						>
-							Delete
-						</Button>
+						>{t("Delete", "删除")}</Button>
 					</div>
 				</Dialog>
 			</Dialog.Root>

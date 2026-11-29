@@ -130,16 +130,17 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: { error: unknown }) {
-	let title = "Something went wrong";
-	let description = "An unexpected error occurred. Please try again.";
+	const { t } = useInboxLocale();
+	let title = t("Something went wrong", "出了点问题");
+	let description = t("An unexpected error occurred. Please try again.", "发生意外错误，请重试。");
 	let status: number | null = null;
 
 	if (isRouteErrorResponse(error)) {
 		status = error.status;
 		if (error.status === 404) {
-			title = "Page not found";
+			title = t("Page not found", "找不到页面");
 			description =
-				"The page you're looking for doesn't exist or has been moved.";
+				t("The page you're looking for doesn't exist or has been moved.", "这个页面不存在，或已被移到其他位置。");
 		} else {
 			title = `Error ${error.status}`;
 			description = error.statusText || description;
@@ -152,7 +153,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
 		<div className="flex items-center justify-center min-h-screen p-8">
 			<Empty
 				icon={<WarningIcon size={48} className="text-kumo-inactive" />}
-				title={status === 404 ? "404 — Page not found" : title}
+				title={status === 404 ? t("404 — Page not found", "404 找不到页面") : title}
 				description={description}
 				contents={
 					<Button
@@ -160,9 +161,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
 						onClick={() => {
 							window.location.href = "/";
 						}}
-					>
-						Go Home
-					</Button>
+					>{t("Go Home", "返回首页")}</Button>
 				}
 			/>
 		</div>

@@ -50,5 +50,6 @@ export const FOLDER_DISPLAY_NAMES: Record<string, string> = {
  * with a capitalised first letter.
  */
 export function getFolderDisplayName(folderId: string): string {
-	return FOLDER_DISPLAY_NAMES[folderId.toLowerCase()] || folderId.charAt(0).toUpperCase() + folderId.slice(1);
+	const key = folderId.toLowerCase();
+	return Object.hasOwn(FOLDER_DISPLAY_NAMES, key) ? FOLDER_DISPLAY_NAMES[key] : folderId.charAt(0).toUpperCase() + folderId.slice(1);
 }

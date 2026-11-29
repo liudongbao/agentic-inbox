@@ -3,7 +3,8 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { Badge, Button, Pagination, Select, Tooltip, useKumoToastManager } from "@cloudflare/kumo";
+import MailPagination from "~/components/MailPagination";
+import { Badge, Button, Select, Tooltip, useKumoToastManager } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
@@ -20,7 +21,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { Folders } from "shared/folders";
+import { Folders, getFolderDisplayName } from "shared/folders";
 import { formatListDate } from "shared/dates";
 import MailboxSplitView from "~/components/MailboxSplitView";
 import { downloadSelected } from "~/lib/mailbox-batch";
@@ -46,43 +47,43 @@ const FOLDER_EMPTY_STATES: Record<
 	string,
 	{
 		icon: React.ReactNode;
-		title: string;
-		description: string;
+		title: [string, string];
+		description: [string, string];
 		showCompose?: boolean;
 	}
 > = {
 	[Folders.INBOX]: {
 		icon: <TrayIcon size={48} weight="thin" className="text-kumo-subtle" />,
-		title: "Your inbox is empty",
+		title: ["Your inbox is empty", "收件箱为空"],
 		description:
-			"New emails will appear here when they arrive. Send an email to get the conversation started.",
+			["New emails will appear here when they arrive. Send an email to get the conversation started.", "收到的新邮件会显示在这里。你也可以先写一封邮件。"],
 		showCompose: true,
 	},
 	[Folders.SENT]: {
 		icon: (
 			<PaperPlaneTiltIcon size={48} weight="thin" className="text-kumo-subtle" />
 		),
-		title: "No sent emails",
-		description: "Emails you send will show up here.",
+		title: ["No sent emails", "暂无已发送邮件"],
+		description: ["Emails you send will show up here.", "你发出的邮件会显示在这里。"],
 		showCompose: true,
 	},
 	[Folders.DRAFT]: {
 		icon: <FileIcon size={48} weight="thin" className="text-kumo-subtle" />,
-		title: "No drafts",
-		description: "Emails you're still working on will be saved here.",
+		title: ["No drafts", "暂无草稿"],
+		description: ["Emails you're still working on will be saved here.", "尚未写完的邮件会保存在这里。"],
 		showCompose: true,
 	},
 	[Folders.ARCHIVE]: {
 		icon: <ArchiveIcon size={48} weight="thin" className="text-kumo-subtle" />,
-		title: "Archive is empty",
+		title: ["Archive is empty", "归档为空"],
 		description:
-			"Move emails here to keep your inbox clean without deleting them.",
+			["Move emails here to keep your inbox clean without deleting them.", "归档的邮件会保留在这里，以便日后查阅。"],
 	},
 	[Folders.TRASH]: {
 		icon: <TrashIcon size={48} weight="thin" className="text-kumo-subtle" />,
-		title: "Trash is empty",
+		title: ["Trash is empty", "回收站为空"],
 		description:
-			"Deleted emails will appear here. You can restore them or permanently delete them.",
+			["Deleted emails will appear here. You can restore them or permanently delete them.", "删除的邮件会显示在这里。你可以恢复或永久删除它们。"],
 	},
 };
 
@@ -115,22 +116,23 @@ function FolderEmptyState({
 	folder?: string;
 	onCompose: () => void;
 }) {
-	const config = (folder && FOLDER_EMPTY_STATES[folder]) || {
+	const { t } = useInboxLocale();
+	const config: (typeof FOLDER_EMPTY_STATES)[string] = folder && Object.hasOwn(FOLDER_EMPTY_STATES, folder) ? FOLDER_EMPTY_STATES[folder] : {
 		icon: (
 			<EnvelopeSimpleIcon size={48} weight="thin" className="text-kumo-subtle" />
 		),
-		title: "No emails",
-		description: "This folder is empty.",
+		title: ["No emails", "暂无邮件"],
+		description: ["This folder is empty.", "此文件夹没有邮件。"],
 	};
 
 	return (
 		<div className="flex flex-col items-center justify-center py-24 px-6 text-center">
 			<div className="mb-4">{config.icon}</div>
 			<h3 className="text-base font-semibold text-kumo-default mb-1.5">
-				{config.title}
+				{t(...config.title)}
 			</h3>
 			<p className="text-sm text-kumo-subtle max-w-xs mb-5">
-				{config.description}
+				{t(...config.description)}
 			</p>
 			{"showCompose" in config && config.showCompose && (
 				<Button
@@ -138,9 +140,7 @@ function FolderEmptyState({
 					size="sm"
 					icon={<PencilSimpleIcon size={16} />}
 					onClick={onCompose}
-				>
-					Compose
-				</Button>
+				>{t("Compose", "写信")}</Button>
 			)}
 		</div>
 	);
@@ -168,7 +168,7 @@ export default function EmailListRoute() {
 	const [moveTo, setMoveTo] = useState("");
 	const batchPending = useRef(false);
 	const toast = useKumoToastManager();
-	const { t } = useInboxLocale();
+	const { t, folderLabel } = useInboxLocale();
 	const { density, readingPane } = useMailDisplay();
 
 	const queryClient = useQueryClient();
@@ -277,14 +277,8 @@ export default function EmailListRoute() {
 		}
 	};
 
-	const folderName = useMemo(() => {
-		const found = folders.find((f) => f.id === folder);
-		if (found) return ({
-			inbox: t("Inbox", "收件箱"), sent: t("Sent", "已发送"), draft: t("Drafts", "草稿箱"),
-			archive: t("Archive", "归档"), trash: t("Trash", "回收站"), spam: t("Spam", "垃圾邮件"),
-		} as Record<string, string>)[found.id] ?? found.name;
-		return folder ? folder.charAt(0).toUpperCase() + folder.slice(1) : "Inbox";
-	}, [folders, folder, t]);
+	const folderId = folder ?? Folders.INBOX;
+	const folderName = folderLabel(folderId, folders.find((item) => item.id === folderId)?.name ?? getFolderDisplayName(folderId));
 
 	const isPanelOpen = readingPane === "right" && (selectedEmailId !== null || isComposing);
 
@@ -316,7 +310,7 @@ export default function EmailListRoute() {
 		e.preventDefault();
 		e.stopPropagation();
 		if (mailboxId) {
-			const confirmed = window.confirm("Are you sure you want to delete this email?");
+			const confirmed = window.confirm(t("Are you sure you want to delete this email?", "确定要删除这封邮件吗？"));
 			if (!confirmed) return;
 			deleteEmail.mutate({ mailboxId, id: emailId });
 			if (selectedEmailId === emailId) closePanel();
@@ -387,7 +381,7 @@ export default function EmailListRoute() {
 							</span>
 						)}
 						<Tooltip
-							content={isRefreshing ? "Refreshing..." : "Refresh"}
+							content={isRefreshing ? t("Refreshing...", "正在刷新…") : t("Refresh", "刷新")}
 							side="bottom"
 							asChild
 						>
@@ -403,7 +397,7 @@ export default function EmailListRoute() {
 								}
 								onClick={handleRefresh}
 								disabled={isRefreshing}
-								aria-label="Refresh"
+								aria-label={t("Refresh", "刷新")}
 							/>
 						</Tooltip>
 					</div>
@@ -433,12 +427,12 @@ export default function EmailListRoute() {
 								<Select aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onValueChange={(value) => setMoveTo(value ?? "")} disabled={batchBusy}>
 									<Select.Option value="">{t("Choose folder", "选择文件夹")}</Select.Option>
 									{folders.filter((item) => item.id !== folder && item.id !== Folders.DRAFT && item.id !== Folders.SENT).map((item) => (
-										<Select.Option key={item.id} value={item.id}>{item.name}</Select.Option>
+										<Select.Option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</Select.Option>
 									))}
 								</Select>
 								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
 								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
-								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export emails", "导出邮件")}</Button>
+								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
 							</>
 						)}
 					</div>
@@ -486,6 +480,8 @@ export default function EmailListRoute() {
 										<button
 											type="button"
 											className="shrink-0 p-0.5 bg-transparent border-0 cursor-pointer"
+											aria-label={email.starred ? t("Remove star", "取消星标") : t("Star", "加星标")}
+											title={email.starred ? t("Remove star", "取消星标") : t("Star", "加星标")}
 											onClick={(e) => {
 												e.stopPropagation();
 												toggleStar(e, email);
@@ -512,7 +508,7 @@ export default function EmailListRoute() {
 												</span>
 												{email.customer_segment && (
 													<span className="shrink-0">
-														<Badge variant="secondary">{email.customer_segment === "business" ? "B2B" : "Personal"}</Badge>
+														<Badge variant="secondary">{email.customer_segment === "business" ? "B2B" : t("Personal", "个人客户")}</Badge>
 													</span>
 												)}
 												{(email.thread_count ?? 1) > 1 && (
@@ -521,12 +517,11 @@ export default function EmailListRoute() {
 													</span>
 												)}
 												{email.has_draft && (
-													<span className="shrink-0 text-xs text-kumo-destructive font-medium">
-														Draft
-													</span>
+													<span className="shrink-0 text-xs text-kumo-destructive font-medium">{t("Draft", "草稿")}</span>
 												)}
+												{email.reminder_due_at != null && <Badge variant="secondary">{t("Reminder due", "提醒已到期")}</Badge>}
 												{email.needs_reply && !email.has_draft && (
-													<Tooltip content="Needs reply" asChild>
+													<Tooltip content={t("Needs reply", "待回复")} asChild>
 														<span className="shrink-0 text-kumo-warning">
 															<ArrowBendUpLeftIcon size={14} weight="bold" />
 														</span>
@@ -552,7 +547,7 @@ export default function EmailListRoute() {
 
 										{/* Hover actions */}
 										<div className="hidden group-hover:flex items-center shrink-0">
-											<Tooltip content={email.read ? "Mark unread" : "Mark read"} asChild>
+											<Tooltip content={email.read ? t("Mark unread", "标为未读") : t("Mark read", "标为已读")} asChild>
 												<Button
 													variant="ghost"
 													shape="square"
@@ -567,17 +562,17 @@ export default function EmailListRoute() {
 																data: { read: !email.read },
 															});
 													}}
-													aria-label={email.read ? "Mark unread" : "Mark read"}
+													aria-label={email.read ? t("Mark unread", "标为未读") : t("Mark read", "标为已读")}
 												/>
 											</Tooltip>
-											<Tooltip content="Delete" asChild>
+											<Tooltip content={t("Delete", "删除")} asChild>
 												<Button
 													variant="ghost"
 													shape="square"
 													size="sm"
 													icon={<TrashIcon size={14} />}
 													onClick={(e) => handleDelete(e, email.id)}
-													aria-label="Delete"
+													aria-label={t("Delete", "删除")}
 												/>
 											</Tooltip>
 										</div>
@@ -596,7 +591,7 @@ export default function EmailListRoute() {
 				{/* Pagination */}
 				{totalCount > PAGE_SIZE && (
 					<div className="flex justify-center py-3 border-t border-kumo-line shrink-0">
-						<Pagination
+						<MailPagination
 							page={page}
 							setPage={setPage}
 							perPage={PAGE_SIZE}

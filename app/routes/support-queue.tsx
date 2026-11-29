@@ -1,5 +1,6 @@
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
-import { Button, Loader, Pagination } from "@cloudflare/kumo";
+import MailPagination from "~/components/MailPagination";
+import { Button, Loader } from "@cloudflare/kumo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import MailboxSplitView from "~/components/MailboxSplitView";
@@ -47,7 +48,7 @@ export default function SupportQueueRoute() {
 						<strong className="truncate text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
 					</button>)}
 			</div>
-			{(data?.totalCount ?? 0) > 25 && <div className="border-t border-kumo-line p-2"><Pagination page={page} setPage={setPage} perPage={25} totalCount={data!.totalCount} /></div>}
+			{(data?.totalCount ?? 0) > 25 && <div className="border-t border-kumo-line p-2"><MailPagination page={page} setPage={setPage} perPage={25} totalCount={data!.totalCount} /></div>}
 		</MailboxSplitView>
 	);
 }

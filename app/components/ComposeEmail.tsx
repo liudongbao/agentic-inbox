@@ -80,43 +80,41 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 								onClick={() => setShowCcBcc(true)}
 								className="shrink-0 text-xs text-kumo-link hover:text-kumo-link-hover font-medium mt-5"
 							>
-								CC / BCC
+								{t("CC / BCC", "抄送／密送")}
 							</button>
 						)}
 					</div>
 					{showCcBcc && (
 						<Input
-							label="CC"
+							label={t("CC", "抄送")}
 							type="text"
 							size="sm"
 							value={cc}
 							onChange={(e) => setCc(e.target.value)}
-							placeholder="Separate multiple addresses with commas"
+							placeholder={t("Separate multiple addresses with commas", "多个邮箱地址用逗号分隔")}
 						/>
 					)}
 					{showCcBcc && (
 						<Input
-							label="BCC"
+							label={t("BCC", "密送")}
 							type="text"
 							size="sm"
 							value={bcc}
 							onChange={(e) => setBcc(e.target.value)}
-							placeholder="Separate multiple addresses with commas"
+							placeholder={t("Separate multiple addresses with commas", "多个邮箱地址用逗号分隔")}
 						/>
 					)}
 					<Input
 						label={t("Subject", "主题")}
 						type="text"
-						placeholder="Email subject"
+						placeholder={t("Email subject", "邮件主题")}
 						size="sm"
 						value={subject}
 						onChange={(e) => setSubject(e.target.value)}
 						required
 					/>
 					<div>
-						<Text size="sm" DANGEROUS_className="font-medium mb-1.5 block">
-							Message
-						</Text>
+						<Text size="sm" DANGEROUS_className="font-medium mb-1.5 block">{t("Message", "正文")}</Text>
 						<InsertReplyTemplate mailboxId={isComposeModalOpen ? mailboxId : undefined} onInsert={(html) => setBody(html + body)} />
 						<RichTextEditor value={body} onChange={setBody} />
 					</div>

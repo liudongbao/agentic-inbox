@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { PaperclipIcon, FileIcon, ImageIcon } from "@phosphor-icons/react";
 import { formatBytes, getAttachmentUrl, getNonInlineAttachments } from "~/lib/utils";
 import type { Attachment } from "~/types";
@@ -23,6 +24,7 @@ export default function EmailAttachmentList({
 	className,
 	showHeading = false,
 }: EmailAttachmentListProps) {
+	const { t } = useInboxLocale();
 	if (!mailboxId) return null;
 
 	const files = getNonInlineAttachments(attachments);
@@ -34,7 +36,7 @@ export default function EmailAttachmentList({
 				<div className="flex items-center gap-2 mb-2">
 					<PaperclipIcon size={14} className="text-kumo-subtle" />
 					<span className="text-sm font-medium text-kumo-default">
-						{files.length} attachment{files.length !== 1 ? "s" : ""}
+						{t(`${files.length} attachment${files.length === 1 ? "" : "s"}`, `${files.length} 个附件`)}
 					</span>
 				</div>
 			)}

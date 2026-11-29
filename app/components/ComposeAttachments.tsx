@@ -1,3 +1,4 @@
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { Button } from "@cloudflare/kumo";
 import { FileIcon, PaperclipIcon, XIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export default function ComposeAttachments({ attachments, addAttachments, removeAttachment, disabled }: Props) {
+	const { t } = useInboxLocale();
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	return (
@@ -35,11 +37,9 @@ export default function ComposeAttachments({ attachments, addAttachments, remove
 				icon={<PaperclipIcon size={16} />}
 				disabled={disabled}
 				onClick={() => inputRef.current?.click()}
-			>
-				Attach files
-			</Button>
+			>{t("Attach files", "添加附件")}</Button>
 			{attachments.length > 0 && (
-				<ul aria-label="Attachments" className="flex flex-wrap gap-2">
+				<ul aria-label={t("Attachments", "附件")} className="flex flex-wrap gap-2">
 					{attachments.map(({ key, filename, size }) => (
 						<li key={key} className="flex max-w-full min-w-0 items-center gap-2 rounded-md border border-kumo-line px-2 py-0.5 text-sm">
 							<FileIcon size={16} className="shrink-0 text-kumo-subtle" />
@@ -51,7 +51,7 @@ export default function ComposeAttachments({ attachments, addAttachments, remove
 								shape="square"
 								size="sm"
 								icon={<XIcon size={14} />}
-								aria-label={`Remove ${filename}`}
+								aria-label={t(`Remove ${filename}`, `移除 ${filename}`)}
 								disabled={disabled}
 								onClick={() => removeAttachment(key)}
 							/>

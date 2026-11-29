@@ -71,3 +71,16 @@ This test exercises a local snapshot. On Cloudflare, Durable Object point-in-tim
 - For a message with text attachments, the raw MIME binding sends separately to each envelope recipient. Bcc recipients do not appear in the MIME headers. The sender should check delivery activity before retrying a partial send.
 - Inbound forwarding runs after storage. If the forward call fails, the original remains in the mailbox and the Worker records the failure.
 - Older Sent copies may contain locally generated IDs. They are not rewritten automatically. Raw sends to several envelope recipients retain a primary provider ID, so cross-recipient thread matching still needs verification.
+
+
+## Organize mail and export
+
+Open **Organize mail** inside a mailbox to create or rename labels, view labeled messages, edit customer-domain categories, and create incoming rules. An incoming rule can match an exact sender domain, a subject substring, or both. It can attach a label and set the customer category. Several rules may add labels. The first matching rule with a category takes precedence over the default domain classification. An override is saved only for the selected mailbox. Existing deployment defaults remain in effect until an override is saved.
+
+Use **Preview matches** to list historical incoming matches in the current mailbox before enabling a rule. The read-only preview does not apply a label or reclassify mail. Enabled rules apply to new incoming messages. In a message, **Labels and reminder** adds or removes labels without moving the message. Snoozing an inbox conversation hides it from the inbox list until it is due or receives a new reply. Due conversations appear near the top of the inbox. Older messages grouped only by subject can be snoozed individually. Reminders appear in the web app.
+
+Select messages and choose **Export .eml** for a ZIP containing a standard MIME message for each selection. Each file includes its stored body and attachments, with original message and reply identifiers and original date when available. Exports are reconstructed from stored data. They do not preserve original authentication signatures or byte-for-byte originals. The existing attachment-only ZIP remains available.
+
+The language switch covers folder empty states, built-in folders, tooltips, toolbar labels, pagination, and send failure feedback. Under **Display settings**, choose right, below, or off for the reading pane. Below keeps the list and reader visible in the same viewport on desktop and mobile. Mailbox settings expose an optional plain-text signature.
+
+Run `node multi-domain-smoke.mjs` for the two-mailbox rule preview, label and reminder checks. The fixtures use synthetic addresses and local storage.

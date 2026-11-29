@@ -6,6 +6,7 @@
 import { Badge, Button, Dialog, Input, Tooltip } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
+	TagIcon,
 	CaretLeftIcon,
 	ChatCircleDotsIcon,
 	FileIcon,
@@ -86,7 +87,7 @@ export default function Sidebar() {
 	const openComposeModal = useUIStore((state) => state.openComposeModal);
 	const { data: config } = useQuery({ queryKey: queryKeys.config, queryFn: () => api.getConfig(), staleTime: 60_000 });
 	const { data: folders = [] } = useFolders(mailboxId);
-	const { t } = useInboxLocale();
+	const { t, folderLabel } = useInboxLocale();
 	const createFolderMutation = useCreateFolder();
 	const { startCompose, closeSidebar } = useUIStore();
 	const { data: currentMailbox } = useMailbox(mailboxId);
@@ -114,7 +115,7 @@ export default function Sidebar() {
 	};
 
 	const displayName = useMemo(() => {
-		if (!currentMailbox) return mailboxId?.split("@")[0] || "Mailbox";
+		if (!currentMailbox) return mailboxId?.split("@")[0] || t("Mailbox", "邮箱");
 		// Prefer settings.fromName > name > local part of email
 		if (currentMailbox.settings?.fromName) {
 			return currentMailbox.settings.fromName;
@@ -177,7 +178,7 @@ export default function Sidebar() {
 						key={folder.id}
 						to={`/mailbox/${mailboxId}/emails/${folder.id}`}
 						icon={FOLDER_ICONS[folder.id]}
-						label={t(folder.label, ({ Inbox: "收件箱", Sent: "已发送", Drafts: "草稿箱", Archive: "归档", Trash: "回收站" } as Record<string, string>)[folder.label] ?? folder.label)}
+						label={folderLabel(folder.id, folder.label)}
 						unreadCount={getUnreadCount(folder.id)}
 						onClick={handleNavClick}
 					/>
@@ -189,6 +190,8 @@ export default function Sidebar() {
 					label={t("Customer follow-up", "客服跟进")}
 					onClick={handleNavClick}
 				/>
+				<FolderLink to={`/mailbox/${mailboxId}/organization`} icon={<TagIcon size={18} />}
+					label={t("Organize mail", "整理邮件")} onClick={handleNavClick} />
 				{config?.orderMailMailbox && config.orderMailMailbox === mailboxId && (
 					<FolderLink to={`/mailbox/${mailboxId}/order-mail`} icon={<PaperPlaneTiltIcon size={18} />}
 						label={t("Order email", "订单邮件")} onClick={handleNavClick} />
@@ -207,7 +210,7 @@ export default function Sidebar() {
 									size="sm"
 									icon={<PlusIcon size={16} />}
 									onClick={() => setIsCreateFolderOpen(true)}
-									aria-label="Create new folder"
+									aria-label={t("Create new folder", "新建文件夹")}
 								/>
 							</Tooltip>
 						</div>
@@ -216,7 +219,7 @@ export default function Sidebar() {
 								key={folder.id}
 								to={`/mailbox/${mailboxId}/emails/${folder.id}`}
 								icon={<FolderIcon size={18} />}
-								label={folder.name}
+								label={folderLabel(folder.id, folder.name)}
 								unreadCount={folder.unreadCount}
 								onClick={handleNavClick}
 							/>
@@ -231,14 +234,14 @@ export default function Sidebar() {
 							<span className="text-xs uppercase tracking-wider font-semibold text-kumo-subtle">
 								{t("Folders", "文件夹")}
 							</span>
-							<Tooltip content="New folder" asChild>
+							<Tooltip content={t("New folder", "新建文件夹")} asChild>
 								<Button
 									variant="ghost"
 									shape="square"
 									size="sm"
 									icon={<PlusIcon size={16} />}
 									onClick={() => setIsCreateFolderOpen(true)}
-									aria-label="Create new folder"
+									aria-label={t("Create new folder", "新建文件夹")}
 								/>
 							</Tooltip>
 						</div>
@@ -252,13 +255,11 @@ export default function Sidebar() {
 				onOpenChange={setIsCreateFolderOpen}
 			>
 				<Dialog size="sm" className="p-6">
-					<Dialog.Title className="text-base font-semibold mb-4">
-						Create folder
-					</Dialog.Title>
+					<Dialog.Title className="text-base font-semibold mb-4">{t("Create folder", "新建文件夹")}</Dialog.Title>
 					<form onSubmit={handleCreateFolder} className="space-y-4">
 						<Input
-							label="Folder name"
-							placeholder="e.g. Projects"
+							label={t("Folder name", "文件夹名称")}
+							placeholder={t("e.g. Projects", "例如：项目")}
 							value={newFolderName}
 							onChange={(e) => setNewFolderName(e.target.value)}
 							required
@@ -266,18 +267,14 @@ export default function Sidebar() {
 						<div className="flex justify-end gap-2">
 							<Dialog.Close
 								render={(props) => (
-									<Button {...props} variant="secondary">
-										Cancel
-									</Button>
+									<Button {...props} variant="secondary">{t("Cancel", "取消")}</Button>
 								)}
 							/>
 							<Button
 								type="submit"
 								variant="primary"
 								disabled={!newFolderName.trim()}
-							>
-								Create
-							</Button>
+							>{t("Create", "创建")}</Button>
 						</div>
 					</form>
 				</Dialog>

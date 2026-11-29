@@ -21,6 +21,7 @@ import { handleReplyEmail, handleForwardEmail } from "./routes/reply-forward";
 import { Folders } from "../shared/folders";
 import type { Env } from "./types";
 import { isActiveMailbox, requireActiveMailbox, requireMailbox, type MailboxContext } from "./lib/mailbox";
+import { customerDomains, mailLabel, organizationRule } from "../shared/mail-organization";
 import { classifyCustomer, configuredAutomation, runInboxAutomation } from "./inbox-automation";
 
 type AppContext = Context<MailboxContext>;
@@ -384,6 +385,79 @@ app.put("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext
 app.delete("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext) => {
 	await c.var.mailboxStub.deleteReplyTemplate(ReplyTemplateId.parse(c.req.param("id")));
 	return c.body(null, 204);
+});
+
+// -- Mail organization ----------------------------------------------
+
+const labelIdSchema = z.uuid();
+const organizationPath = "/api/v1/mailboxes/:mailboxId/organization";
+const organizationMessagePath = "/api/v1/mailboxes/:mailboxId/emails/:id/organization";
+
+app.get(organizationPath, async (c) => {
+	const mailbox = c.req.param("mailboxId")!;
+	const fallback = configuredAutomation(c.env.INBOX_AUTOMATION, mailbox);
+	const { customerDomains: override, ...organization } = await c.var.mailboxStub.listMailOrganization();
+	const domains = override ?? { businessDomains: fallback?.businessDomains ?? [], personalDomains: fallback?.personalDomains ?? [] };
+	return c.json({ ...organization, ...domains, customizedDomains: override !== null });
+});
+
+app.put(`${organizationPath}/customer-domains`, async (c) => {
+	const { domains } = z.object({ domains: customerDomains.nullable() }).parse(await c.req.json());
+	await c.var.mailboxStub.setCustomerDomains(domains);
+	return c.body(null, 204);
+});
+
+app.put(`${organizationPath}/labels/:labelId`, async (c) => {
+	const label = mailLabel.parse({ ...await c.req.json(), id: c.req.param("labelId") });
+	const result = await c.var.mailboxStub.putMailLabel(label);
+	return result === "saved" ? c.json(label) : c.json({ error: result }, 409);
+});
+
+app.delete(`${organizationPath}/labels/:labelId`, async (c) => {
+	const id = labelIdSchema.parse(c.req.param("labelId"));
+	return await c.var.mailboxStub.deleteMailLabel(id) ? c.body(null, 204) : c.json({ error: "label_used_in_rule" }, 409);
+});
+
+app.put(`${organizationPath}/rules/:ruleId`, async (c) => {
+	const rule = organizationRule.parse({ ...await c.req.json(), id: c.req.param("ruleId") });
+	const result = await c.var.mailboxStub.putMailRule(rule);
+	return result === "saved" ? c.json(rule) : c.json({ error: result }, 409);
+});
+
+app.delete(`${organizationPath}/rules/:ruleId`, async (c) => {
+	await c.var.mailboxStub.deleteMailRule(z.uuid().parse(c.req.param("ruleId")));
+	return c.body(null, 204);
+});
+
+app.post(`${organizationPath}/preview`, async (c) => {
+	const rule = organizationRule.parse(await c.req.json());
+	return c.json(await c.var.mailboxStub.previewMailRule(c.req.param("mailboxId")!, rule, Math.max(1, Math.min(100000, intQuery(c, "page") ?? 1))));
+});
+
+app.get(`${organizationPath}/messages`, async (c) => {
+	const labelId = c.req.query("labelId");
+	return c.json(await c.var.mailboxStub.listOrganizedMessages(
+		labelId ? labelIdSchema.parse(labelId) : null, Math.max(1, Math.min(100000, intQuery(c, "page") ?? 1)),
+	));
+});
+
+app.get(organizationMessagePath, async (c) => {
+	const result = await c.var.mailboxStub.getEmailOrganization(c.req.param("id")!);
+	return result ? c.json(result) : c.json({ error: "Email not found" }, 404);
+});
+
+app.put(`${organizationMessagePath}/labels/:labelId`, async (c) => {
+	const labelId = labelIdSchema.parse(c.req.param("labelId"));
+	const { active } = z.object({ active: z.boolean() }).parse(await c.req.json());
+	const result = await c.var.mailboxStub.setEmailLabel(c.req.param("id")!, labelId, active);
+	return result ? c.body(null, 204) : c.json({ error: "Email or label not found" }, 404);
+});
+
+app.put(`${organizationMessagePath}/reminder`, async (c) => {
+	const now = Date.now();
+	const { dueAt } = z.object({ dueAt: z.number().int().min(now + 1000).max(now + 366 * 86400000).nullable() }).parse(await c.req.json());
+	const result = await c.var.mailboxStub.setEmailReminder(c.req.param("id")!, dueAt);
+	return result ? c.body(null, 204) : c.json({ error: "Email is unavailable for reminders" }, 404);
 });
 
 // -- Search ---------------------------------------------------------

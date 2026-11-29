@@ -2,6 +2,7 @@
 import { strToU8, zipSync, type Zippable } from "fflate";
 import type { Email } from "~/types";
 import api from "~/services/api";
+import { buildEml } from "./mail-eml";
 
 const EXPORT_LIMIT = 32 * 1024 * 1024;
 
@@ -25,12 +26,24 @@ export async function downloadSelected(
 	for (const [index, item] of items.entries()) {
 		const email = await api.getEmail(mailboxId, item.id);
 		const folder = `${index + 1}-${filePart(email.subject)}`;
-		if (includeMessages) add(`${folder}/message.json`, strToU8(JSON.stringify(email, null, 2)));
+		const emlAttachments: Parameters<typeof buildEml>[1] = [];
+		let attachmentBytes = 0;
 		for (const [number, attachment] of (email.attachments ?? []).entries()) {
-			if (bytes + attachment.size > EXPORT_LIMIT) throw new Error(tooLarge);
+			if (bytes + attachmentBytes + attachment.size > EXPORT_LIMIT) throw new Error(tooLarge);
 			const blob = await api.getAttachment(mailboxId, email.id, attachment.id);
-			add(`${folder}/attachments/${number + 1}-${filePart(attachment.filename)}`, new Uint8Array(await blob.arrayBuffer()));
+			const content = new Uint8Array(await blob.arrayBuffer());
+			if (includeMessages) {
+				attachmentBytes += content.byteLength;
+				if (bytes + attachmentBytes > EXPORT_LIMIT) throw new Error(tooLarge);
+				emlAttachments.push({
+					name: attachment.filename, type: attachment.mimetype, bytes: content,
+					inline: attachment.disposition === "inline", contentId: attachment.content_id,
+				});
+			} else {
+				add(`${folder}/attachments/${number + 1}-${filePart(attachment.filename)}`, content);
+			}
 		}
+		if (includeMessages) add(`${folder}.eml`, strToU8(buildEml(email, emlAttachments)));
 	}
 	if (Object.keys(files).length === 0) return false;
 	const archive = zipSync(files, { level: 0 });

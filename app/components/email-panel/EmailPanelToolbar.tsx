@@ -76,7 +76,7 @@ export default function EmailPanelToolbar({
 				size="sm"
 				icon={<ArrowLeftIcon size={18} />}
 				onClick={onBack}
-				aria-label="Back to list"
+				aria-label={t("Back to list", "返回列表")}
 				className={readingPane === "off" ? "hidden" : "md:hidden shrink-0"}
 			/>
 
@@ -89,47 +89,45 @@ export default function EmailPanelToolbar({
 						onClick={onSendDraft}
 						loading={isSending}
 					>
-						{isSending ? "Sending..." : "Send"}
+						{isSending ? t("Sending...", "正在发送…") : t("Send", "发送")}
 					</Button>
 					<Button
 						variant="secondary"
 						size="sm"
 						icon={<PencilSimpleIcon size={16} />}
 						onClick={onEditDraft}
-					>
-						Edit
-					</Button>
+					>{t("Edit", "编辑")}</Button>
 				</>
 			) : (
 				<>
-					<Tooltip content="Reply" side="bottom" asChild>
+					<Tooltip content={t("Reply", "回复")} side="bottom" asChild>
 						<Button
 							variant="ghost"
 							shape="square"
 							size="sm"
 							icon={<ArrowBendUpLeftIcon size={18} />}
 							onClick={onReply}
-							aria-label="Reply"
+							aria-label={t("Reply", "回复")}
 						/>
 					</Tooltip>
-					<Tooltip content="Reply All" side="bottom" asChild>
+					<Tooltip content={t("Reply All", "回复全部")} side="bottom" asChild>
 						<Button
 							variant="ghost"
 							shape="square"
 							size="sm"
 							icon={<ChatCircleIcon size={18} />}
 							onClick={onReplyAll}
-							aria-label="Reply All"
+							aria-label={t("Reply All", "回复全部")}
 						/>
 					</Tooltip>
-					<Tooltip content="Forward" side="bottom" asChild>
+					<Tooltip content={t("Forward", "转发")} side="bottom" asChild>
 						<Button
 							variant="ghost"
 							shape="square"
 							size="sm"
 							icon={<ArrowBendUpRightIcon size={18} />}
 							onClick={onForward}
-							aria-label="Forward"
+							aria-label={t("Forward", "转发")}
 						/>
 					</Tooltip>
 				</>
@@ -137,7 +135,7 @@ export default function EmailPanelToolbar({
 
 			<div className="h-5 w-px bg-kumo-fill mx-0.5" />
 
-			<Tooltip content={email.starred ? "Unstar" : "Star"} side="bottom" asChild>
+			<Tooltip content={email.starred ? t("Unstar", "取消星标") : t("Star", "加星标")} side="bottom" asChild>
 				<Button
 					variant="ghost"
 					shape="square"
@@ -150,18 +148,18 @@ export default function EmailPanelToolbar({
 						/>
 					}
 					onClick={onToggleStar}
-					aria-label={email.starred ? "Unstar" : "Star"}
+					aria-label={email.starred ? t("Unstar", "取消星标") : t("Star", "加星标")}
 				/>
 			</Tooltip>
 
-			<Tooltip content={email.read ? "Mark as unread" : "Mark as read"} side="bottom" asChild>
+			<Tooltip content={email.read ? t("Mark as unread", "标为未读") : t("Mark as read", "标为已读")} side="bottom" asChild>
 				<Button
 					variant="ghost"
 					shape="square"
 					size="sm"
 					icon={email.read ? <EnvelopeSimpleIcon size={18} /> : <EnvelopeOpenIcon size={18} />}
 					onClick={onToggleRead}
-					aria-label={email.read ? "Mark as unread" : "Mark as read"}
+					aria-label={email.read ? t("Mark as unread", "标为未读") : t("Mark as read", "标为已读")}
 				/>
 			</Tooltip>
 
@@ -171,34 +169,34 @@ export default function EmailPanelToolbar({
 				<Tooltip content={t("Print preview", "打印预览")} side="bottom" asChild>
 					<Button variant="ghost" shape="square" size="sm" icon={<PrinterIcon size={18} />} onClick={onPrint} aria-label={t("Print preview", "打印预览")} />
 				</Tooltip>
-				<Tooltip content="View source" side="bottom" asChild>
+				<Tooltip content={t("View source", "查看原始邮件")} side="bottom" asChild>
 					<Button
 						variant="ghost"
 						shape="square"
 						size="sm"
 						icon={<CodeIcon size={18} />}
 						onClick={onViewSource}
-						aria-label="View source"
+						aria-label={t("View source", "查看原始邮件")}
 					/>
 				</Tooltip>
-				<Tooltip content="Delete" side="bottom" asChild>
+				<Tooltip content={t("Delete", "删除")} side="bottom" asChild>
 					<Button
 						variant="ghost"
 						shape="square"
 						size="sm"
 						icon={<TrashIcon size={18} />}
 						onClick={onDelete}
-						aria-label="Delete"
+						aria-label={t("Delete", "删除")}
 					/>
 				</Tooltip>
-				<Tooltip content="Close" side="bottom" asChild>
+				<Tooltip content={t("Close", "关闭")} side="bottom" asChild>
 					<Button
 						variant="ghost"
 						shape="square"
 						size="sm"
 						icon={<XIcon size={18} />}
 						onClick={onBack}
-						aria-label="Close"
+						aria-label={t("Close", "关闭")}
 						className="hidden md:inline-flex"
 					/>
 				</Tooltip>
@@ -208,6 +206,7 @@ export default function EmailPanelToolbar({
 }
 
 function MoveToFolderMenu({ folders, onMove }: { folders: Folder[]; onMove: (id: string) => void }) {
+	const { t, folderLabel } = useInboxLocale();
 	const [open, setOpen] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
 
@@ -222,19 +221,19 @@ function MoveToFolderMenu({ folders, onMove }: { folders: Folder[]; onMove: (id:
 
 	return (
 		<div ref={ref} className="relative">
-			<Tooltip content="Move to folder" side="bottom" asChild>
+			<Tooltip content={t("Move to folder", "移到文件夹")} side="bottom" asChild>
 				<Button
 					variant="ghost"
 					shape="square"
 					size="sm"
 					icon={<FolderSimpleIcon size={18} />}
 					onClick={() => setOpen((o) => !o)}
-					aria-label="Move to folder"
+					aria-label={t("Move to folder", "移到文件夹")}
 				/>
 			</Tooltip>
 			{open && (
 				<div className="absolute top-full left-0 z-50 mt-1 min-w-[160px] rounded-lg border border-kumo-line bg-kumo-elevated shadow-lg py-1">
-					<div className="px-3 py-1.5 text-xs font-medium text-kumo-subtle">Move to</div>
+					<div className="px-3 py-1.5 text-xs font-medium text-kumo-subtle">{t("Move to", "移到")}</div>
 					<div className="h-px bg-kumo-line my-1" />
 					{folders.map((f) => (
 						<button
@@ -243,7 +242,7 @@ function MoveToFolderMenu({ folders, onMove }: { folders: Folder[]; onMove: (id:
 							className="w-full text-left px-3 py-1.5 text-sm text-kumo-default hover:bg-kumo-overlay transition-colors"
 							onClick={() => { onMove(f.id); setOpen(false); }}
 						>
-							{f.name}
+							{folderLabel(f.id, f.name)}
 						</button>
 					))}
 				</div>
