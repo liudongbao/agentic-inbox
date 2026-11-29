@@ -24,6 +24,7 @@ import { Folders } from "shared/folders";
 import { formatListDate } from "shared/dates";
 import MailboxSplitView from "~/components/MailboxSplitView";
 import { downloadSelected } from "~/lib/mailbox-batch";
+import { useMailDisplay } from "~/lib/mail-display";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import api from "~/services/api";
 import { getSnippetText } from "~/lib/utils";
@@ -168,6 +169,7 @@ export default function EmailListRoute() {
 	const batchPending = useRef(false);
 	const toast = useKumoToastManager();
 	const { t } = useInboxLocale();
+	const { density, readingPane } = useMailDisplay();
 
 	const queryClient = useQueryClient();
 	const updateEmail = useUpdateEmail();
@@ -284,7 +286,7 @@ export default function EmailListRoute() {
 		return folder ? folder.charAt(0).toUpperCase() + folder.slice(1) : "Inbox";
 	}, [folders, folder, t]);
 
-	const isPanelOpen = selectedEmailId !== null || isComposing;
+	const isPanelOpen = readingPane === "right" && (selectedEmailId !== null || isComposing);
 
 	// Track folder identity to detect folder changes vs page changes
 	const prevFolderRef = useRef<string | undefined>(undefined);
@@ -462,8 +464,8 @@ export default function EmailListRoute() {
 												handleRowClick(email);
 											}
 										}}
-										className={`group flex items-center gap-3 w-full text-left cursor-pointer transition-colors border-b border-kumo-line px-4 py-2.5 md:px-6 md:py-3 ${
-											isPanelOpen ? "md:px-4 md:py-2.5" : ""
+										className={`group flex items-center gap-3 w-full text-left cursor-pointer transition-colors border-b border-kumo-line px-4 md:px-6 ${density === "compact" ? "py-1" : "py-2.5 md:py-3"} ${
+											isPanelOpen ? "md:px-4" : ""
 										} ${isSelected ? "bg-kumo-tint" : "hover:bg-kumo-tint"}`}
 									>
 										<input type="checkbox"

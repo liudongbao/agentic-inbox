@@ -3,15 +3,18 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { Button, Input, Tooltip } from "@cloudflare/kumo";
-import { GearSixIcon, ListIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { Button, Dialog, Input, Tooltip } from "@cloudflare/kumo";
+import { GearSixIcon, ListIcon, SlidersHorizontalIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { useInboxLanguageControl } from "~/lib/inbox-locale";
+import { useMailDisplay } from "~/lib/mail-display";
 import { useUIStore } from "~/hooks/useUIStore";
 
 export default function Header() {
 	const { t, toggle } = useInboxLanguageControl();
+	const { density, readingPane, setDensity, setReadingPane } = useMailDisplay();
+	const [showDisplay, setShowDisplay] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 	const { mailboxId } = useParams<{ mailboxId: string }>();
@@ -122,6 +125,36 @@ export default function Header() {
 			)}
 
 			<div className="flex items-center gap-1 ml-auto shrink-0">
+				<Dialog.Root open={showDisplay} onOpenChange={setShowDisplay}>
+					<Dialog.Trigger render={(props) => <Button
+						{...props}
+						variant="ghost"
+						shape="square"
+						size="sm"
+						icon={<SlidersHorizontalIcon size={19} />}
+						aria-label={t("Display settings", "显示设置")}
+					/>} />
+					<Dialog size="sm" className="p-5">
+						<Dialog.Title className="mb-4 font-semibold">{t("Display settings", "显示设置")}</Dialog.Title>
+						<div className="space-y-4">
+							<label className="grid gap-1.5 text-sm">
+								{t("List density", "列表密度")}
+								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={density} onChange={(event) => setDensity(event.target.value)}>
+									<option value="comfortable">{t("Comfortable", "舒适")}</option>
+									<option value="compact">{t("Compact", "紧凑")}</option>
+								</select>
+							</label>
+							<label className="grid gap-1.5 text-sm">
+								{t("Reading pane", "阅读窗")}
+								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={readingPane} onChange={(event) => setReadingPane(event.target.value)}>
+									<option value="right">{t("Right", "右侧")}</option>
+									<option value="off">{t("Off", "关闭")}</option>
+								</select>
+							</label>
+						</div>
+						<div className="mt-5 flex justify-end"><Button variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
+					</Dialog>
+				</Dialog.Root>
 				<Button variant="ghost" size="sm" onClick={toggle}>{t("中文", "English")}</Button>
 				<Tooltip content="Settings" side="bottom" asChild>
 					<Button
