@@ -7,9 +7,11 @@ import { Button, Input, Tooltip } from "@cloudflare/kumo";
 import { GearSixIcon, ListIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { useInboxLanguageControl } from "~/lib/inbox-locale";
 import { useUIStore } from "~/hooks/useUIStore";
 
 export default function Header() {
+	const { t, toggle } = useInboxLanguageControl();
 	const [searchQuery, setSearchQuery] = useState("");
 	const [isSearchExpanded, setIsSearchExpanded] = useState(false);
 	const { mailboxId } = useParams<{ mailboxId: string }>();
@@ -78,8 +80,8 @@ export default function Header() {
 				<div className="flex-1 relative flex items-center">
 					<Input
 						className="w-full"
-						aria-label="Search emails"
-						placeholder="Search emails... (try from:name, is:unread, has:attachment)"
+						aria-label={t("Search emails", "搜索邮件")}
+						placeholder={t("Search emails... (try from:name, is:unread, has:attachment)", "搜索邮件，例如 from:name、is:unread、has:attachment")}
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
 						onKeyDown={handleKeyDown}
@@ -120,6 +122,7 @@ export default function Header() {
 			)}
 
 			<div className="flex items-center gap-1 ml-auto shrink-0">
+				<Button variant="ghost" size="sm" onClick={toggle}>{t("中文", "English")}</Button>
 				<Tooltip content="Settings" side="bottom" asChild>
 					<Button
 						variant={isSettingsActive ? "secondary" : "ghost"}

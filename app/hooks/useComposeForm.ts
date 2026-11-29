@@ -15,7 +15,7 @@ import {
 	stripHtml,
 	toEmailListValue,
 } from "~/lib/utils";
-import { useDeleteEmail, useForwardEmail, useReplyToEmail, useSaveDraft, useSendEmail } from "~/queries/emails";
+import { useDeleteEmail, useForwardEmail, useMoveEmail, useReplyToEmail, useSaveDraft, useSendEmail } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
 import { useUIStore } from "~/hooks/useUIStore";
 import { composeAttachmentLimit, prepareComposeAttachments, storedComposeAttachments, type ComposeAttachment } from "~/lib/compose-attachments";
@@ -173,8 +173,10 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const replyMutation = useReplyToEmail();
 	const forwardMutation = useForwardEmail();
 	const deleteEmailMutation = useDeleteEmail();
+	const moveEmailMutation = useMoveEmail();
 
 	const [to, setTo] = useState("");
+	const [trashAfterForward, setTrashAfterForward] = useState(false);
 	const [cc, setCc] = useState("");
 	const [bcc, setBcc] = useState("");
 	const [showCcBcc, setShowCcBcc] = useState(false);
@@ -199,6 +201,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	useEffect(() => {
 		if (lastInitializedOptionsRef.current === composeOptions) return;
 		lastInitializedOptionsRef.current = composeOptions;
+		setTrashAfterForward(false);
 
 		const initialFields = buildInitialComposeFields(
 			composeOptions,
@@ -291,7 +294,16 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		try {
 			const email = { ...emailData, attachments: await prepareComposeAttachments(mailboxId, attachments) };
 			if ((mode === "reply" || mode === "reply-all") && originalId) await replyMutation.mutateAsync({ mailboxId, emailId: originalId, email });
-			else if (mode === "forward" && originalId) await forwardMutation.mutateAsync({ mailboxId, emailId: originalId, email });
+			else if (mode === "forward" && originalId) {
+				await forwardMutation.mutateAsync({ mailboxId, emailId: originalId, email });
+				if (trashAfterForward) {
+					try {
+						await moveEmailMutation.mutateAsync({ mailboxId, id: originalId, folderId: "trash" });
+					} catch {
+						toastManager.add({ title: "Forward submitted. The original could not be moved to Trash.", variant: "error" });
+					}
+				}
+			}
 			else await sendEmailMutation.mutateAsync({ mailboxId, email });
 			if (draftId) deleteEmailMutation.mutate({ mailboxId, id: draftId });
 			toastManager.add({ title: "Submitted for delivery", description: "Check Email Service Activity for the delivery result." });
@@ -300,5 +312,5 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		finally { operationPending.current = false; setIsSending(false); }
 	};
 
-	return { to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel, attachments, addAttachments, removeAttachment };
+	return { to, setTo, cc, setCc, bcc, setBcc, showCcBcc, setShowCcBcc, subject, setSubject, body, setBody, error, setError, isSavingDraft, isSending, formTitle, handleSaveDraft, handleSend, closeCompose, closePanel, attachments, addAttachments, removeAttachment, trashAfterForward, setTrashAfterForward, canTrashAfterForward: composeOptions.mode === "forward" && !!composeOptions.originalEmail };
 }

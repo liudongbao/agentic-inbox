@@ -13,6 +13,11 @@ The upstream project and this fork retain the [Apache 2.0 license](LICENSE). Thi
 - **Sending:** waits for Cloudflare's send result before filing a Sent copy. The interface reports submission for delivery and surfaces refusals and partial acceptance. It stores Cloudflare's Message-ID for reply headers and uses inbound reference headers to find the existing conversation.
 - **Attachments:** supports uploads in new messages and replies, retains original attachments when forwarding, and saves attachments in drafts. Sends files as bytes to the structured binding and explicitly encodes MIME when a message contains an ordinary text attachment.
 
+- **Mailbox views:** cards and list both show unread mailboxes first. Chinese/English, layout, and system/light/dark appearance are independent browser preferences.
+- **Mailbox tools:** select conversations on the current page to mark them read or unread, archive, move, recoverably delete, or download. Downloads are ZIP files containing selected attachments or message JSON plus attachments, with a 32 MB input limit. Print preview uses plain text. Forwarding can optionally move the original to Trash after accepted submission.
+
+The mailbox tools were exercised locally using synthetic messages, including plain-text print preview, folder-scoped bulk actions, binary attachment ZIP comparisons, and accepted and refused forwarding. The display preferences were checked with 16 synthetic mailboxes, including refresh, a direct mailbox URL, and a narrow viewport. These checks are for this source candidate.
+
 ## Usage and validation
 
 1. Sign in using the Cloudflare Access policy for your Worker.

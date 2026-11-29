@@ -1,0 +1,46 @@
+// Modified from Cloudflare Agentic Inbox by the liudongbao fork.
+import { strToU8, zipSync, type Zippable } from "fflate";
+import type { Email } from "~/types";
+import api from "~/services/api";
+
+const EXPORT_LIMIT = 32 * 1024 * 1024;
+
+function filePart(value: string) {
+	return value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/[. ]+$/, "").slice(0, 96) || "file";
+}
+
+export async function downloadSelected(
+	mailboxId: string,
+	items: Array<Pick<Email, "id">>,
+	includeMessages: boolean,
+	tooLarge: string,
+) {
+	const files: Zippable = Object.create(null);
+	let bytes = 0;
+	const add = (name: string, body: Uint8Array) => {
+		bytes += body.byteLength;
+		if (bytes > EXPORT_LIMIT) throw new Error(tooLarge);
+		files[name] = body;
+	};
+	for (const [index, item] of items.entries()) {
+		const email = await api.getEmail(mailboxId, item.id);
+		const folder = `${index + 1}-${filePart(email.subject)}`;
+		if (includeMessages) add(`${folder}/message.json`, strToU8(JSON.stringify(email, null, 2)));
+		for (const [number, attachment] of (email.attachments ?? []).entries()) {
+			if (bytes + attachment.size > EXPORT_LIMIT) throw new Error(tooLarge);
+			const blob = await api.getAttachment(mailboxId, email.id, attachment.id);
+			add(`${folder}/attachments/${number + 1}-${filePart(attachment.filename)}`, new Uint8Array(await blob.arrayBuffer()));
+		}
+	}
+	if (Object.keys(files).length === 0) return false;
+	const archive = zipSync(files, { level: 0 });
+	const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: "application/zip" }));
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = includeMessages ? "emails.zip" : "attachments.zip";
+	document.body.appendChild(link);
+	link.click();
+	link.remove();
+	setTimeout(() => URL.revokeObjectURL(url), 30_000);
+	return true;
+}

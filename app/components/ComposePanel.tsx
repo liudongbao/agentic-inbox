@@ -6,11 +6,12 @@
 import { Banner, Button, Input } from "@cloudflare/kumo";
 import { FloppyDiskIcon, PaperPlaneTiltIcon, XIcon } from "@phosphor-icons/react";
 import { useParams } from "react-router";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { useComposeForm } from "~/hooks/useComposeForm";
 import RichTextEditor from "./RichTextEditor";
 import ComposeAttachments from "./ComposeAttachments";
 
-export default function ComposePanel() {
+export default function ComposePanel() {	const { t } = useInboxLocale();
 	const { mailboxId, folder } = useParams<{
 		mailboxId: string;
 		folder: string;
@@ -40,6 +41,9 @@ export default function ComposePanel() {
 		attachments,
 		addAttachments,
 		removeAttachment,
+		trashAfterForward,
+		setTrashAfterForward,
+		canTrashAfterForward,
 	} = useComposeForm(mailboxId, folder);
 
 	return (
@@ -76,7 +80,7 @@ export default function ComposePanel() {
 							<div className="flex-1 flex items-center gap-2 min-w-0">
 								<Input
 									type="text"
-									aria-label="To"
+									aria-label={t("To", "收件人")}
 									placeholder="recipient@example.com"
 									size="sm"
 									value={to}
@@ -136,7 +140,7 @@ export default function ComposePanel() {
 							<div className="flex-1">
 								<Input
 									type="text"
-									aria-label="Subject"
+									aria-label={t("Subject", "主题")}
 									placeholder="Email subject"
 									size="sm"
 									value={subject}
@@ -159,13 +163,19 @@ export default function ComposePanel() {
 						removeAttachment={removeAttachment}
 						disabled={isSending || isSavingDraft}
 					/>
+					{canTrashAfterForward && (
+						<label className="flex items-center gap-2 text-sm text-kumo-default">
+							<input type="checkbox" checked={trashAfterForward} onChange={(event) => setTrashAfterForward(event.target.checked)} disabled={isSending || isSavingDraft} />
+							{t("Move original to Trash after forwarding", "转发提交成功后将原邮件移到回收站")}
+						</label>
+					)}
 				</div>
 
 				{/* Footer actions */}
 				<div className="mt-auto px-4 py-3 border-t border-kumo-line bg-kumo-fill/30 shrink-0 md:px-6">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<Button type="button" variant="ghost" size="sm" onClick={closeCompose} disabled={isSending || isSavingDraft}>
-							Discard
+							{t("Discard", "放弃")}
 						</Button>
 						<div className="flex items-center gap-2">
 							<Button
@@ -177,7 +187,7 @@ export default function ComposePanel() {
 								icon={<FloppyDiskIcon size={14} />}
 								onClick={handleSaveDraft}
 							>
-								{isSavingDraft ? "Saving..." : "Save as Draft"}
+								{isSavingDraft ? t("Saving…", "保存中…") : t("Save as Draft", "保存草稿")}
 							</Button>
 							<Button
 								type="submit"
@@ -187,7 +197,7 @@ export default function ComposePanel() {
 								disabled={isSavingDraft || isSending}
 								icon={<PaperPlaneTiltIcon size={14} />}
 							>
-								{isSending ? "Sending..." : "Send"}
+								{isSending ? t("Sending…", "发送中…") : t("Send", "发送")}
 							</Button>
 						</div>
 					</div>

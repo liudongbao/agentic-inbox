@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 import { Folders, SYSTEM_FOLDER_IDS } from "shared/folders";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { useCreateFolder, useFolders } from "~/queries/folders";
 import { useMailbox } from "~/queries/mailboxes";
 import { useUIStore } from "~/hooks/useUIStore";
@@ -77,6 +78,7 @@ export default function Sidebar() {
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const navigate = useNavigate();
 	const { data: folders = [] } = useFolders(mailboxId);
+	const { t } = useInboxLocale();
 	const createFolderMutation = useCreateFolder();
 	const { startCompose, closeSidebar } = useUIStore();
 	const { data: currentMailbox } = useMailbox(mailboxId);
@@ -133,7 +135,7 @@ export default function Sidebar() {
 					className="flex items-center gap-1.5 text-kumo-subtle text-sm hover:text-kumo-default transition-colors mb-2.5 cursor-pointer bg-transparent border-0 p-0"
 				>
 					<CaretLeftIcon size={14} />
-					<span>Mailboxes</span>
+					<span>{t("Mailboxes", "邮箱")}</span>
 				</button>
 				<div className="px-1">
 					<div className="text-base font-semibold text-kumo-default truncate">
@@ -152,9 +154,7 @@ export default function Sidebar() {
 					icon={<PencilSimpleIcon size={16} />}
 					onClick={() => startCompose()}
 					className="w-full"
-				>
-					Compose
-				</Button>
+				>{t("Compose", "写信")}</Button>
 			</div>
 
 			{/* Navigation */}
@@ -164,7 +164,7 @@ export default function Sidebar() {
 						key={folder.id}
 						to={`/mailbox/${mailboxId}/emails/${folder.id}`}
 						icon={FOLDER_ICONS[folder.id]}
-						label={folder.label}
+						label={t(folder.label, ({ Inbox: "收件箱", Sent: "已发送", Drafts: "草稿箱", Archive: "归档", Trash: "回收站" } as Record<string, string>)[folder.label] ?? folder.label)}
 						unreadCount={getUnreadCount(folder.id)}
 						onClick={handleNavClick}
 					/>
@@ -175,9 +175,9 @@ export default function Sidebar() {
 					<div className="pt-5">
 						<div className="flex items-center justify-between px-3 mb-1.5">
 							<span className="text-xs uppercase tracking-wider font-semibold text-kumo-subtle">
-								Folders
+								{t("Folders", "文件夹")}
 							</span>
-							<Tooltip content="New folder" asChild>
+							<Tooltip content={t("New folder", "新建文件夹")} asChild>
 								<Button
 									variant="ghost"
 									shape="square"
@@ -206,7 +206,7 @@ export default function Sidebar() {
 					<div className="pt-5">
 						<div className="flex items-center justify-between px-3 mb-1.5">
 							<span className="text-xs uppercase tracking-wider font-semibold text-kumo-subtle">
-								Folders
+								{t("Folders", "文件夹")}
 							</span>
 							<Tooltip content="New folder" asChild>
 								<Button

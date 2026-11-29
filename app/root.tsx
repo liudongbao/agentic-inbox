@@ -22,6 +22,7 @@ import {
 	Scripts,
 	ScrollRestoration,
 } from "react-router";
+import { useInboxAppearance, useInboxLocale } from "~/lib/inbox-locale";
 import { ApiError } from "~/services/api";
 import "./index.css";
 
@@ -76,8 +77,10 @@ const KumoLink = forwardRef<
 });
 
 export function Layout({ children }: { children: React.ReactNode }) {
+	const { locale } = useInboxLocale();
+	const { resolvedAppearance } = useInboxAppearance();
 	return (
-		<html lang="en">
+		<html lang={locale} data-mode={resolvedAppearance}>
 			<head>
 				<meta charSet="UTF-8" />
 				<link rel="icon" type="image/svg+xml" href="/favicon.svg" />

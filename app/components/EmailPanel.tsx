@@ -7,6 +7,7 @@ import { useKumoToastManager } from "@cloudflare/kumo";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { Folders } from "shared/folders";
+import EmailPrintPreview from "~/components/email-panel/EmailPrintPreview";
 import EmailPanelDialogs from "~/components/email-panel/EmailPanelDialogs";
 import EmailPanelHeader from "~/components/email-panel/EmailPanelHeader";
 import EmailPanelToolbar from "~/components/email-panel/EmailPanelToolbar";
@@ -49,6 +50,7 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 	const { closePanel, startCompose } = useUIStore();
 	const toastManager = useKumoToastManager();
 	const [isSending, setIsSending] = useState(false);
+	const [printEmailId, setPrintEmailId] = useState<string | null>(null);
 	const [sourceViewEmail, setSourceViewEmail] = useState<Email | null>(null);
 	const [expandedMessages, setExpandedMessages] = useState<Set<string>>(new Set());
 	const [previewImage, setPreviewImage] = useState<{ url: string; filename: string } | null>(null);
@@ -144,6 +146,7 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 
 	return (
 		<div className="flex flex-col h-full">
+			{printEmailId === email.id && <EmailPrintPreview email={email} onClose={() => setPrintEmailId(null)} />}
 			<EmailPanelToolbar
 				email={email}
 				mailboxId={mailboxId}
@@ -175,6 +178,7 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 				}}
 				onMove={handleMove}
 				onViewSource={() => setSourceViewEmail(email)}
+				onPrint={() => setPrintEmailId(email.id)}
 				onDelete={handleDelete}
 			/>
 

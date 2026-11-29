@@ -7,7 +7,6 @@ import {
 	Badge,
 	Button,
 	Dialog,
-	Empty,
 	Input,
 	Loader,
 	Select,
@@ -15,40 +14,27 @@ import {
 	useKumoToastManager,
 } from "@cloudflare/kumo";
 import { EnvelopeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import api from "~/services/api";
+import { useInboxAppearance, useInboxLanguageControl } from "~/lib/inbox-locale";
 import {
 	useCreateMailbox,
 	useDeleteMailbox,
 	useMailboxes,
 } from "~/queries/mailboxes";
 import { queryKeys } from "~/queries/keys";
-import { useFolders } from "~/queries/folders";
 import { Folders } from "../../shared/folders";
 
 export function meta() {
 	return [{ title: "Agentic Inbox" }];
 }
 
-function InboxUnreadCount({ mailboxId }: { mailboxId: string }) {
-	const { data: folders, isError } = useFolders(mailboxId);
-	if (isError) {
-		return <span className="shrink-0 text-sm text-kumo-subtle">Unread unavailable</span>;
-	}
-	const inbox = folders?.find((folder) => folder.id === Folders.INBOX);
-	if (!inbox) return null;
-
-	return (
-		<span className="shrink-0 whitespace-nowrap">
-			<Badge variant="secondary">{inbox.unreadCount} unread</Badge>
-		</span>
-	);
-}
-
 export default function HomeRoute() {
 	const toastManager = useKumoToastManager();
+	const { t, toggle } = useInboxLanguageControl();
+	const { appearance, saveAppearance } = useInboxAppearance();
 	const { data: mailboxes = [], refetch: refetchMailboxes, isFetched: mailboxesFetched } = useMailboxes();
 	const createMailbox = useCreateMailbox();
 	const deleteMailbox = useDeleteMailbox();
@@ -61,6 +47,17 @@ export default function HomeRoute() {
 
 	const domains = configData?.domains ?? [];
 	const emailAddresses = configData?.emailAddresses ?? [];
+
+	const [layout, setLayout] = useState<"cards" | "list">("cards");
+	useEffect(() => {
+		try {
+			if (window.localStorage.getItem("agentic-inbox-home-layout") === "list") setLayout("list");
+		} catch {}
+	}, []);
+	const changeLayout = (next: "cards" | "list") => {
+		setLayout(next);
+		try { window.localStorage.setItem("agentic-inbox-home-layout", next); } catch {}
+	};
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const [newPrefix, setNewPrefix] = useState("");
@@ -156,14 +153,41 @@ export default function HomeRoute() {
 			}))
 		: mailboxes;
 
+	const existingIds = new Set(mailboxes.map((mailbox) => mailbox.id));
+	const inboxQueries = useQueries({
+		queries: accounts.map((account) => ({
+			queryKey: queryKeys.folders.list(account.id),
+			queryFn: () => api.listFolders(account.id),
+			enabled: existingIds.has(account.id),
+			refetchInterval: 60_000,
+		})),
+	});
+	const rankedAccounts = accounts.map((account, index) => ({
+		...account,
+		index,
+		unread: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.unreadCount,
+		countFailed: inboxQueries[index]?.isError,
+	})).sort((a, b) => (b.unread ?? 0) - (a.unread ?? 0) || a.index - b.index);
 	const isLoading = !configData;
 
 	return (
 		<div className="min-h-screen bg-kumo-recessed">
-			<div className="mx-auto max-w-2xl px-4 py-8 md:px-6 md:py-16">
-				<div className="mb-8">
-					<div className="flex items-center justify-between">
-						<h1 className="text-2xl font-bold text-kumo-default">Mailboxes</h1>
+			<div className="mx-auto max-w-7xl px-4 py-7 md:px-6 md:py-10">
+				<div className="mb-6">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h1 className="text-2xl font-bold text-kumo-default">{t("Mailboxes", "邮箱")}</h1>
+						<div className="flex flex-wrap items-center gap-2">
+							<div role="group" aria-label={t("Mailbox layout", "邮箱显示方式")} className="flex items-center gap-1 rounded-md border border-kumo-line p-0.5">
+								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
+								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
+							</div>
+							<Select aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance}>
+								<Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option>
+								<Select.Option value="light">{t("Light", "浅色")}</Select.Option>
+								<Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
+							</Select>
+							<Button variant="ghost" size="sm" onClick={toggle} aria-label={t("Switch language to Chinese", "切换为英文")}>{t("中文", "English")}</Button>
+						</div>
 						{!isConfigured && (
 							<Button
 								variant="primary"
@@ -174,11 +198,7 @@ export default function HomeRoute() {
 							</Button>
 						)}
 					</div>
-					{domains.length > 0 && (
-						<p className="text-sm text-kumo-subtle mt-1">
-							{domains.join(", ")}
-						</p>
-					)}
+
 				</div>
 
 				{isLoading ? (
@@ -186,50 +206,52 @@ export default function HomeRoute() {
 						<Loader size="lg" />
 					</div>
 				) : accounts.length > 0 ? (
-					<div className="rounded-xl border border-kumo-line bg-kumo-base overflow-hidden">
-						{accounts.map((account, idx) => (
-							<RouterLink
-								key={account.id}
-								to={`/mailbox/${account.id}`}
-								className={`group flex items-center gap-4 px-5 py-4 no-underline transition-colors hover:bg-kumo-tint ${
-									idx > 0 ? "border-t border-kumo-line" : ""
-								}`}
-							>
-								<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-kumo-fill text-sm font-bold text-kumo-default">
-									{account.name.charAt(0).toUpperCase()}
-								</div>
-								<div className="min-w-0 flex-1">
-									<div className="text-sm font-medium text-kumo-default truncate">
-										{account.name}
-									</div>
-									<div className="truncate text-sm text-kumo-subtle">
-										{account.email}
-									</div>
-								</div>
-								{mailboxes.some((mailbox) => mailbox.id === account.id) && (
-									<InboxUnreadCount mailboxId={account.id} />
-								)}
-								{!isConfigured && (
-									<Button
-										variant="ghost"
-										size="sm"
-										shape="square"
-										icon={<TrashIcon size={16} />}
-										aria-label={`Delete mailbox ${account.email}`}
-										onClick={(e) => {
-											e.preventDefault();
-											e.stopPropagation();
-											setMailboxToDelete({
-												id: account.id,
-												email: account.email,
-											});
-											setIsDeleteOpen(true);
-										}}
-									/>
-								)}
-							</RouterLink>
-						))}
-					</div>
+					<ul className={layout === "cards"
+						? "grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+						: "grid max-w-4xl list-none grid-cols-1 gap-1 p-0"}>
+						{rankedAccounts.map((account) => {
+							const hasUnread = (account.unread ?? 0) > 0;
+							return (
+								<li key={account.id} className="relative min-w-0">
+									<RouterLink
+										to={`/mailbox/${encodeURIComponent(account.id)}`}
+										className={`block h-full rounded-xl border px-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
+											hasUnread ? "border-kumo-brand border-l-4 bg-kumo-tint" : "border-kumo-line bg-kumo-base"
+										} ${layout === "cards" ? "py-3" : "py-2"}`}
+									>
+										<div className={`mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 ${isConfigured ? "" : "pr-8"}`}>
+											<span className="min-w-0 break-all font-semibold text-kumo-default">{account.name}</span>
+											<span className="ml-auto shrink-0">
+												{typeof account.unread === "number" ? (
+													<Badge variant={hasUnread ? "primary" : "secondary"}>{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>
+												) : (
+													<span className="text-xs text-kumo-subtle">
+														{account.countFailed ? t("Unread unavailable", "未读数不可用") : t("Checking unread", "正在读取未读数")}
+													</span>
+												)}
+											</span>
+										</div>
+										<div className="break-all text-sm text-kumo-subtle">{account.email}</div>
+									</RouterLink>
+									{!isConfigured && (
+										<div className="absolute right-2 top-2">
+											<Button
+												variant="ghost"
+												size="sm"
+												shape="square"
+												icon={<TrashIcon size={16} />}
+												aria-label={`Delete mailbox ${account.email}`}
+												onClick={() => {
+													setMailboxToDelete({ id: account.id, email: account.email });
+													setIsDeleteOpen(true);
+												}}
+											/>
+										</div>
+									)}
+								</li>
+							);
+						})}
+					</ul>
 				) : (
 					<div className="rounded-xl border border-kumo-line bg-kumo-base py-16 px-6">
 						<div className="flex flex-col items-center text-center">

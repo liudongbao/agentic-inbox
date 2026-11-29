@@ -14,11 +14,13 @@ import {
 	EnvelopeSimpleIcon,
 	FolderSimpleIcon,
 	PaperPlaneTiltIcon,
+	PrinterIcon,
 	PencilSimpleIcon,
 	StarIcon,
 	TrashIcon,
 	XIcon,
 } from "@phosphor-icons/react";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import type { Folder, Email } from "~/types";
 
 interface EmailPanelToolbarProps {
@@ -38,6 +40,7 @@ interface EmailPanelToolbarProps {
 	onToggleRead: () => void;
 	onMove: (folderId: string) => void;
 	onViewSource: () => void;
+	onPrint: () => void;
 	onDelete: () => void;
 }
 
@@ -57,8 +60,10 @@ export default function EmailPanelToolbar({
 	onToggleRead,
 	onMove,
 	onViewSource,
+	onPrint,
 	onDelete,
 }: EmailPanelToolbarProps) {
+	const { t } = useInboxLocale();
 	return (
 		<div className="flex items-center gap-1 px-3 py-2 border-b border-kumo-line shrink-0 md:px-4">
 			<Button
@@ -159,6 +164,9 @@ export default function EmailPanelToolbar({
 			<MoveToFolderMenu folders={moveToFolders} onMove={onMove} />
 
 			<div className="ml-auto flex items-center gap-0.5">
+				<Tooltip content={t("Print preview", "打印预览")} side="bottom" asChild>
+					<Button variant="ghost" shape="square" size="sm" icon={<PrinterIcon size={18} />} onClick={onPrint} aria-label={t("Print preview", "打印预览")} />
+				</Tooltip>
 				<Tooltip content="View source" side="bottom" asChild>
 					<Button
 						variant="ghost"

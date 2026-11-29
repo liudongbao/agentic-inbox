@@ -3,7 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { Badge, Button, Pagination, Tooltip } from "@cloudflare/kumo";
+import { Badge, Button, Pagination, Select, Tooltip, useKumoToastManager } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
@@ -23,6 +23,9 @@ import { useParams } from "react-router";
 import { Folders } from "shared/folders";
 import { formatListDate } from "shared/dates";
 import MailboxSplitView from "~/components/MailboxSplitView";
+import { downloadSelected } from "~/lib/mailbox-batch";
+import { useInboxLocale } from "~/lib/inbox-locale";
+import api from "~/services/api";
 import { getSnippetText } from "~/lib/utils";
 import {
 	useDeleteEmail,
@@ -36,6 +39,7 @@ import { useUIStore } from "~/hooks/useUIStore";
 import type { Email } from "~/types";
 
 const PAGE_SIZE = 25;
+type BatchAction = "read" | "unread" | "move" | "attachments" | "export";
 
 const FOLDER_EMPTY_STATES: Record<
 	string,
@@ -141,6 +145,10 @@ function FolderEmptyState({
 	);
 }
 
+function conversationKey(email: Email) {
+	return email.thread_id ? `thread:${email.thread_id}` : `email:${email.id}`;
+}
+
 export default function EmailListRoute() {
 	const { mailboxId, folder } = useParams<{
 		mailboxId: string;
@@ -154,6 +162,12 @@ export default function EmailListRoute() {
 		startCompose,
 	} = useUIStore();
 	const [page, setPage] = useState(1);
+	const [selection, setSelection] = useState<Set<string>>(new Set());
+	const [batchBusy, setBatchBusy] = useState(false);
+	const [moveTo, setMoveTo] = useState("");
+	const batchPending = useRef(false);
+	const toast = useKumoToastManager();
+	const { t } = useInboxLocale();
 
 	const queryClient = useQueryClient();
 	const updateEmail = useUpdateEmail();
@@ -178,12 +192,97 @@ export default function EmailListRoute() {
 	const totalCount = emailData?.totalCount ?? 0;
 
 	const { data: folders = [] } = useFolders(mailboxId);
+	const selectedRows = emails.filter((email) => selection.has(conversationKey(email)));
+	const batchScope = `${mailboxId}/${folder}/${page}`;
+	const scopeRef = useRef(batchScope);
+	useEffect(() => {
+		scopeRef.current = batchScope;
+		setSelection(new Set());
+		setMoveTo("");
+	}, [batchScope]);
+
+	const toggleSelection = (emailId: string, checked: boolean) => {
+		setSelection((previous) => {
+			const next = new Set(previous);
+			if (checked) next.add(emailId);
+			else next.delete(emailId);
+			return next;
+		});
+	};
+
+	const runBatch = async (action: BatchAction, destination?: string) => {
+		if (!mailboxId || !selectedRows.length || batchPending.current) return;
+		batchPending.current = true;
+		setBatchBusy(true);
+		const completed = new Set<string>();
+		const moved = new Set<string>();
+		let failed = 0;
+		const rows = selectedRows.slice();
+		async function getCurrentMessages(row: Email) {
+			const messages = row.thread_id
+				? await api.getThread(mailboxId!, row.thread_id)
+				: [await api.getEmail(mailboxId!, row.id)];
+			const expectedFolder = folder ?? row.folder_id ?? Folders.INBOX;
+			const inFolder = messages.filter((message) => (message.folder_id ?? Folders.INBOX) === expectedFolder);
+			if (!inFolder.length) throw new Error(t("Conversation changed", "会话已变化"));
+			return inFolder;
+		}
+		try {
+			if (action === "attachments" || action === "export") {
+				const groups = await Promise.all(rows.map(getCurrentMessages));
+				const unique = [...new Map(groups.flat().map((item) => [item.id, item])).values()];
+				const downloaded = await downloadSelected(
+					mailboxId, unique, action === "export",
+					t("This download exceeds 32 MB. Select fewer conversations.", "下载超过 32 MB，请减少选择的会话。"),
+				);
+				toast.add({ title: downloaded ? t("Download ready", "下载已准备好") : t("No attachments selected", "所选邮件没有附件") });
+				return;
+			}
+			for (const row of rows) {
+				try {
+					const messages = await getCurrentMessages(row);
+					const results = await Promise.allSettled(messages.map((message) => action === "move"
+						? api.moveEmail(mailboxId, message.id, destination!)
+						: api.updateEmail(mailboxId, message.id, { read: action === "read" })));
+					if (action === "move") results.forEach((result, index) => {
+						if (result.status === "fulfilled") moved.add(messages[index].id);
+					});
+					if (results.some((result) => result.status === "rejected")) failed++;
+					else completed.add(conversationKey(row));
+				} catch {
+					failed++;
+				}
+			}
+			if (scopeRef.current === batchScope) {
+				setSelection((current) => new Set([...current].filter((id) => !completed.has(id))));
+				const activeEmail = useUIStore.getState().selectedEmailId;
+				if (activeEmail && moved.has(activeEmail)) closePanel();
+			}
+			toast.add({
+				title: t(`Updated ${completed.size} of ${rows.length} conversations`, `已处理 ${completed.size}/${rows.length} 个会话`),
+				description: failed ? t("Some messages could not be updated. Failed conversations remain selected where visible.", "部分邮件处理失败，可见的失败会话仍保留选中。") : undefined,
+				variant: failed ? "error" : undefined,
+			});
+		} catch (error: unknown) {
+			toast.add({ title: t("Download failed", "下载失败"), description: error instanceof Error ? error.message : undefined, variant: "error" });
+		} finally {
+			if (action !== "export" && action !== "attachments") {
+				void queryClient.invalidateQueries({ queryKey: ["emails", mailboxId] });
+				void queryClient.invalidateQueries({ queryKey: queryKeys.folders.list(mailboxId) });
+			}
+			batchPending.current = false;
+			setBatchBusy(false);
+		}
+	};
 
 	const folderName = useMemo(() => {
 		const found = folders.find((f) => f.id === folder);
-		if (found) return found.name;
+		if (found) return ({
+			inbox: t("Inbox", "收件箱"), sent: t("Sent", "已发送"), draft: t("Drafts", "草稿箱"),
+			archive: t("Archive", "归档"), trash: t("Trash", "回收站"), spam: t("Spam", "垃圾邮件"),
+		} as Record<string, string>)[found.id] ?? found.name;
 		return folder ? folder.charAt(0).toUpperCase() + folder.slice(1) : "Inbox";
-	}, [folders, folder]);
+	}, [folders, folder, t]);
 
 	const isPanelOpen = selectedEmailId !== null || isComposing;
 
@@ -308,6 +407,40 @@ export default function EmailListRoute() {
 					</div>
 				</div>
 
+				{emails.length > 0 && (
+					<div className="flex flex-wrap items-center gap-2 border-b border-kumo-line px-4 py-2">
+						<label className="flex min-h-8 items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								checked={selectedRows.length === emails.length}
+								ref={(input) => { if (input) input.indeterminate = selectedRows.length > 0 && selectedRows.length < emails.length; }}
+								onChange={(event) => setSelection(new Set(event.target.checked ? emails.map(conversationKey) : []))}
+								disabled={batchBusy}
+							/>
+							{t("Select page", "全选本页")}
+						</label>
+						{selectedRows.length > 0 && (
+							<>
+								<span role="status" className="text-sm text-kumo-subtle">
+									{t(`${selectedRows.length} selected`, `已选 ${selectedRows.length} 项`)}
+								</span>
+								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("read")}>{t("Mark read", "标为已读")}</Button>
+								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("unread")}>{t("Mark unread", "标为未读")}</Button>
+								{folder !== Folders.ARCHIVE && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.ARCHIVE)}>{t("Archive", "归档")}</Button>}
+								{folder !== Folders.TRASH && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.TRASH)}>{t("Move to Trash", "移到回收站")}</Button>}
+								<Select aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onValueChange={(value) => setMoveTo(value ?? "")} disabled={batchBusy}>
+									<Select.Option value="">{t("Choose folder", "选择文件夹")}</Select.Option>
+									{folders.filter((item) => item.id !== folder && item.id !== Folders.DRAFT && item.id !== Folders.SENT).map((item) => (
+										<Select.Option key={item.id} value={item.id}>{item.name}</Select.Option>
+									))}
+								</Select>
+								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
+								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
+								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export emails", "导出邮件")}</Button>
+							</>
+						)}
+					</div>
+				)}
 				{/* Email rows */}
 				<div className="flex-1 overflow-y-auto">
 				{isRefreshing && emails.length === 0 ? (
@@ -324,7 +457,7 @@ export default function EmailListRoute() {
 										tabIndex={0}
 										onClick={() => handleRowClick(email)}
 										onKeyDown={(e) => {
-											if (e.key === "Enter" || e.key === " ") {
+											if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
 												e.preventDefault();
 												handleRowClick(email);
 											}
@@ -333,6 +466,13 @@ export default function EmailListRoute() {
 											isPanelOpen ? "md:px-4 md:py-2.5" : ""
 										} ${isSelected ? "bg-kumo-tint" : "hover:bg-kumo-tint"}`}
 									>
+										<input type="checkbox"
+											aria-label={t(`Select ${email.subject}`, `选择 ${email.subject}`)}
+											checked={selection.has(conversationKey(email))}
+											disabled={batchBusy}
+											onClick={(event) => event.stopPropagation()}
+											onChange={(event) => toggleSelection(conversationKey(email), event.target.checked)}
+										/>
 										{/* Unread dot */}
 										<div className="w-2.5 shrink-0 flex justify-center">
 											{hasUnread(email) && (
