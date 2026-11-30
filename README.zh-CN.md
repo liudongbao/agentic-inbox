@@ -72,3 +72,5 @@ node --test .wrangler/pilot-regression.test.cjs
 上传前运行 `npm run build` 与 `npx wrangler deploy --dry-run`，记录实际 Git 提交和 Cloudflare 版本 ID。
 
 [试点记录](docs/pilot-notes.zh-CN.md)包含过程与限制，[使用部署与经验总结](docs/operations.zh-CN.md)包含日常操作、验收和回滚。
+
+- [多站集成记录](docs/multi-site-integration.zh-CN.md)

@@ -11,7 +11,7 @@ This guide describes organization release f0cea1194228d5068ea2ae6623a07b06a9bd20
 | Area | Operation and status |
 | --- | --- |
 | Batch 1 support | Current/all-mailbox search, sender, UTC dates and attachment filters, needs-reply/waiting/resolved queues, homepage reply counts and mailbox templates are implemented. |
-| Batch 2 sending and delivery | Sender identity, original/replacement status and duplicate protection are implemented. The unified order view is connected to Site A. Other commerce sites need individual adapters. |
+| Batch 2 sending and delivery | Sender identity, original/replacement status and duplicate protection are implemented. The unified view now supports the original ZIP backend, one additional private-link backend and a tracking-only adapter. Each business still owns its order and refund authority. |
 | Batch 3 organization | Mailbox labels, sender-domain and subject rules, default categories, read-only preview, snoozing and .eml export are implemented. |
 | Daily tools | Bulk archive, Trash, read/unread, move, attachment download, export, printing and optional move-to-Trash after forwarding. |
 | Display | Chinese/English, cards/list, comfortable/compact, right/below/off reader and system/light/dark save independent preferences. |
@@ -71,10 +71,10 @@ For a site failure, restore its previous route or MX, verify two-way receipt at 
 
 [README](../README.md) · [Pilot notes](pilot-notes.md)
 
-## Additional order-mail services (candidate)
+## Additional order-mail services
 
 The existing `ORDER_MAIL_OPERATIONS` / `ORDER_MAIL_MAILBOX` connection remains valid. Additional independently deployed adapters can be configured with `ORDER_MAIL_SITES` as `[{"mailbox":"delivery@site-b.example","binding":"ORDER_MAIL_SITE_1"}]`, plus a service binding of that name to the site's named `OrderMailOperations` entrypoint. Each binding belongs to exactly one mailbox. Invalid or ambiguous additional mappings are ignored without disabling the existing site or the common configuration endpoint.
 
 The API projects an explicit state-only response. Switching mailboxes resets the order lookup and confirmation. ZIP delivery and private-link delivery have different confirmation text. Some adapters support tracking only: the page explains this and never offers resend. Do not infer the current payment state from an old mail event. A confirmed bounce, current download authorization and a permanent per-order claim are required before exposing a replacement action. Closing the action must preserve terminal-event recording for messages already submitted.
 
-This extension has local multi-site, scope, redaction, mobile and bilingual acceptance. Business adapters and private connection settings belong to each business repository. Production rollout and real receipt are recorded separately; this candidate section alone is not production delivery evidence.
+This extension was deployed on 2026-11-30 from e1f085cfda0b92a5f13dcd35bb96a259ef6d56d3. Local scope, redaction, mobile and bilingual tests passed. Two sites received owned Gmail probes and sent replies back into their original Gmail threads; SPF, DKIM and DMARC passed, and both decoded TXT attachments matched all 93 original bytes. This is support-mail evidence, not a hosted eligible paid-order replacement. See [the integration record](multi-site-integration.en.md).

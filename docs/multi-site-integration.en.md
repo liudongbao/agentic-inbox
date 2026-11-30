@@ -1,0 +1,25 @@
+# Multi-site integration record
+
+[简体中文](multi-site-integration.zh-CN.md)
+
+2026-11-30. Shared backend source: [e1f085c](https://github.com/liudongbao/agentic-inbox/commit/e1f085cfda0b92a5f13dcd35bb96a259ef6d56d3). Production domains, personal accounts, Access values and private connection settings are excluded from this public fork.
+
+| Capability | Batch result |
+| --- | --- |
+| Shared mailbox tools | Search, follow-up, rules, labels, snoozing, exports, languages, cards/list, density and reading-pane choices already serve configured mailboxes through one backend. |
+| Original ZIP backend | Its binding remains intact. Broken additional configuration cannot disable its operations or common configuration. |
+| Additional private-link backend | Reuses native download authorization, recovery tokens and stored-file integrity. A confirmed bounced, valid order can claim one replacement; blocked and uncertain outcomes preserve the permanent duplicate guard. |
+| Tracking-only backend | Reads the existing encrypted mail ledger and exact terminal observations. Resend remains unavailable until live business authorization is connected; no delayed replacement job is created. |
+| Notices and automatic acknowledgements | Three existing mailboxes gained personal-only notifications and working-hour policies. Previous policies remain unchanged. AI drafting and MCP remain disabled. |
+
+Local verification covers 29 existing mail regressions, two multi-site API cases, named RPC in real Workerd, local D1/R2, concurrency/refund/file-corruption/unknown cases, Chinese and English, and actual CSS widths of 390 and 1024 pixels. No horizontal overflow was observed. No physical phone was used.
+
+Three owned Gmail probes arrived in their intended production inboxes. Three minimal notices appeared in the existing personal Feishu bot chat without body, attachment or sender information. Manual replies from two support mailboxes arrived in the original Gmail conversations with matching reply headers and passing SPF, DKIM and DMARC. Each decoded TXT attachment matched all 93 source bytes, SHA-256 `f309bfe981efdcd699dc6da167d29e0535ddb7663a22f6701ab168e44d4fcc49`. The administrator mailbox has no order-operation entry. Working-hour probes produced no automatic acknowledgement.
+
+No real order was created or modified. No eligible real paid order was available for a hosted replacement; local synthetic checks and deployment are not that evidence. A subsequent bounded policy accepted only the owned Gmail sender and a fixed test subject for 20 minutes. A temporary UTC schedule produced three acknowledgements in their original Gmail threads, all authenticated and marked Auto-Submitted: auto-replied. Three repeated searches still showed only three replies after a second independent message per mailbox. The final UI check of second-message ingress was interrupted when the user stopped Computer Use, so this is not a complete end-to-end suppression PASS. The finally path restored the normal Monday–Friday 09:00–18:00 Asia/Shanghai policy. Remaining sites require mailbox policy checks and application-specific notification recipient audits; changing a receiving route does not redirect application notifications.
+
+For an engine-hosted site, edit pages and themes through the engine and synchronize its source/live snapshot. Record compatible independent mail-Worker releases against that engine version. Do not publish unrelated unreviewed pages or overwrite the engine site from an old static build during a backend-only release.
+
+Deployment lesson: PowerShell aliases take precedence over same-named functions. Use a unique assertion name and run positive and negative fixtures. Cloudflare service bindings return the default production environment; include it in exact comparisons. Allow only the planned binding/policy differences and preserve data and duplicate guards on rollback.
+
+Time-check lesson: PowerShell ConvertFrom-Json can convert ISO strings into UTC DateTime values. Parsing their timezone-free string representation again can apply an incorrect second conversion. Preserve DateTime.Kind or use DateTimeOffset, and test both input types.

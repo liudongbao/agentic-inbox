@@ -73,3 +73,5 @@ node --test .wrangler/pilot-regression.test.cjs
 Run `npm run build` and `npx wrangler deploy --dry-run` with your chosen release configuration before uploading. Keep the exact Git commit and resulting Cloudflare version ID in your deployment record.
 
 See [the pilot notes](docs/pilot-notes.md) for the verification history and current limits, and [the operations and lessons guide](docs/operations.en.md) for daily use, deployment, acceptance and rollback. Both documents have corresponding Chinese versions.
+
+- [Multi-site integration record](docs/multi-site-integration.en.md)
