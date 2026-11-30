@@ -23,3 +23,5 @@ For an engine-hosted site, edit pages and themes through the engine and synchron
 Deployment lesson: PowerShell aliases take precedence over same-named functions. Use a unique assertion name and run positive and negative fixtures. Cloudflare service bindings return the default production environment; include it in exact comparisons. Allow only the planned binding/policy differences and preserve data and duplicate guards on rollback.
 
 Time-check lesson: PowerShell ConvertFrom-Json can convert ISO strings into UTC DateTime values. Parsing their timezone-free string representation again can apply an incorrect second conversion. Preserve DateTime.Kind or use DateTimeOffset, and test both input types.
+
+Follow-up (2026-11-30): The interrupted second-ingress check is complete. All three web inboxes contain both independent probes; personal notification timestamps place second ingress before temporary-policy restoration. A fresh Gmail search still shows six sent probes and exactly three automatic acknowledgements. Controlled same-day suppression now passes end to end. Normal Shanghai policy remains restored. This does not establish hosted order-replacement receipt.
