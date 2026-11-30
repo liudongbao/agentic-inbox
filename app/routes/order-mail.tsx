@@ -10,6 +10,10 @@ import type { OrderMailAttempt } from "~/types";
 
 export default function OrderMailRoute() {
 	const { mailboxId = "" } = useParams<{mailboxId: string}>();
+	return <OrderMailPanel key={mailboxId} mailboxId={mailboxId} />;
+}
+
+function OrderMailPanel({ mailboxId }: { mailboxId: string }) {
 	const { t, locale } = useInboxLocale();
 	const [input, setInput] = useState("");
 	const [orderId, setOrderId] = useState("");
@@ -65,14 +69,16 @@ export default function OrderMailRoute() {
 					<div className="flex flex-wrap items-center gap-2 text-sm">
 						<span className="min-w-0 break-all">{current.orderId}</span>
 						{current.orderState === "refunded" && <Badge variant="outline">{t("Refunded", "已退款")}</Badge>}
+						{current.orderState === "revoked" && <Badge variant="outline">{t("Access revoked", "访问已撤销")}</Badge>}
 					</div>
+					{current.resendUnavailable === "authority_not_connected" && <p className="text-sm text-kumo-subtle">{t("This page is read-only for this website. Check the current order and download access before arranging a replacement.", "本站在此页面仅支持追踪。安排补发前，请核对当前订单和下载权限。")}</p>}
 					{card(t("Original email", "原邮件"), current.original)}
 					{current.resend && card(t("Replacement email", "补发邮件"), current.resend)}
 					{current.canResend && <Dialog.Root open={ask} onOpenChange={setAsk}>
-						<Dialog.Trigger render={(props) => <Button {...props} variant="secondary" disabled={resend.isPending}>{t("Resend ZIP", "补发 ZIP")}</Button>} />
+						<Dialog.Trigger render={(props) => <Button {...props} variant="secondary" disabled={resend.isPending}>{current.replacementKind === "download_link" ? t("Resend download link", "补发下载链接") : t("Resend ZIP", "补发 ZIP")}</Button>} />
 						<Dialog size="sm" className="space-y-4 p-5">
 							<Dialog.Title>{t("Resend this order email?", "确认补发订单邮件？")}</Dialog.Title>
-							<Dialog.Description>{t("Send one ZIP to the existing order recipient.", "向原订单收件人补发一次 ZIP。")}</Dialog.Description>
+							<Dialog.Description>{current.replacementKind === "download_link" ? t("Send the private download link once to the existing order recipient.", "向原订单收件人补发一次私有下载链接。") : t("Send one ZIP to the existing order recipient.", "向原订单收件人补发一次 ZIP。")}</Dialog.Description>
 							<div className="flex flex-wrap justify-end gap-2">
 								<Dialog.Close render={(props) => <Button {...props} variant="secondary">{t("Cancel", "取消")}</Button>} />
 								<Button variant="primary" onClick={() => { setAsk(false); resend.mutate(current.orderId); }}>{t("Confirm resend", "确认补发")}</Button>

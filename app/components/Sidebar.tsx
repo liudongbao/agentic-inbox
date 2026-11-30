@@ -192,7 +192,7 @@ export default function Sidebar() {
 				/>
 				<FolderLink to={`/mailbox/${mailboxId}/organization`} icon={<TagIcon size={18} />}
 					label={t("Organize mail", "整理邮件")} onClick={handleNavClick} />
-				{config?.orderMailMailbox && config.orderMailMailbox === mailboxId && (
+				{config && (config.orderMailMailboxes?.includes(mailboxId ?? "") || config.orderMailMailbox === mailboxId) && (
 					<FolderLink to={`/mailbox/${mailboxId}/order-mail`} icon={<PaperPlaneTiltIcon size={18} />}
 						label={t("Order email", "订单邮件")} onClick={handleNavClick} />
 				)}

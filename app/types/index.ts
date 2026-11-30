@@ -72,5 +72,7 @@ export interface Folder {
 type MailState = "submitted" | "delivered" | "bounced" | "unknown" | "not_sent";
 export type OrderMailAttempt = { status: MailState; submittedAt: number | null; observedAt: number | null };
 export type OrderMailView = {
-	orderId: string; orderState: "paid" | "refunded"; original: OrderMailAttempt; resend: OrderMailAttempt | null; canResend: boolean;
+	replacementKind?: "zip" | "download_link";
+	resendUnavailable?: "authority_not_connected";
+	orderId: string; orderState: "paid" | "refunded" | "recorded" | "revoked"; original: OrderMailAttempt; resend: OrderMailAttempt | null; canResend: boolean;
 };

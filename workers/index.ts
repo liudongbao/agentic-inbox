@@ -1,3 +1,4 @@
+import { orderMailServices } from "./lib/order-mail-services";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -99,15 +100,26 @@ app.get("/api/v1/config", (c) => {
 	const domains = domainsRaw.split(",").map((d) => d.trim()).filter(Boolean);
 	const emailAddresses = c.env.EMAIL_ADDRESSES ?? [];
 	const orderMailMailbox = c.env.ORDER_MAIL_OPERATIONS ? c.env.ORDER_MAIL_MAILBOX : undefined;
-	return c.json({ domains, emailAddresses, orderMailMailbox });
+	return c.json({ domains, emailAddresses, orderMailMailbox, orderMailMailboxes: [...orderMailServices(c.env).keys()].filter((mailbox) => isActiveMailbox(c.env, mailbox)) });
+});
+
+const OrderMailAttempt = z.object({
+ status: z.enum(["submitted", "delivered", "bounced", "unknown", "not_sent"]),
+ submittedAt: z.number().finite().nullable(), observedAt: z.number().finite().nullable(),
+});
+const OrderMailView = z.object({
+ orderId: z.string(), orderState: z.enum(["paid", "refunded", "recorded", "revoked"]),
+ original: OrderMailAttempt, resend: OrderMailAttempt.nullable(), canResend: z.boolean(),
+ replacementKind: z.enum(["zip", "download_link"]).optional(),
+ resendUnavailable: z.literal("authority_not_connected").optional(),
 });
 
 // -- Order email operations (behind the Worker Access check) --------
 
 app.on(["GET", "POST"], "/api/v1/mailboxes/:mailboxId/order-mail", requireActiveMailbox, async (c) => {
 	const mailbox = c.req.param("mailboxId")!;
-	const ops = c.env.ORDER_MAIL_OPERATIONS;
-	if (!ops || !c.env.ORDER_MAIL_MAILBOX || c.env.ORDER_MAIL_MAILBOX.toLowerCase() !== mailbox.toLowerCase()) {
+	const ops = orderMailServices(c.env).get(mailbox.toLowerCase());
+	if (!ops) {
 		return c.json({ error: "Order mail is unavailable for this mailbox" }, 404);
 	}
 	c.header("Cache-Control", "no-store");
@@ -122,11 +134,14 @@ app.on(["GET", "POST"], "/api/v1/mailboxes/:mailboxId/order-mail", requireActive
 		if (result.httpStatus === 404) return c.json({ code: result.result }, 404);
 		if (result.httpStatus === 503) return c.json({ code: result.result }, 503);
 		if (result.httpStatus === 409) return c.json({ code: result.result }, 409);
+		if (result.httpStatus !== 200 || result.result !== "submitted") return c.json({ code: "invalid_response" }, 502);
 		return c.json({ result: result.result });
 	}
 	const result = await ops.lookup(order.parse(c.req.query("orderId")));
 	if (result.httpStatus !== 200 || !result.order) return c.json({ error: "Order not found or unavailable" }, 404);
-	return c.json(result.order);
+	const view = OrderMailView.safeParse(result.order);
+	if (!view.success || view.data.orderId !== c.req.query("orderId")) return c.json({ error: "Invalid order mail response" }, 502);
+	return c.json(view.data);
 });
 
 // -- Mailboxes ------------------------------------------------------
