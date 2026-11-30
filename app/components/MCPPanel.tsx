@@ -11,8 +11,10 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useParams } from "react-router";
+import { useInboxLocale } from "~/lib/inbox-locale";
 
 function CopyButton({ text }: { text: string }) {
+	const { t } = useInboxLocale();
 	const [copied, setCopied] = useState(false);
 
 	const handleCopy = async () => {
@@ -26,7 +28,7 @@ function CopyButton({ text }: { text: string }) {
 	};
 
 	return (
-		<Tooltip content={copied ? "Copied!" : "Copy"} asChild>
+		<Tooltip content={copied ? t("Copied!", "已复制") : t("Copy", "复制")} asChild>
 			<Button
 				variant="ghost"
 				shape="square"
@@ -39,7 +41,7 @@ function CopyButton({ text }: { text: string }) {
 					)
 				}
 				onClick={handleCopy}
-				aria-label="Copy to clipboard"
+				aria-label={t("Copy to clipboard", "复制到剪贴板")}
 			/>
 		</Tooltip>
 	);
@@ -58,7 +60,21 @@ const TOOLS = [
 	{ name: "move_email", desc: "Move email to a folder" },
 ];
 
+const TOOL_LABELS: Record<string, string> = {
+	list_mailboxes: "列出所有邮箱",
+	list_emails: "列出文件夹内的邮件",
+	get_email: "读取完整邮件及正文",
+	get_thread: "读取邮件会话",
+	search_emails: "搜索邮件",
+	draft_reply: "起草邮件回复",
+	send_reply: "发送回复",
+	send_email: "发送新邮件",
+	mark_email_read: "标为已读或未读",
+	move_email: "移动邮件到文件夹",
+};
+
 export default function MCPPanel() {
+	const { t } = useInboxLocale();
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const baseUrl =
 		typeof window !== "undefined" ? window.location.origin : "https://your-app.workers.dev";
@@ -80,25 +96,22 @@ export default function MCPPanel() {
 						</div>
 						<div>
 							<h3 className="text-sm font-semibold text-kumo-default">
-								Connect via MCP
+								{t("Connect via MCP", "通过 MCP 连接")}
 							</h3>
 							<p className="text-xs text-kumo-subtle">
-								Model Context Protocol
+								{t("Model Context Protocol", "模型上下文协议")}
 							</p>
 						</div>
 					</div>
 					<p className="text-xs text-kumo-subtle leading-relaxed">
-						This email agent exposes an MCP server so AI coding
-						assistants can manage your inbox directly — read emails,
-						search, draft replies, and send messages using natural
-						language.
+						{t("When enabled, the MCP server lets an authorized AI assistant read and search mail, prepare drafts and submit approved messages.", "启用后，MCP 服务允许获授权的 AI 助手读取、搜索邮件、准备草稿，并提交已确认的邮件。")}
 					</p>
 				</div>
 
 				{/* MCP URL */}
 				<div className="space-y-1.5">
 					<label className="text-xs font-medium text-kumo-strong block">
-						Server URL
+						{t("Server URL", "服务地址")}
 					</label>
 					<div className="relative group">
 						<div className="absolute right-1.5 top-1/2 -translate-y-1/2">
@@ -113,7 +126,7 @@ export default function MCPPanel() {
 				{/* Available tools */}
 				<div className="space-y-2">
 					<h4 className="text-xs uppercase tracking-wider font-semibold text-kumo-subtle px-0.5">
-						Available Tools
+						{t("Available Tools", "可用工具")}
 					</h4>
 					<div className="border border-kumo-line rounded-lg divide-y divide-kumo-line">
 						{TOOLS.map((tool) => (
@@ -132,7 +145,7 @@ export default function MCPPanel() {
 									</span>
 								</div>
 								<span className="text-[11px] text-kumo-subtle shrink-0">
-									{tool.desc}
+									{t(tool.desc, TOOL_LABELS[tool.name])}
 								</span>
 							</div>
 						))}

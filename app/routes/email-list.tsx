@@ -377,7 +377,7 @@ export default function EmailListRoute() {
 					<div className="flex items-center gap-1">
 						{totalCount > 0 && (
 							<span className="text-sm text-kumo-subtle mr-2 hidden sm:inline">
-								{totalCount} conversation{totalCount !== 1 ? "s" : ""}
+								{t(`${totalCount} conversation${totalCount !== 1 ? "s" : ""}`, `${totalCount} 个会话`)}
 							</span>
 						)}
 						<Tooltip
