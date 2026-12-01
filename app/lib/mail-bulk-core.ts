@@ -25,13 +25,15 @@ export async function runBatchItems<T>(items: readonly T[], apply: (item: T) => 
 
 /** Fail closed if a paginated preview is incomplete, changes count or exceeds its bound. */
 export async function collectBatch<T extends { id: string }>(
-	getPage: (page: number) => Promise<{ emails: T[]; totalCount: number }>, limit = 200,
+	getPage: (page: number) => Promise<{ emails: T[]; totalCount: number }>, limit = 200, signal?: AbortSignal,
 ) {
 	const result: T[] = [];
 	const seen = new Set<string>();
 	let count: number | undefined;
 	for (let page = 1; page <= limit + 1; page++) {
+		signal?.throwIfAborted();
 		const data = await getPage(page);
+		signal?.throwIfAborted();
 		if (!Number.isSafeInteger(data.totalCount) || data.totalCount < 0 || data.totalCount > limit ||
 			(count !== undefined && count !== data.totalCount)) throw new Error("batch_preview_changed_or_too_large");
 		count = data.totalCount;

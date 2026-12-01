@@ -25,6 +25,15 @@ test("collection walks all pages without silently including partial results", as
  await assert.rejects(()=>collectBatch(async()=>({emails:[{id:"a"}],totalCount:201}),200));
  await assert.rejects(()=>collectBatch(async page=>({emails:[{id:String(page)}],totalCount:page===1?2:3}),5));
 });
+test("changing preview scope aborts pagination instead of fetching obsolete pages", async () => {
+ const controller=new AbortController();let calls=0;
+ const getPage=async()=>{calls++;controller.abort();return {emails:[{id:"old"}],totalCount:2};};
+ await assert.rejects(()=>collectBatch(getPage,200,controller.signal));
+ assert.equal(calls,1);
+ calls=0;
+ await assert.rejects(()=>collectBatch(getPage,200,controller.signal));
+ assert.equal(calls,0);
+});
 test("follow-up uses the original revision; missing snapshots and new inbound conflicts fail closed", async () => {
  const revisions: Array<string|null> = [];
  const write=async (revision:string|null)=>{revisions.push(revision);if(revision!=="new")throw Error("409 changed");};

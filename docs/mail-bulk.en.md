@@ -1,6 +1,6 @@
 # Cross-mailbox bulk processing
 
-Select mailboxes on the dashboard, choose inbox/unread/follow-up scope, and load a message preview. Selecting mailboxes alone changes no messages. Select messages, review the named action and confirm it. The maximum is 200 messages per batch. Incomplete or oversized collections fail instead of silently becoming a partial “all messages” batch.
+Select mailboxes on the dashboard, choose inbox/unread/follow-up scope, and the message preview loads automatically. Scope changes also load automatically, and adding/removing mailboxes preserves the current scope. Refresh is available for manual retries. Selecting mailboxes alone changes no messages. Select messages, review the named action and confirm it. The maximum is 200 messages per batch. Incomplete or oversized collections fail instead of silently becoming a partial “all messages” batch.
 
 Follow-up queues, mailbox search, all-mailbox search, label results, snoozed mail and rule matches share message checkboxes and a batch toolbar. Select-all covers only displayed messages. All-mailbox search shows up to five matches per mailbox; open the owning mailbox for more results. Changing page or query clears the previous selection.
 
@@ -23,3 +23,5 @@ The revision lookup uses a JSON ID array rather than one SQL binding per row, re
 Mobile checks cover selection, confirmation, cross-mailbox search, archiving, labels and reminder creation/cancellation. Download validation also checks the saved file. No indexable pages or sitemap dates are added.
 
 [Release evidence](mail-bulk-release.en.md)
+
+Common read/unread/resolved/archive buttons open the final review directly. Other actions remain under More actions. Each bulk mutation keeps one informed confirmation. The top View mail button is an optional scroll shortcut, not a required loading step.

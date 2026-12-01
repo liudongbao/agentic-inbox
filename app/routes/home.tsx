@@ -211,7 +211,7 @@ export default function HomeRoute() {
 
 				{!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
 					<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={batchExecuting} checked={selectedIds.length === selectable.length} ref={node => { if (node) node.indeterminate = selectedIds.length > 0 && selectedIds.length < selectable.length; }} onChange={event => setSelectedMailboxes(event.target.checked ? new Set(selectable.map(account => account.id)) : new Set())} />{t("Select all mailboxes", "全选邮箱")}</label>
-					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`Process mail in ${selectedIds.length} mailboxes`, `处理 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
+					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`View mail in ${selectedIds.length} mailboxes`, `查看 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
 					{selectedIds.length > 0 && <Button size="sm" variant="ghost" disabled={batchExecuting} onClick={() => setSelectedMailboxes(new Set())}>{t("Clear selection", "取消选择")}</Button>}
 				</div>}
 				{isLoading ? (
@@ -297,7 +297,7 @@ export default function HomeRoute() {
 						</div>
 					</div>
 				)}
-				<div ref={batchPanelRef} tabIndex={-1} className="mt-4 scroll-mt-4 focus-visible:outline-2 focus-visible:outline-kumo-brand">{selectedIds.length > 0 && <MailboxBatchReview key={JSON.stringify(selectedIds)} mailboxes={selectedIds} onBusyChange={setBatchExecuting} />}</div>
+				<div ref={batchPanelRef} tabIndex={-1} className="mt-4 scroll-mt-4 focus-visible:outline-2 focus-visible:outline-kumo-brand">{selectedIds.length > 0 && <MailboxBatchReview mailboxes={selectedIds} onBusyChange={setBatchExecuting} />}</div>
 			</div>
 
 			{/* Create Dialog */}
