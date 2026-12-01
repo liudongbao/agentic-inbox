@@ -32,6 +32,8 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 	const [page, setPage] = useState(1);
 	const [label, setLabel] = useState(freshLabel);
 	const [rule, setRule] = useState(freshRule);
+ const [editingLabelId,setEditingLabelId]=useState<string|null>(null);
+ const [editingRuleId,setEditingRuleId]=useState<string|null>(null);
 	const base = ["mail-organization", mailbox];
 	const settings = useQuery({ queryKey: [...base, "settings"], queryFn: () => api.getOrganization(mailbox) });
 	const messages = useQuery({
@@ -51,6 +53,13 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 	const error = update.error instanceof ApiError ? update.error.message : null;
 	const labels = settings.data?.labels ?? [];
 	const rules = settings.data?.rules ?? [];
+ // A committed deletion can lose its response. Trust a successful read-back,
+ // even when no per-item success callback ran; do not resurrect an old edit.
+ useEffect(()=>{
+  if(!settings.isSuccess || !settings.data)return;
+  if(editingLabelId===label.id && !settings.data.labels.some(item=>item.id===label.id)){setLabel(freshLabel());setEditingLabelId(null);}
+  if(editingRuleId===rule.id && !settings.data.rules.some(item=>item.id===rule.id)){setRule(freshRule());setEditingRuleId(null);}
+ },[settings.isSuccess,settings.data,editingLabelId,editingRuleId,label.id,rule.id]);
  const refreshDefinitions=()=>queryClient.invalidateQueries({queryKey:base},{throwOnError:true});
  const labelBatch=useDefinitionBatch(mailbox,'labels',labels,refreshDefinitions,update.isPending,(ids)=>{
   if(ids.includes(label.id))setLabel(freshLabel());
@@ -117,7 +126,7 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 						{labelBatch.toolbar}
 						{labels.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 border-b border-kumo-line pb-1">
 							{labelBatch.checkbox(item)}<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
-							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => setLabel(item)}>{t("Rename", "重命名")}</Button>
+							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingLabelId(item.id);setLabel(item);}}>{t("Rename", "重命名")}</Button>
 							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (!window.confirm(t(`Delete “${item.name}” from this mailbox?`, `从此邮箱删除「${item.name}」标签？`))) return;
 								update.mutate(() => api.deleteMailLabel(mailbox, item.id), { onSuccess: () => { if (label.id === item.id) setLabel(freshLabel()); } });
@@ -174,7 +183,7 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 							{ruleBatch.checkbox(item)}<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
 								item.segment === "business" ? t("Business", "企业") : item.segment === "personal" ? t("Personal", "个人") : null].filter(Boolean).join(" · ")}</span>
 							<span className="text-sm text-kumo-subtle">{item.enabled ? t("Enabled", "已启用") : t("Disabled", "未启用")}</span>
-							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => setRule(item)}>{t("Edit rule", "编辑规则")}</Button>
+							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingRuleId(item.id);setRule(item);}}>{t("Edit rule", "编辑规则")}</Button>
 							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (window.confirm(t("Delete this mail rule?", "删除这条来信规则？"))) {
 									update.mutate(() => api.deleteMailRule(mailbox, item.id), { onSuccess: () => { if (rule.id === item.id) setRule(freshRule()); } });

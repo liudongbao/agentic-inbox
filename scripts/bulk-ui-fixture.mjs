@@ -9,7 +9,7 @@ const {listMailboxes}=await import('../.wrangler/mailbox-list-fixture.mjs?'+Date
 import { createServer } from "vite";
 const addresses = Array.from({length:16},(_,i)=>`contact@site-${String(i+1).padStart(2,"0")}.example`);
 addresses[12]='contact@a-very-long-business-domain.example';addresses[13]='submissions@another-long-service.example';
-let failNameRead=false,armDefinitionRefreshFailure=false,definitionRefreshFailed=false;
+let failNameRead=false,armDefinitionRefreshFailure=false,definitionRefreshFailed=false,loseDefinitionResponse=false;
 const mailboxSettings=new Map(addresses.map((box,i)=>[box,{fromName:i===0?'Support Team':i===1?'Administration':i===15?'':`Site ${i+1} inbox`} ]));
 const mailboxBucket={list:async()=>({objects:addresses.map(a=>({key:`mailboxes/${a}.json`})),truncated:false}),get:async(key)=>{if(failNameRead&&key.includes(addresses[15]))throw Error('Synthetic name failure');return {json:async()=>mailboxSettings.get(key.slice('mailboxes/'.length,-'.json'.length))};}};
 const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
@@ -38,6 +38,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  if(path==="/fixture/state")return json([...mail].map(([mailbox,emails])=>({mailbox,emails,support:[...support]})));
  if(path==="/fixture/control"&&method==="POST"){
   const value=await body(req);rejectBeta=!!value.rejectBeta;
+  if('loseDefinitionResponse' in value)loseDefinitionResponse=!!value.loseDefinitionResponse;
   if('failNameRead' in value)failNameRead=!!value.failNameRead;
   if('definitionRefreshFailure' in value){armDefinitionRefreshFailure=!!value.definitionRefreshFailure;if(!armDefinitionRefreshFailure)definitionRefreshFailed=false;}
   if(value.newInbound){
@@ -74,7 +75,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   if(Object.keys(actual).some(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])))return json({status:'changed'});
   if(kind==='labels'&&[...(rules.get(box)?.values()??[])].some(r=>r.labelId===expected.id))return json({status:'referenced'});
   if(action==='delete')store.get(box).delete(expected.id);else store.get(box).set(expected.id,{...actual,enabled:action==='enable'});
-  if(armDefinitionRefreshFailure)definitionRefreshFailed=true;return json({status:'ok'});
+  if(armDefinitionRefreshFailure)definitionRefreshFailed=true;if(loseDefinitionResponse)return json({error:'Synthetic response lost after commit'},500);return json({status:'ok'});
  }
  if(sub==="organization"&&definitionRefreshFailed)return json({error:"Synthetic refresh failure"},503);
  if(sub==="organization")return json({labels:[...(labels.get(box)?.values()??[])],rules:[...(rules.get(box)?.values()??[])],businessDomains:[],personalDomains:[],customizedDomains:false});
