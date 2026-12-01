@@ -107,7 +107,7 @@ interface AttachmentData {
 
 const supportThreadsSql = (scope = "") => `
 WITH candidates AS (
-	SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id,
+	SELECT id, subject, sender, recipient, date, read, starred, thread_id, direction, folder_id,
 		COALESCE(thread_id, id) AS thread_key,
 		COALESCE(received_at, date) AS observed_at,
 		COALESCE(receive_sequence, rowid) AS observed_sequence,
@@ -186,6 +186,7 @@ export class MailboxDO extends DurableObject<Env> {
 				subject: schema.emails.subject,
 				sender: schema.emails.sender,
 				recipient: schema.emails.recipient,
+				direction: schema.emails.direction,
 				cc: schema.emails.cc,
 				bcc: schema.emails.bcc,
 				date: schema.emails.date,
@@ -301,7 +302,7 @@ export class MailboxDO extends DurableObject<Env> {
 				)
 				SELECT
 					lp.id, lp.subject, lp.sender, lp.recipient, lp.date,
-					lp.read, lp.starred, lp.thread_id, lp.folder_id,
+					lp.read, lp.starred, lp.thread_id, lp.folder_id, lp.direction,
 					lp.in_reply_to, lp.email_references,
 					SUBSTR(lp.body, 1, 300) as snippet,
 					ds.thread_count, ds.thread_unread_count, ds.participants
@@ -393,7 +394,7 @@ export class MailboxDO extends DurableObject<Env> {
 			)
 			SELECT
 				lif.id, lif.subject, lif.sender, lif.recipient, lif.date,
-				lif.read, lif.starred, lif.thread_id, lif.folder_id,
+				lif.read, lif.starred, lif.thread_id, lif.folder_id, lif.direction,
 				lif.in_reply_to, lif.email_references, lif.customer_segment,
 				SUBSTR(lif.body, 1, 300) as snippet,
 				cs.thread_count, cs.thread_unread_count, cs.participants,
@@ -626,7 +627,7 @@ export class MailboxDO extends DurableObject<Env> {
 		const count = this.ctx.storage.sql.exec<{ n: number }>(`${supportThreadsSql()} SELECT COUNT(*) AS n FROM support_queue WHERE support_state = ?2`, mailboxId, state).one().n;
 		const emails = [...this.ctx.storage.sql.exec(`
 			${supportThreadsSql()}
-			SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id, last_inbound_id AS support_revision
+			SELECT id, subject, sender, recipient, date, read, starred, thread_id, direction, folder_id, last_inbound_id AS support_revision
 			FROM support_queue WHERE support_state = ?2 ORDER BY observed_at DESC, observed_sequence DESC, id DESC LIMIT ?3 OFFSET ?4`,
 			mailboxId, state, size, (page - 1) * size,
 		)].map((row) => ({ ...row, read: Boolean(row.read), starred: Boolean(row.starred) }));
@@ -946,7 +947,7 @@ export class MailboxDO extends DurableObject<Env> {
 		const query = `
 			SELECT e.id, e.subject, e.sender, e.recipient, e.cc, e.bcc, e.date,
 				e.read, e.starred, e.in_reply_to, e.email_references,
-				e.thread_id, e.folder_id,
+				e.thread_id, e.folder_id, e.direction,
 				SUBSTR(e.body, 1, 300) as snippet,
 				f.name as folder_name
 			FROM emails e

@@ -6,7 +6,7 @@ Home cards/list and the mailbox sidebar default to complete email addresses. The
 
 Correspondent lists are independent: incoming rows identify external senders/participants; Sent and Drafts prioritize recipients. Deduplication uses complete addresses, never a shared local part. Long addresses wrap. Search, cross-mailbox search, follow-up and organization results preserve complete addresses without requiring hover or a detail-page visit.
 
-Six identity tests and typecheck passed locally, along with three modes, cards/list/sidebar, reload persistence and 320px long-address wrapping. Existing preference events are reused; no database, external synchronization or paid service was added. Contacts remain a separate upcoming feature.
+Seven identity tests and typecheck passed locally, along with three modes, cards/list/sidebar, reload persistence and 320px long-address wrapping. Existing preference events are reused; no database, external synchronization or paid service was added. Contacts remain a separate upcoming feature.
 
 Status: locally verified source candidate; production release/readback will be recorded separately.
 

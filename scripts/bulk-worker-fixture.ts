@@ -35,6 +35,11 @@ export default {
 		assert.equal(sentLabel?.recipient, "customer@example.net");
 		assert.equal(sentLabel?.folder_id, "sent");
 		assert.equal(sentLabel?.direction, "outgoing");
+		await stub.createEmail("inbox", { id: "self-inbound", subject: "Explicit incoming", sender: mailbox, recipient: "third@example.org", date: "2026-12-01T04:00:00Z", body: "Inbound" }, []);
+		assert.equal((await stub.getEmails({ folder: "inbox" })).find(row => row.id === "self-inbound")?.direction, "incoming");
+		assert.equal((await stub.searchEmails({ query: "", subject: "Explicit incoming" }))[0]?.direction, "incoming");
+		assert.equal((await stub.getThreadedEmails({ folder: "inbox" })).find(row => row.id === "self-inbound")?.direction, "incoming");
+		assert.equal((await stub.getSupportQueue(mailbox, "pending")).emails.find(row => row.id === "self-inbound")?.direction, "incoming");
 		assert.equal(await stub.moveEmail("missing", "archive", true), false);
 		assert.equal(await stub.moveEmail("message-0", "archive", true), true);
 		assert.equal((await stub.getEmail("message-0"))?.folder_id, "archive");

@@ -30,3 +30,5 @@ test("mailbox names use configured values with a complete-address fallback",()=>
  assert.equal(mailboxDisplayName({email:'contact@one.example'}),'contact@one.example');
  assert.equal(mailboxDisplayName({email:'contact@one.example',name:'Team',settings:{fromName:' Service '}}),'Service');
 });
+
+test("nullable legacy address fields render safely",()=>{ assert.equal(addressList(null), ""); assert.equal(addressList(undefined), ""); });

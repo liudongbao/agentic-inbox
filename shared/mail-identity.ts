@@ -1,9 +1,9 @@
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 export type ParsedAddress = { email: string; name: string };
 /** Display parsing only: never use this to authorize a sender or broaden a send envelope. */
-export function parseAddressList(value: string): ParsedAddress[] {
+export function parseAddressList(value: string | null | undefined): ParsedAddress[] {
  const parts:string[]=[];let part="", quoted=false, escaped=false, angled=0;
- for (const char of value) {
+ for (const char of value ?? "") {
   if(escaped){part+=char;escaped=false;continue;}
   if(char==="\\"&&quoted){part+=char;escaped=true;continue;}
   if(char==='"')quoted=!quoted;
@@ -21,7 +21,7 @@ export function parseAddressList(value: string): ParsedAddress[] {
  }
  return result;
 }
-export const addressList=(value:string)=>parseAddressList(value).map(item=>item.email).join(", ");
+export const addressList=(value:string | null | undefined)=>parseAddressList(value).map(item=>item.email).join(", ");
 export function correspondenceAddresses(email:{ sender:string; recipient:string; folder_id?:string|null; direction?: string|null; participants?:string }, mailbox?:string, folder?:string) {
  const context=folder??email.folder_id;
  if(context==="sent"||context==="draft"||email.direction==="outgoing"||(email.direction==null&&mailbox&&addressList(email.sender).toLowerCase()===mailbox.toLowerCase()))return addressList(email.recipient);
