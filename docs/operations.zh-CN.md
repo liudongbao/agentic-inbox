@@ -78,3 +78,11 @@
 接口只投影明确允许的状态字段。切换邮箱会清空订单查询和补发确认。ZIP 与私有链接分别说明确认操作。只读适配明确提示且不显示补发；不能用历史邮件推定当前付款状态。开放补发须核准确退信、当前下载权限并永久按订单防重。关闭补发入口后，已提交邮件的终态仍须继续记录。
 
 本扩展于 2026-11-30 从 e1f085cfda0b92a5f13dcd35bb96a259ef6d56d3 部署。本地隔离、脱敏、手机和中英文验收通过。两站实收自有 Gmail 来信，人工回复回到原 Gmail 线程，SPF、DKIM、DMARC 通过，TXT 解码后与原件全部 93 字节一致。这是客服邮件实收证据，不是真实有效已付订单补发证明。见[多站集成记录](multi-site-integration.zh-CN.md)。
+
+## 2026-12-01：Cloudflare Access 登录页的中文说明
+
+Access 托管的登录页和网页邮箱是两个界面；邮箱中的语言选择不会翻译 Access 原生控件。本次在既有免费基础样式配置中增加中英文标题和说明，并加入 Email（邮箱）、Send login code（发送验证码）、Code（验证码）、Verify（验证）、Resend（重新发送）对照。设置已保存并重新打开回读，邮箱运行代码未改变。
+
+这属于双语指导文字，不是原生验证码控件整体汉化或语言切换。组织共用登录展示会沿用这些通用提示；组织名、Logo、颜色、访问策略、会话和套餐不变。说明以“使用邮箱验证码登录时”开头，不假定其他登录方式必须使用验证码。
+
+[基础登录样式](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/)可以配置标题与说明。[HTML/Liquid 自定义模板](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/)要求另行付费的 Zero Trust 套餐，且认证控件仍由 Cloudflare 管理；本轮未升级套餐。保存后已有会话仍正常进入邮箱，没有强制退出用户来测试新的验证码页面。
