@@ -224,3 +224,5 @@ export const contactsApi={
  history:(mailbox:string,email:string,page=1,includeRemoved=false)=>get<{emails:ContactHistoryMail[];totalCount:number;aliases:string[]}>(`${contactsUrl(mailbox)}/history`,{params:{email,page:String(page),includeRemoved:includeRemoved?'1':'0'}}),
 };
 export type ContactHistoryMail={id:string;sender:string;recipient:string;date:string;folder_id:string;direction:string|null;subject:string;snippet:string};
+
+export const manageDefinition=(mailbox:string,change:import('../../shared/definition-bulk').DefinitionChange)=>post<{status:'ok'|'changed'|'missing'|'referenced'}>(`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/management`,change);

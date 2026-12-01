@@ -2,10 +2,15 @@ import { DatabaseSync } from 'node:sqlite';
 import { build } from 'esbuild';
 await build({entryPoints:['workers/lib/contact-store.ts'],bundle:true,platform:'node',format:'esm',outfile:'.wrangler/contact-fixture.mjs'});
 const {ContactStore,CONTACT_SCHEMA}=await import('../.wrangler/contact-fixture.mjs?'+Date.now());
+await build({entryPoints:['workers/lib/email-helpers.ts'],bundle:true,platform:'node',format:'esm',outfile:'.wrangler/mailbox-list-fixture.mjs'});
+const {listMailboxes}=await import('../.wrangler/mailbox-list-fixture.mjs?'+Date.now());
 // Local synthetic browser acceptance only. Never deploy this Vite middleware.
 // Run from the repository root: node scripts/bulk-ui-fixture.mjs
 import { createServer } from "vite";
 const addresses = Array.from({length:16},(_,i)=>`contact@site-${String(i+1).padStart(2,"0")}.example`);
+addresses[12]='contact@a-very-long-business-domain.example';addresses[13]='submissions@another-long-service.example';
+const mailboxSettings=new Map(addresses.map((box,i)=>[box,{fromName:i===0?'Support Team':i===1?'Administration':i===15?'':`Site ${i+1} inbox`} ]));
+const mailboxBucket={list:async()=>({objects:addresses.map(a=>({key:`mailboxes/${a}.json`})),truncated:false}),get:async(key)=>({json:async()=>mailboxSettings.get(key.slice('mailboxes/'.length,-'.json'.length))})};
 const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
  {id:"alpha",subject:`Alpha mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id:"inbox",thread_id:"alpha-thread",read:false,starred:false,attachments:[{id:"proof",filename:"proof.txt",mimetype:"text/plain",size:13}],body:"<p>Synthetic proof</p>"},
  {id:"beta",subject:`Beta mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"inbox",thread_id:"beta-thread",read:false,starred:false,attachments:[],body:"<p>Synthetic proof</p>"},
@@ -20,7 +25,7 @@ const contactStores=new Map(addresses.map(box=>{
  const store=new ContactStore(sql,fn=>{db.exec('BEGIN');try{const value=fn();db.exec('COMMIT');return value;}catch(e){db.exec('ROLLBACK');throw e;}});
  return [box,store];
 }));
-const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
+const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),templates=new Map(),assigned=new Map(),reminders=new Map();
 const key=(box,id)=>JSON.stringify([box,id]);
 support.set(key(addresses[0],"sent"),"waiting");
 const body=async req=>{const parts=[];for await(const part of req)parts.push(part);return JSON.parse(Buffer.concat(parts).toString()||"{}");};
@@ -40,12 +45,12 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  }
  if(!path.startsWith("/api/v1"))return next();
  if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses});
- if(path==="/api/v1/mailboxes")return json(addresses.map(id=>({id,email:id,name:id.split("@")[0]})));
+ if(path==="/api/v1/mailboxes")return json(await listMailboxes(mailboxBucket));
  const match=path.match(/^\/api\/v1\/mailboxes\/([^/]+)(?:\/(.*))?$/);
  if(!match)return json({},404);
  const box=decodeURIComponent(match[1]),sub=match[2]??"",emails=mail.get(box);
  if(!emails)return json({},404);
- if(!sub)return json({id:box,email:box,name:"contact",settings:{}});
+ if(!sub){if(method==='PUT'){const {settings}=await body(req);mailboxSettings.set(box,settings);}return json({id:box,email:box,name:box,settings:mailboxSettings.get(box)});}
  if(sub.startsWith('contacts')){
   const store=contactStores.get(box);
   if(sub==='contacts/sync')return json(store.sync(addresses));
@@ -57,7 +62,16 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   return json(store.list({query:url.searchParams.get('query')??'',view:url.searchParams.get('view')??'active',tag:url.searchParams.get('tag')??'',page:Number(url.searchParams.get('page')??1),limit:100}));
  }
  if(sub==="folders")return json(Object.entries({inbox:"Inbox",sent:"Sent",draft:"Drafts",archive:"Archive",trash:"Trash",spam:"Spam",work:"Work"}).map(([id,name])=>({id,name,unreadCount:emails.filter(e=>e.folder_id===id&&!e.read).length,pendingCount:emails.filter(e=>e.folder_id===id&&(support.get(key(box,e.id))??"pending")==="pending").length})));
- if(sub==="reply-templates")return json([]);
+ if(sub==='reply-templates')return json([...(templates.get(box)?.values()??[])]);
+ if(sub.startsWith('reply-templates/')){if(!templates.has(box))templates.set(box,new Map());const id=sub.split('/')[1];if(method==='PUT'){const value=await body(req);const item={...value,id};templates.get(box).set(id,item);return json(item);}if(method==='DELETE'){templates.get(box).delete(id);return ok();}}
+ if(sub==='management'){
+  const {kind,action,expected}=await body(req);const store=kind==='labels'?labels:kind==='rules'?rules:templates;
+  const actual=store.get(box)?.get(expected.id);if(!actual)return json({status:'missing'});
+  if(Object.keys(actual).some(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])))return json({status:'changed'});
+  if(kind==='labels'&&[...(rules.get(box)?.values()??[])].some(r=>r.labelId===expected.id))return json({status:'referenced'});
+  if(action==='delete')store.get(box).delete(expected.id);else store.get(box).set(expected.id,{...actual,enabled:action==='enable'});
+  return json({status:'ok'});
+ }
  if(sub==="organization")return json({labels:[...(labels.get(box)?.values()??[])],rules:[...(rules.get(box)?.values()??[])],businessDomains:[],personalDomains:[],customizedDomains:false});
  if(sub.startsWith("organization/labels/")||sub.startsWith("organization/rules/")){
   const store=sub.includes("/labels/")?labels:rules;

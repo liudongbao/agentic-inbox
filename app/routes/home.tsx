@@ -31,6 +31,8 @@ import {
 import { queryKeys } from "~/queries/keys";
 import { Folders } from "../../shared/folders";
 
+function AddressText({address}:{address:string}){const at=address.lastIndexOf('@');return at>0?<>{address.slice(0,at+1)}<wbr/>{address.slice(at+1)}</>:<>{address}</>;}
+
 export function meta() {
 	return [{ title: "Agentic Inbox" }];
 }
@@ -40,7 +42,7 @@ export default function HomeRoute() {
 	const { mailboxIdentity } = useMailDisplay();
 	const { t, toggle } = useInboxLanguageControl();
 	const { appearance, saveAppearance } = useInboxAppearance();
-	const { data: mailboxes = [], refetch: refetchMailboxes, isFetched: mailboxesFetched } = useMailboxes();
+	const { data: mailboxes = [], refetch: refetchMailboxes, isFetched: mailboxesFetched, isError: mailboxesFailed } = useMailboxes();
 	const createMailbox = useCreateMailbox();
 	const deleteMailbox = useDeleteMailbox();
 
@@ -183,8 +185,8 @@ export default function HomeRoute() {
 
 	return (
 		<div className="isolate min-h-screen bg-kumo-recessed">
-			<div className="mx-auto max-w-7xl px-4 py-7 md:px-6 md:py-10">
-				<div className="mb-6">
+			<div className="mx-auto max-w-[1600px] px-3 py-4 md:px-5 md:py-5">
+				<div className="mb-3">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<h1 className="text-2xl font-bold text-kumo-default">{t("Mailboxes", "邮箱")}</h1>
 						<div className="flex flex-wrap items-center gap-2">
@@ -193,12 +195,10 @@ export default function HomeRoute() {
 								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
 							<RouterLink to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
-							<MailboxIdentityControl />
-							<Select aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance}>
-								<Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option>
-								<Select.Option value="light">{t("Light", "浅色")}</Select.Option>
-								<Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
-							</Select>
+							<MailboxIdentityControl compact />
+							<select aria-label={t("Appearance", "外观")} className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm" value={appearance} onChange={e=>saveAppearance(e.target.value)}>
+                                <option value="system">{t("System theme", "跟随系统")}</option><option value="light">{t("Light", "浅色")}</option><option value="dark">{t("Dark", "深色")}</option>
+                            </select>
 							<RouterLink className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-kumo-link hover:bg-kumo-tint" to="/search">
 								<MagnifyingGlassIcon size={16} />{t("Search mailboxes", "搜索邮箱")}
 							</RouterLink>
@@ -215,7 +215,9 @@ export default function HomeRoute() {
 
 				</div>
 
-				{!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
+				{mailboxesFailed && <p role="alert" className="mb-3 text-sm">{t("Mailbox details could not be loaded. Refresh before relying on name-only mode.","邮箱名称资料加载失败，请刷新后再使用仅名称模式。")}</p>}
+                {mailboxIdentity !== 'address' && accounts.length>0 && accounts.every(account=>account.name===account.email) && <p className="mb-2 text-sm text-kumo-subtle">{t("No separate names are set. Add a display name in each mailbox's Settings; until then its address is shown.","尚未设置独立名称。可在各邮箱设置中填写显示名称，未设置时显示完整地址。")}</p>}
+                {!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
 					<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={batchExecuting} checked={selectedIds.length === selectable.length} ref={node => { if (node) node.indeterminate = selectedIds.length > 0 && selectedIds.length < selectable.length; }} onChange={event => setSelectedMailboxes(event.target.checked ? new Set(selectable.map(account => account.id)) : new Set())} />{t("Select all mailboxes", "全选邮箱")}</label>
 					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`View mail in ${selectedIds.length} mailboxes`, `查看 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
 					{selectedIds.length > 0 && <Button size="sm" variant="ghost" disabled={batchExecuting} onClick={() => setSelectedMailboxes(new Set())}>{t("Clear selection", "取消选择")}</Button>}
@@ -226,38 +228,31 @@ export default function HomeRoute() {
 					</div>
 				) : accounts.length > 0 ? (
 					<ul className={layout === "cards"
-						? "grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+						? "mailbox-cards-grid grid list-none gap-2 p-0"
 						: "grid max-w-4xl list-none grid-cols-1 gap-1 p-0"}>
 						{rankedAccounts.map((account) => {
 							const hasUnread = (account.unread ?? 0) > 0;
 							return (
-								<li key={account.id} className="relative min-w-0">
-									<label className="absolute left-1 top-1 z-10 flex min-h-11 min-w-11 items-center justify-center"><input type="checkbox" className="h-4 w-4 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4" aria-label={t(`Select mailbox ${account.email}`, `选择邮箱 ${account.email}`)} disabled={batchExecuting || !existingIds.has(account.id)} checked={selectedMailboxes.has(account.id)} onChange={event => setSelectedMailboxes(previous => { const next = new Set(previous); if (event.target.checked) next.add(account.id); else next.delete(account.id); return next; })} /></label>
+								<li key={account.id} data-mailbox-card={layout === "cards" ? "true" : undefined} className="relative min-w-0">
+									<label className="absolute left-0 top-0 z-10 flex h-full min-h-11 w-10 items-center justify-center"><input type="checkbox" className="h-4 w-4 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4" aria-label={t(`Select mailbox ${account.email}`, `选择邮箱 ${account.email}`)} disabled={batchExecuting || !existingIds.has(account.id)} checked={selectedMailboxes.has(account.id)} onChange={event => setSelectedMailboxes(previous => { const next = new Set(previous); if (event.target.checked) next.add(account.id); else next.delete(account.id); return next; })} /></label>
 									<RouterLink
 										to={`/mailbox/${encodeURIComponent(account.id)}`}
 										title={account.email}
-										className={`block h-full rounded-xl border pl-12 pr-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
+                                        aria-label={`${mailboxIdentity === 'address' ? account.email : account.name}${mailboxIdentity !== 'address' && account.name !== account.email ? `, ${account.email}` : ''}, ${typeof account.unread === 'number' ? t(`${account.unread} unread`,`${account.unread} 封未读`) : t('Unread unavailable','未读数不可用')}${(account.pending??0)>0 ? t(`, ${account.pending} need reply`,`, ${account.pending} 待回复`) : ''}`}
+										className={`flex h-full min-h-11 flex-col justify-center rounded-lg border pl-10 pr-3 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
 											hasUnread ? "border-kumo-brand border-l-4 bg-kumo-tint" : "border-kumo-line bg-kumo-base"
-										} ${layout === "cards" ? "py-3" : "py-2"}`}
+										} py-2`}
 									>
-										<div className={`mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 ${isConfigured ? "" : "pr-8"}`}>
-											<span className="min-w-0 break-all font-semibold text-kumo-default">{mailboxIdentity === "address" ? account.email : account.name}</span>
-											<span className="ml-auto shrink-0">
-												{typeof account.unread === "number" ? (
-													<Badge variant={hasUnread ? "primary" : "secondary"}>{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>
-												) : (
-													<span className="text-xs text-kumo-subtle">
-														{account.countFailed ? t("Unread unavailable", "未读数不可用") : t("Checking unread", "正在读取未读数")}
-													</span>
-												)}
-											</span>
-										</div>
-										<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm text-kumo-subtle">
-											{mailboxIdentity === "both" && account.name !== account.email && <span className="min-w-0 break-all">{account.email}</span>}
-											{typeof account.pending === "number" && account.pending > 0 && (
-												<span className="shrink-0 font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>
-											)}
-										</div>
+                                        <div className={`min-w-0 ${isConfigured ? "" : "pr-8"}`}>
+                                            <div className="min-w-0 break-words text-sm font-semibold leading-5 text-kumo-default [overflow-wrap:anywhere]">{mailboxIdentity === "address" || account.name===account.email ? <AddressText address={account.email}/> : account.name}</div>
+                                            {mailboxIdentity === "both" && account.name !== account.email && <div className="mt-0.5 break-words text-sm leading-5 text-kumo-subtle [overflow-wrap:anywhere]"><AddressText address={account.email}/></div>}
+                                        </div>
+                                        {(hasUnread || (account.pending ?? 0) > 0 || typeof account.unread !== 'number') ? <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-kumo-subtle">
+                                            {hasUnread && <Badge variant="primary">{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>}
+                                            {typeof account.unread !== 'number' && <span>{account.countFailed ? t("Unread unavailable", "未读数不可用") : t("Checking unread", "正在读取未读数")}</span>}
+                                            {(account.pending ?? 0) > 0 && <span className="font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>}
+                                        </div> : <span className="sr-only">{t('0 unread','0 封未读')}</span>}
+
 									</RouterLink>
 									{!isConfigured && (
 										<div className="absolute right-2 top-2">

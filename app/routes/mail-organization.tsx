@@ -1,3 +1,4 @@
+import {useDefinitionBatch} from "~/components/DefinitionBatch";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
 import MailPagination from "~/components/MailPagination";
@@ -49,6 +50,15 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 	const error = update.error instanceof ApiError ? update.error.message : null;
 	const labels = settings.data?.labels ?? [];
 	const rules = settings.data?.rules ?? [];
+ const refreshDefinitions=async()=>{
+  const old=settings.data;await queryClient.invalidateQueries({queryKey:base});
+  const next=queryClient.getQueryData<Awaited<ReturnType<typeof api.getOrganization>>>([...base,'settings']);
+  if(old?.labels.some(item=>item.id===label.id)&&!next?.labels.some(item=>item.id===label.id))setLabel(freshLabel());
+  if(old?.rules.some(item=>item.id===rule.id)&&!next?.rules.some(item=>item.id===rule.id))setRule(freshRule());
+ };
+ const labelBatch=useDefinitionBatch(mailbox,'labels',labels,refreshDefinitions,update.isPending);
+ const ruleBatch=useDefinitionBatch(mailbox,'rules',rules,refreshDefinitions,update.isPending);
+
 	const selectedLabel = view.kind === "label" ? labels.find(({ id }) => id === view.id) : undefined;
 	const batch = useMailBatch((messages.data?.emails ?? []).map(email => ({ ...email, mailboxId: mailbox })), JSON.stringify([mailbox, view, page]));
 	const renderMessage = (email: OrganizedMessage) => {
@@ -101,8 +111,9 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 							</label>
 							<Button type="submit" size="sm" variant="primary" disabled={update.isPending || !label.name.trim()}>{labels.some(({ id }) => id === label.id) ? t("Save label", "保存标签") : t("Create label", "创建标签")}</Button>
 						</form>
+						{labelBatch.toolbar}
 						{labels.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 border-b border-kumo-line pb-1">
-							<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
+							{labelBatch.checkbox(item)}<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
 							<Button size="sm" variant="secondary" onClick={() => setLabel(item)}>{t("Rename", "重命名")}</Button>
 							<Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => {
 								if (!window.confirm(t(`Delete “${item.name}” from this mailbox?`, `从此邮箱删除「${item.name}」标签？`))) return;
@@ -155,8 +166,9 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 								{rules.some(({ id }) => id === rule.id) && <Button type="button" size="sm" variant="ghost" onClick={() => setRule(freshRule())}>{t("Cancel edit", "取消编辑")}</Button>}
 							</div>
 						</form>
+						{ruleBatch.toolbar}
 						{rules.map((item) => <div className="flex flex-wrap items-center gap-2 border-b border-kumo-line py-1" key={item.id}>
-							<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
+							{ruleBatch.checkbox(item)}<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
 								item.segment === "business" ? t("Business", "企业") : item.segment === "personal" ? t("Personal", "个人") : null].filter(Boolean).join(" · ")}</span>
 							<span className="text-sm text-kumo-subtle">{item.enabled ? t("Enabled", "已启用") : t("Disabled", "未启用")}</span>
 							<Button size="sm" variant="secondary" onClick={() => setRule(item)}>{t("Edit rule", "编辑规则")}</Button>

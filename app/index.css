@@ -25,3 +25,8 @@ body {
   margin-top: 0.25em;
   margin-bottom: 0.25em;
 }
+
+/* Compact dashboard cards keep address identity readable without four-column caps. */
+.mailbox-cards-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}

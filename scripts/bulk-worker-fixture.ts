@@ -64,6 +64,17 @@ export default {
         assert.equal((await stub.saveContact({email:contact.email,notes:'Manual note',hidden:true},contact.revision)).ok,true);
         assert.equal((await stub.saveContact({email:contact.email,notes:'Stale'},contact.revision)).ok,false);
         const hidden=await stub.listContacts({view:'hidden'});assert.equal(hidden.contacts[0].notes,'Manual note');
+
+        const bulkRule={id:'29d0d142-40f1-460a-b423-ae48e427d98b',domain:'example.net',subject:'',labelId:label.id,segment:null,enabled:true} as const;
+        await stub.putMailRule(bulkRule);
+        assert.equal(await stub.manageMailDefinition({kind:'labels',action:'delete',expected:label}),'referenced');
+        assert.equal(await stub.manageMailDefinition({kind:'rules',action:'disable',expected:bulkRule}),'ok');
+        assert.equal(await stub.manageMailDefinition({kind:'rules',action:'delete',expected:bulkRule}),'changed');
+        assert.equal(await stub.manageMailDefinition({kind:'rules',action:'delete',expected:{...bulkRule,enabled:false}}),'ok');
+        const template={id:'79811d74-7c04-48f1-ab02-00bad2b91386',name:'Fixture',body:'Synthetic'};
+        await stub.putReplyTemplate(template);
+        assert.equal(await stub.manageMailDefinition({kind:'templates',action:'delete',expected:{...template,body:'Stale'}}),'changed');
+        assert.equal(await stub.manageMailDefinition({kind:'templates',action:'delete',expected:template}),'ok');
 		return Response.json({ result: "PASS", protectedDraft: true, missingMove: false, normalMove: true, dedicatedDraftMove: true, searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
 	},
 };

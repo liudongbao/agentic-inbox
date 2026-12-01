@@ -35,14 +35,25 @@ export function getMailboxStub(
 /**
  * List all mailboxes from R2 bucket metadata.
  */
-export async function listMailboxes(
-	bucket: R2Bucket,
-): Promise<{ id: string; email: string }[]> {
-	const list = await bucket.list({ prefix: "mailboxes/" });
-	return list.objects.map((obj) => {
-		const id = obj.key.replace("mailboxes/", "").replace(".json", "");
-		return { id, email: id };
-	});
+export async function listMailboxes(bucket: R2Bucket): Promise<{id:string;email:string;name:string}[]> {
+ const keys:string[]=[];let cursor:string|undefined;
+ do {
+  const page=await bucket.list({prefix:'mailboxes/',...(cursor?{cursor}:{})});
+  keys.push(...page.objects.filter(obj=>obj.key.endsWith('.json')).map(obj=>obj.key));
+  const next=page.truncated?page.cursor:undefined;
+  if(next&&next===cursor)throw Error('Mailbox pagination did not advance');
+  cursor=next;
+ }while(cursor);
+ const result:{id:string;email:string;name:string}[]=new Array(keys.length);let index=0;
+ await Promise.all(Array.from({length:Math.min(4,keys.length)},async()=>{
+  while(index<keys.length){
+   const current=index++,key=keys[current],id=key.slice('mailboxes/'.length,-'.json'.length);
+   const object=await bucket.get(key);const settings=object?await object.json<{fromName?:unknown}>():null;
+   const name=typeof settings?.fromName==='string'?settings.fromName.trim():'';
+   result[current]={id,email:id,name:name||id};
+  }
+ }));
+ return result;
 }
 
 // ── Sender Validation ──────────────────────────────────────────────

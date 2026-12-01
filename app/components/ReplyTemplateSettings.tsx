@@ -1,6 +1,8 @@
+import {useDefinitionBatch} from "./DefinitionBatch";
+import {useQueryClient} from "@tanstack/react-query";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button, Input } from "@cloudflare/kumo";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { useChangeReplyTemplate, useReplyTemplates } from "~/queries/support-workflow";
 
@@ -8,11 +10,15 @@ export default function ReplyTemplateSettings({ mailboxId }: { mailboxId: string
 	const { t } = useInboxLocale();
 	const query = useReplyTemplates(mailboxId);
 	const mutation = useChangeReplyTemplate(mailboxId);
+ const client=useQueryClient();
+ const batch=useDefinitionBatch(mailboxId,'templates',query.data??[],()=>client.invalidateQueries({queryKey:['reply-templates',mailboxId]}),mutation.isPending);
+
 	const [id, setId] = useState("");
 	const [name, setName] = useState("");
 	const [body, setBody] = useState("");
 	const newId = useRef<string | null>(null);
 	const reset = () => { setId(""); setName(""); setBody(""); newId.current = null; mutation.reset(); };
+ useEffect(()=>{if(id&&query.isSuccess&&!mutation.isPending&&!query.data.some(item=>item.id===id)){setId('');setName('');setBody('');newId.current=null;}},[id,query.data,query.isSuccess,mutation.isPending]);
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		mutation.mutate({ save: { id: id || (newId.current ??= crypto.randomUUID()), name, body } }, { onSuccess: reset });
@@ -21,9 +27,10 @@ export default function ReplyTemplateSettings({ mailboxId }: { mailboxId: string
 		<section className="space-y-4 rounded-lg border border-kumo-line bg-kumo-base p-4">
 			<h2 className="font-medium">{t("Reply templates", "常用回复模板")}</h2>
 			{query.isError && <p role="alert">{t("Templates could not be loaded.", "无法加载回复模板。")}</p>}
+			{batch.toolbar}
 			{(query.data ?? []).length > 0 && <ul className="space-y-2">
 				{query.data!.map((item) => <li key={item.id} className="flex min-w-0 items-center justify-between gap-2">
-					<span className="min-w-0 break-words text-sm">{item.name}</span>
+					{batch.checkbox(item)}<span className="min-w-0 flex-1 break-words text-sm">{item.name}</span>
 					<Button type="button" size="sm" disabled={mutation.isPending} variant="secondary" onClick={() => {
 						setId(item.id); setName(item.name); setBody(item.body); mutation.reset();
 					}}>{t("Edit", "编辑")}</Button>

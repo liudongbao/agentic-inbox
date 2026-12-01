@@ -1,3 +1,5 @@
+import {applyDefinitionChange} from "../lib/definition-bulk";
+import type {DefinitionChange} from "../../shared/definition-bulk";
 import { ContactStore } from "../lib/contact-store";
 import type { ContactPatch } from "../../shared/contacts";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
@@ -692,6 +694,8 @@ export class MailboxDO extends DurableObject<Env> {
 		if (!value) sql.exec("DELETE FROM mail_customer_domains WHERE id = 1");
 		else sql.exec("INSERT INTO mail_customer_domains (id, value) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET value = excluded.value", JSON.stringify(value));
 	}
+
+ async manageMailDefinition(change:DefinitionChange){return this.ctx.storage.transactionSync(()=>applyDefinitionChange(this.ctx.storage.sql,change));}
 
 	async listMailOrganization() {
 		const sql = this.ctx.storage.sql;

@@ -1,0 +1,11 @@
+# Compact home cards and working mailbox names
+
+[简体中文](compact-mailboxes.zh-CN.md) · Status: fixed candidate, not released.
+
+The user reported identical-looking identity choices and oversized address cards. Production listing returned R2 keys as names. Earlier local fixtures supplied separate names without exercising that real projection. The preference control worked, but that was insufficient evidence for complete name rendering.
+
+Listing now reads each mailbox's persisted `fromName`, returning only address and name, not forwarding, prompts or other settings. R2 pagination is complete and name reads use at most four parallel requests. Missing names explicitly fall back to complete addresses; names can be set in mailbox Settings. This release does not change persisted names, actual sender headers or existing settings.
+
+Cards use adaptive columns beyond the previous four-column limit, more available width, less top whitespace, padding and spacing. Complete addresses remain readable and wrap rather than becoming ambiguous local parts. Zero-unread cards omit a redundant visible badge while retaining the accessible count. Unread and follow-up indicators, unread-first sorting and color remain. Identity/layout choices persist and the sidebar stays consistent.
+
+The local browser fixture now runs the real listing helper over synthetic R2, with pagination, saved-name and minimal-projection tests. Browser checks covered three distinct modes, reload persistence and sidebar consistency. At 1528px the fixture used five columns and about 230px for 16 cards; 390px had no horizontal overflow. These measured dimensions depend on content and viewport; they do not promise a scroll-free view for unlimited mailboxes or replace actual 200%/400% browser zoom tests.

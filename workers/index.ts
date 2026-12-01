@@ -148,7 +148,7 @@ app.on(["GET", "POST"], "/api/v1/mailboxes/:mailboxId/order-mail", requireActive
 
 app.get("/api/v1/mailboxes", async (c) => {
 	const allMailboxes = await listMailboxes(c.env.BUCKET);
-	return c.json(allMailboxes.map((m) => ({ ...m, name: m.id })));
+	return c.json(allMailboxes);
 });
 
 app.post("/api/v1/mailboxes", async (c) => {
@@ -412,6 +412,17 @@ app.put("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext
 app.delete("/api/v1/mailboxes/:mailboxId/reply-templates/:id", async (c: AppContext) => {
 	await c.var.mailboxStub.deleteReplyTemplate(ReplyTemplateId.parse(c.req.param("id")));
 	return c.body(null, 204);
+});
+
+// -- Selected definition changes (snapshot CAS, no automatic mail processing) --
+const definitionChange=z.discriminatedUnion('kind',[
+ z.object({kind:z.literal('labels'),action:z.literal('delete'),expected:mailLabel}),
+ z.object({kind:z.literal('rules'),action:z.enum(['delete','enable','disable']),expected:organizationRule}),
+ z.object({kind:z.literal('templates'),action:z.literal('delete'),expected:z.object({id:z.uuid(),name:z.string().max(80),body:z.string().max(8000)})}),
+]);
+app.post('/api/v1/mailboxes/:mailboxId/management',async c=>{
+ const result=await c.var.mailboxStub.manageMailDefinition(definitionChange.parse(await c.req.json()));
+ return c.json({status:result});
 });
 
 // -- Mail organization ----------------------------------------------
