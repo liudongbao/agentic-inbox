@@ -1,3 +1,7 @@
+import { DatabaseSync } from 'node:sqlite';
+import { build } from 'esbuild';
+await build({entryPoints:['workers/lib/contact-store.ts'],bundle:true,platform:'node',format:'esm',outfile:'.wrangler/contact-fixture.mjs'});
+const {ContactStore,CONTACT_SCHEMA}=await import('../.wrangler/contact-fixture.mjs?'+Date.now());
 // Local synthetic browser acceptance only. Never deploy this Vite middleware.
 // Run from the repository root: node scripts/bulk-ui-fixture.mjs
 import { createServer } from "vite";
@@ -8,6 +12,14 @@ const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
  {id:"archived",subject:`Archived mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"archive",thread_id:"old-thread",read:true,starred:false,attachments:[],body:"<p>Outside inbox scope</p>"},
  ...["sent","draft","trash","spam","work"].map(folder_id=>({id:folder_id,subject:`${folder_id} mailbox ${index+1}`,sender:["sent","draft"].includes(folder_id)?address:"sender@example.net",recipient:["sent","draft"].includes(folder_id)?"customer+long-reference@long-customer-business-domain.example":address,folder_id,thread_id:`${folder_id}-thread`,read:false,starred:false,attachments:[],body:"<p>All-folder fixture</p>"})),
 ].map(row=>({date:"2026-12-01T01:00:00Z",...row})):[]]));
+const contactStores=new Map(addresses.map(box=>{
+ const db=new DatabaseSync(':memory:');db.exec(CONTACT_SCHEMA);db.exec('CREATE TABLE emails(id TEXT PRIMARY KEY,sender TEXT,recipient TEXT,cc TEXT,bcc TEXT,date TEXT,folder_id TEXT,direction TEXT,subject TEXT,body TEXT,read INT,starred INT,thread_id TEXT,raw_headers TEXT)');
+ const insert=db.prepare('INSERT INTO emails(id,sender,recipient,date,folder_id,direction,subject,body)VALUES(?,?,?,?,?,?,?,?)');
+ for(const e of mail.get(box))insert.run(e.id,e.sender,e.recipient,e.date,e.folder_id,['sent','draft'].includes(e.folder_id)?'outgoing':'incoming',e.subject,e.body);
+ const sql={exec(q,...args){return {toArray:()=>db.prepare(q).all(...args)};}};
+ const store=new ContactStore(sql,fn=>{db.exec('BEGIN');try{const value=fn();db.exec('COMMIT');return value;}catch(e){db.exec('ROLLBACK');throw e;}});
+ return [box,store];
+}));
 const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
 const key=(box,id)=>JSON.stringify([box,id]);
 support.set(key(addresses[0],"sent"),"waiting");
@@ -34,6 +46,16 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  const box=decodeURIComponent(match[1]),sub=match[2]??"",emails=mail.get(box);
  if(!emails)return json({},404);
  if(!sub)return json({id:box,email:box,name:"contact",settings:{}});
+ if(sub.startsWith('contacts')){
+  const store=contactStores.get(box);
+  if(sub==='contacts/sync')return json(store.sync(addresses));
+  if(sub==='contacts/history')return json(store.history(url.searchParams.get('email'),{page:Number(url.searchParams.get('page')??1),includeRemoved:url.searchParams.get('includeRemoved')==='1'}));
+  if(sub==='contacts/collection'){const {enabled}=await body(req);return json(store.setCollect(enabled));}
+  if(sub==='contacts/group'){const {contacts}=await body(req);return json(store.group(contacts));}
+  if(sub==='contacts/import'){const {contacts}=await body(req);return json(store.import(contacts));}
+  if(method==='PUT'){const {contact,revision}=await body(req);const value=store.save(contact,revision);return json(value,value.ok?200:409);}
+  return json(store.list({query:url.searchParams.get('query')??'',view:url.searchParams.get('view')??'active',tag:url.searchParams.get('tag')??'',page:Number(url.searchParams.get('page')??1),limit:100}));
+ }
  if(sub==="folders")return json(Object.entries({inbox:"Inbox",sent:"Sent",draft:"Drafts",archive:"Archive",trash:"Trash",spam:"Spam",work:"Work"}).map(([id,name])=>({id,name,unreadCount:emails.filter(e=>e.folder_id===id&&!e.read).length,pendingCount:emails.filter(e=>e.folder_id===id&&(support.get(key(box,e.id))??"pending")==="pending").length})));
  if(sub==="reply-templates")return json([]);
  if(sub==="organization")return json({labels:[...(labels.get(box)?.values()??[])],rules:[...(rules.get(box)?.values()??[])],businessDomains:[],personalDomains:[],customizedDomains:false});

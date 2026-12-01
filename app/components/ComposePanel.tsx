@@ -1,3 +1,4 @@
+import { useContactSuggestions } from "./ContactSuggestions";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -49,6 +50,8 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 		canTrashAfterForward,
 	} = useComposeForm(mailboxId, folder);
 
+	const suggestions=useContactSuggestions(mailboxId,to);
+
 	return (
 		<div className="flex flex-col h-full bg-kumo-base">
 			<div className="flex items-center justify-between px-4 py-3 border-b border-kumo-line shrink-0 md:px-6">
@@ -85,10 +88,12 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 									aria-label={t("To", "收件人")}
 									placeholder="recipient@example.com"
 									size="sm"
-									value={to}
+									list={suggestions.id}
+								value={to}
 									onChange={(e) => setTo(e.target.value)}
 									required
 								/>
+							{suggestions.options}
 								{!showCcBcc && (
 									<button
 										type="button"

@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { useSearchParams, useParams } from "react-router";
 import { Folders, getFolderDisplayName } from "shared/folders";
 import { formatListDate } from "shared/dates";
 import MailboxSplitView from "~/components/MailboxSplitView";
@@ -152,6 +152,8 @@ function conversationKey(email: Email) {
 }
 
 export default function EmailListRoute() {
+	const [composeParams,setComposeParams]=useSearchParams();
+
 	const { mailboxId, folder } = useParams<{
 		mailboxId: string;
 		folder: string;
@@ -295,6 +297,12 @@ export default function EmailListRoute() {
 			setPage(1);
 		}
 	}, [mailboxId, folder, closePanel]);
+ useEffect(()=>{
+  const to=composeParams.get('composeTo');if(!to)return;
+  if(/^[^\s<>,;@]+@[^\s<>,;@]+\.[^\s<>,;@]+$/.test(to))startCompose({mode:'new',to});
+  const next=new URLSearchParams(composeParams);next.delete('composeTo');setComposeParams(next,{replace:true});
+ },[composeParams,setComposeParams,startCompose]);
+
 
 	const toggleStar = (e: React.MouseEvent, email: Email) => {
 		e.preventDefault();

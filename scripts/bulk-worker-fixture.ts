@@ -49,6 +49,18 @@ export default {
 			assert.equal((await stub.getEmail("editable"))?.folder_id, "draft");
 		}
 		assert.equal(await stub.moveEmail("editable", "trash"), true); // Existing dedicated draft action remains supported.
+
+        await stub.syncContacts();
+        const contacts=await stub.listContacts({});
+        assert.ok(contacts.contacts.some(c=>c.email==='sender@example.net'));
+        assert.ok(contacts.contacts.some(c=>c.email==='customer@example.net'));
+        assert.ok(!contacts.contacts.some(c=>c.email==='third@example.org'));
+        const contact=contacts.contacts.find(c=>c.email==='customer@example.net')!;
+        assert.equal(contact.outboundCount,1);
+        assert.equal((await stub.contactHistory(contact.email,{})).emails[0].id,'identity-sent');
+        assert.equal((await stub.saveContact({email:contact.email,notes:'Manual note',hidden:true},contact.revision)).ok,true);
+        assert.equal((await stub.saveContact({email:contact.email,notes:'Stale'},contact.revision)).ok,false);
+        const hidden=await stub.listContacts({view:'hidden'});assert.equal(hidden.contacts[0].notes,'Manual note');
 		return Response.json({ result: "PASS", protectedDraft: true, missingMove: false, normalMove: true, dedicatedDraftMove: true, searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
 	},
 };

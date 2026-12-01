@@ -211,3 +211,16 @@ const api = {
 };
 
 export default api;
+
+
+const contactsUrl=(mailbox:string)=>`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/contacts`;
+export const contactsApi={
+ list:(mailbox:string,params:Record<string,string>)=>get<{contacts:import('../../shared/contacts').Contact[];totalCount:number;collect:boolean;tags:string[]}>(contactsUrl(mailbox),{params}),
+ sync:(mailbox:string)=>post<{more:boolean;processed:number}>(`${contactsUrl(mailbox)}/sync`),
+ save:(mailbox:string,contact:import('../../shared/contacts').ContactPatch,revision:number)=>put<{ok:boolean}>(contactsUrl(mailbox),{contact,revision}),
+ collection:(mailbox:string,enabled:boolean)=>put(`${contactsUrl(mailbox)}/collection`,{enabled}),
+ group:(mailbox:string,contacts:{email:string;revision:number}[])=>post(`${contactsUrl(mailbox)}/group`,{contacts}),
+ import:(mailbox:string,contacts:import('../../shared/contacts').ContactPatch[])=>post<{ok:boolean}[]>(`${contactsUrl(mailbox)}/import`,{contacts}),
+ history:(mailbox:string,email:string,page=1,includeRemoved=false)=>get<{emails:ContactHistoryMail[];totalCount:number;aliases:string[]}>(`${contactsUrl(mailbox)}/history`,{params:{email,page:String(page),includeRemoved:includeRemoved?'1':'0'}}),
+};
+export type ContactHistoryMail={id:string;sender:string;recipient:string;date:string;folder_id:string;direction:string|null;subject:string;snippet:string};

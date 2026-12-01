@@ -337,6 +337,18 @@ app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppCon
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/reply", requireActiveMailbox, handleReplyEmail);
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", requireActiveMailbox, handleForwardEmail);
 
+// -- Contacts (existing mailbox authorization) ---------------------
+const contactsPath = "/api/v1/mailboxes/:mailboxId/contacts";
+const contactPatch = z.object({email:z.string().email().max(254),name:z.string().max(120).optional(),company:z.string().max(160).optional(),notes:z.string().max(4000).optional(),tags:z.array(z.string().trim().min(1).max(60).regex(/^[^\r\n]+$/)).max(30).optional(),favorite:z.boolean().optional(),hidden:z.boolean().optional(),confirmed:z.boolean().optional()});
+const contactPage=(value:string|undefined)=>z.coerce.number().int().min(1).max(100000).parse(value??'1');
+app.get(contactsPath,async c=>c.json(await c.var.mailboxStub.listContacts({query:c.req.query('query'),view:z.enum(['active','all','hidden','saved','recent','favorites']).parse(c.req.query('view')??'active'),tag:c.req.query('tag'),page:contactPage(c.req.query('page')),limit:100})));
+app.post(`${contactsPath}/sync`,async c=>c.json(await c.var.mailboxStub.syncContacts()));
+app.put(`${contactsPath}/collection`,async c=>{const {enabled}=z.object({enabled:z.boolean()}).parse(await c.req.json());return c.json(await c.var.mailboxStub.setContactCollection(enabled));});
+app.put(contactsPath,async c=>{const {contact,revision}=z.object({contact:contactPatch,revision:z.number().int().min(0)}).parse(await c.req.json());const result=await c.var.mailboxStub.saveContact(contact,revision);return c.json(result,result.ok?200:409);});
+app.post(`${contactsPath}/group`,async c=>{const {contacts}=z.object({contacts:z.array(z.object({email:z.string().email(),revision:z.number().int().positive()})).min(2).max(100)}).parse(await c.req.json());const result=await c.var.mailboxStub.groupContacts(contacts);return c.json(result,result.ok?200:409);});
+app.post(`${contactsPath}/import`,async c=>{const {contacts}=z.object({contacts:z.array(contactPatch).max(500)}).parse(await c.req.json());return c.json(await c.var.mailboxStub.importContacts(contacts));});
+app.get(`${contactsPath}/history`,async c=>c.json(await c.var.mailboxStub.contactHistory(z.string().email().parse(c.req.query('email')),{page:contactPage(c.req.query('page')),includeRemoved:c.req.query('includeRemoved')==='1'})));
+
 // -- Folders --------------------------------------------------------
 
 app.get("/api/v1/mailboxes/:mailboxId/folders", async (c: AppContext) => c.json(await c.var.mailboxStub.getFolders(c.req.query("support") === "1" ? c.req.param("mailboxId")! : undefined)));

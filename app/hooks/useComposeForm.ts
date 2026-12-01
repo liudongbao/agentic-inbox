@@ -128,6 +128,7 @@ function buildInitialComposeFields(
 	if (!original) {
 		return {
 			...EMPTY_FIELDS,
+			to: composeOptions.to ?? "",
 			body: sigBlock ? `<p><br></p>${sigBlock}` : "",
 		};
 	}

@@ -192,6 +192,7 @@ export default function HomeRoute() {
 								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
 								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
+							<RouterLink to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
 							<MailboxIdentityControl />
 							<Select aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance}>
 								<Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option>

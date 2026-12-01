@@ -1,3 +1,4 @@
+import { useContactSuggestions } from "./ContactSuggestions";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -50,6 +51,8 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 		canTrashAfterForward,
 	} = useComposeForm(mailboxId, folder);
 
+	const suggestions=useContactSuggestions(mailboxId,to);
+
 	return (
 		<Dialog.Root
 			open={isComposeModalOpen}
@@ -69,10 +72,12 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 								type="text"
 								placeholder="recipient@example.com, another@example.com"
 								size="sm"
+								list={suggestions.id}
 								value={to}
 								onChange={(e) => setTo(e.target.value)}
 								required
 							/>
+							{suggestions.options}
 						</div>
 						{!showCcBcc && (
 							<button

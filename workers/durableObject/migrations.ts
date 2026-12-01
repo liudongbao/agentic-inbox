@@ -1,3 +1,4 @@
+import { CONTACT_SCHEMA } from "../lib/contact-store";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -230,4 +231,5 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_mail_reminders_due ON mail_reminders(due_at);
 		`),
 	},
+	{name: "13_contacts", sql: txn(CONTACT_SCHEMA)},
 ];

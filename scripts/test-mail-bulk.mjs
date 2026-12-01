@@ -6,7 +6,7 @@ import { join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 const directory=await mkdtemp(join(tmpdir(),"inbox-bulk-tests-"));
 try {
- for(const name of ["mail-bulk","mail-bulk-download","mail-identity"]){
+ for(const name of ["mail-bulk","mail-bulk-download","mail-identity","contact-store","contact-portability"]){
   const output=join(directory,`${name}.cjs`);
   await build({entryPoints:[`${name}.test.ts`],bundle:true,platform:"node",format:"cjs",alias:{"~":"./app"},outfile:output});
   const result=spawnSync(process.execPath,["--test",output],{stdio:"inherit"});

@@ -1,3 +1,5 @@
+import { ContactStore } from "../lib/contact-store";
+import type { ContactPatch } from "../../shared/contacts";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -143,6 +145,16 @@ export class MailboxDO extends DurableObject<Env> {
 		this.db = drizzle(this.ctx.storage, { schema });
 		applyMigrations(this.ctx.storage.sql, mailboxMigrations, this.ctx.storage);
 	}
+
+
+ private contacts(){return new ContactStore(this.ctx.storage.sql,fn=>this.ctx.storage.transactionSync(fn));}
+ async listContacts(options:Parameters<ContactStore['list']>[0]){return this.contacts().list(options);}
+ async syncContacts(){return this.contacts().sync(this.env.EMAIL_ADDRESSES??[]);}
+ async saveContact(input:ContactPatch,revision:number){return this.contacts().save(input,revision);}
+ async contactHistory(email:string,options:Parameters<ContactStore['history']>[1]){return this.contacts().history(email,options);}
+ async groupContacts(contacts:{email:string;revision:number}[]){return this.contacts().group(contacts);}
+ async importContacts(contacts:ContactPatch[]){return this.contacts().import(contacts);}
+ async setContactCollection(enabled:boolean){return this.contacts().setCollect(enabled);}
 
 	// ── Email CRUD (Drizzle) ───────────────────────────────────────
 
@@ -1168,5 +1180,8 @@ export class MailboxDO extends DurableObject<Env> {
 				if (rule.labelId) sql.exec("INSERT OR IGNORE INTO mail_label_assignments (label_id, email_id) VALUES (?, ?)", rule.labelId, email.id);
 			}
 		});
+        // Index failure must not make an accepted/stored email appear to have failed.
+        try { this.contacts().record({...email,folder_id:folderId,direction:isReceived?'incoming':isSent?'outgoing':null},this.env.EMAIL_ADDRESSES??[]); }
+        catch { console.warn('Contact index deferred; bounded sync can recover it.'); }
 	}
 }

@@ -11,6 +11,7 @@ import {
 
 export default [
 	index("routes/home.tsx"),
+	route("contacts", "routes/contacts.tsx"),
 	route("search", "routes/all-mail-search.tsx"),
 	route("mailbox/:mailboxId", "routes/mailbox.tsx", [
 		index("routes/mailbox-index.tsx"),

@@ -183,6 +183,7 @@ export default function Sidebar() {
 					label={t("Customer follow-up", "客服跟进")}
 					onClick={handleNavClick}
 				/>
+				<FolderLink to={`/contacts?mailbox=${encodeURIComponent(mailboxId??'')}`} icon={<ChatCircleDotsIcon size={18} />} label={t("Address book", "地址簿")} onClick={handleNavClick} />
 				<FolderLink to={`/mailbox/${mailboxId}/organization`} icon={<TagIcon size={18} />}
 					label={t("Organize mail", "整理邮件")} onClick={handleNavClick} />
 				{config && (config.orderMailMailboxes?.includes(mailboxId ?? "") || config.orderMailMailbox === mailboxId) && (
