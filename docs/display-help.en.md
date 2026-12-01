@@ -1,6 +1,6 @@
 # Language, display preferences and contextual help
 
-[简体中文](display-help.zh-CN.md) · Status: implemented and locally browser-tested; same-version review and production release pending.
+[简体中文](display-help.zh-CN.md) · Status: live, with local and production browser readback.
 
 ## Final product decisions
 
@@ -22,4 +22,6 @@ Critical deletion, sending, scope and uncertain-result constraints remain in vis
 
 Local Edge covered both language directions and target-language labels, three identity modes, Chinese theme labels, 390px open/close help, and continued filtering plus described-by associations on native contact selects. Desktop cards were measured at five columns. All 34 existing data/isolation/snapshot tests and TypeScript passed. Release receipts describe exact page coverage.
 
-This batch does not change routing, authentication, providers, DNS, orders or paid services. Narrow viewports are not claimed as physical-device or actual 200%/400% zoom verification. Until released, production can still display the old UI.
+This batch does not change routing, authentication, providers, DNS, orders or paid services. Narrow viewports are not claimed as physical-device or actual 200%/400% zoom verification. See the fixed release source below; older guides retain their dated evidence.
+
+Released 2026-12-01 23:08 Asia/Shanghai, fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, independent same-version review PASS. Production identity modes, reload persistence, translation, display settings and 390px help were read back; 17 mailboxes used five columns at 1528px. Production definitions were empty; no real definitions were created or deleted for acceptance. Deployment identifiers and rollback stay private. DNS, sending providers and orders were not changed.

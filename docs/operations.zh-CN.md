@@ -92,4 +92,4 @@ Access 托管的登录页和网页邮箱是两个界面；邮箱中的语言选�
 
 [基础登录样式](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/)可以配置标题与说明。[HTML/Liquid 自定义模板](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/)要求另行付费的 Zero Trust 套餐，且认证控件仍由 Cloudflare 管理；本轮未升级套餐。保存后已有会话仍正常进入邮箱，没有强制退出用户来测试新的验证码页面。
 
-[显示、语言与选项说明（候选）](display-help.zh-CN.md)
+[显示、语言与选项说明](display-help.zh-CN.md)

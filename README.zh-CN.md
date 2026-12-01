@@ -79,4 +79,4 @@ node --test .wrangler/pilot-regression.test.cjs
 
 - [跨邮箱批量处理](docs/mail-bulk.zh-CN.md)
 
-[显示、语言与选项说明（候选）](docs/display-help.zh-CN.md)
+[显示、语言与选项说明](docs/display-help.zh-CN.md)

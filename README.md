@@ -83,4 +83,4 @@ See [the pilot notes](docs/pilot-notes.md) for the verification history and curr
 
 - [Cross-mailbox bulk processing](docs/mail-bulk.en.md)
 
-[Display, language and contextual help (candidate)](docs/display-help.en.md)
+[Display, language and contextual help](docs/display-help.en.md)

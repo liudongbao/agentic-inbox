@@ -92,4 +92,4 @@ This is bilingual guidance, not translated native controls or a language selecto
 
 [Basic login branding](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/) supports headings and instructions. [HTML/Liquid templates](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/) require a separately paid Zero Trust plan and keep Cloudflare-owned authentication controls. No plan upgrade was made. The existing authenticated mailbox session remained usable; the operator was not logged out merely to test a new OTP page.
 
-[Display, language and contextual help (candidate)](display-help.en.md)
+[Display, language and contextual help](display-help.en.md)

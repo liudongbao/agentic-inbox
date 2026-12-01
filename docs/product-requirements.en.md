@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source: `cc9238a7cd650420d040c98fc8eca8166e357375`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
+Current runtime source: `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
 
 ## 2. Requirements and current status
 
@@ -47,8 +47,8 @@ Current runtime source: `cc9238a7cd650420d040c98fc8eca8166e357375`; the precedin
 | UI-08 | Background checkboxes never cover a dialog | Fixed using page stacking isolation; production 132-message confirmation opened and cancelled | [modal receipt](mail-modal-stacking-release.en.md) |
 | UI-09 | Choose address/name/both; default to the complete address | Live; home cards/list and sidebar share a browser preference; missing names fall back to complete addresses | [Guide and acceptance](mail-identity.en.md) |
 | UI-10 | Identify correspondents by complete addresses throughout mail lists | Live; incoming senders and outgoing/draft recipients, including search, follow-up, organization and batch previews | [Guide and acceptance](mail-identity.en.md) |
-| UI-11 | Explain ambiguous dropdowns and controls | Candidate implemented; hover/focus/touch help, with critical constraints still visible; release pending | [Final interaction decisions](display-help.en.md) |
-| UI-12 | Target-language switch labels, localized themes and consistent controls | Candidate implemented and locally tested; same-version review/release pending | [Final interaction decisions](display-help.en.md) |
+| UI-11 | Explain ambiguous dropdowns and controls | Live; hover/focus/touch help, with critical constraints still visible | [Final interaction decisions](display-help.en.md) |
+| UI-12 | Target-language switch labels, localized themes and consistent controls | Live; both language directions and desktop/narrow production readback passed | [Final interaction decisions](display-help.en.md) |
 | FIND-01 | Current/all-mailbox search, sender/date/attachment filters | Live; cross-mailbox results use bounded previews with full-result links and explicit failures | Search views |
 | FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Live; read is separate from resolved; new inbound reopens follow-up | Support view, operations |
 | ORG-01 | Mailbox-scoped labels, sender-domain/subject rules and business/personal classification | Live; custom labels and rules do not cross mailbox boundaries | Organization, pilot |
@@ -59,7 +59,7 @@ Current runtime source: `cc9238a7cd650420d040c98fc8eca8166e357375`; the precedin
 | BULK-03 | All mail covers every folder type | Live; 200-message bound and complete-load guard; generic moves skip editable drafts | All-mail receipt |
 | BULK-04 | Attachment ZIP and standard .eml export | Live; mailbox/message directories and 32 MiB bound; reconstructed MIME is not an original signed raw message | Bulk guide, pilot |
 | BULK-05 | Print preview and quick forwarding with optional original removal | Single-message tools live; removal means Trash after accepted submission; generic bulk forwarding is not provided yet | Operations, reader tools |
-| BULK-06 | Batch management wherever multiple items share an action | Main mail results and contact lists covered; bulk rule/label definitions and templates are locally verified candidates, pending release | Code audit / future batches |
+| BULK-06 | Batch management wherever multiple items share an action | Main mail results and contact lists covered; bulk rule/label definitions and templates are live; future management lists are not implicitly covered | Code audit / future batches |
 | ORDER-01 | Replace old-provider delivery, download links, ZIP replacement and operational notifications | Existing adapters and migration batches; actual per-site status/legacy retention belongs to private inventory | Integration, lessons |
 | ORDER-02 | Distinguish submitted/delivered/bounced/unknown and show replacement history | Unified projection and some adapters live; support-mail receipts do not prove a valid paid-order replacement | Order view, integration |
 | ORDER-03 | Duplicate guards, preserved uncertainty and current order/file authorization checks | Backend safeguards implemented; read-only adapters cannot request replacement; real acceptance remains per application | Lessons, business receipts |
@@ -133,4 +133,6 @@ Address-book implementation status: C-01..08 core capabilities and C-09 CSV prev
 
 ## Latest confirmed implementation archive (2026-12-01)
 
-See [compact cards and real names](compact-mailboxes.en.md), [definition batch management and concurrency guards](definition-bulk.en.md), and [language, defaults, contextual help and mobile behavior](display-help.en.md). These record implementation decisions; release receipts determine live status. Each subsequent batch must update this register, relevant bilingual guides and its code/acceptance version. Public records are redacted; deployment configuration stays private. BULK-06 definition-management work is now locally verified as a candidate, not yet released.
+See [compact cards and real names](compact-mailboxes.en.md), [definition batch management and concurrency guards](definition-bulk.en.md), and [language, defaults, contextual help and mobile behavior](display-help.en.md). These record implementation decisions; release receipts determine live status. Each subsequent batch must update this register, relevant bilingual guides and its code/acceptance version. Public records are redacted; deployment configuration stays private. BULK-06 definition-management work is now released.
+
+Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, with independent review PASS, 34 regressions and build passing. Production readback covered 17 mailboxes, identity modes, translations, display settings and 390px help. Production management had no labels/rules; none were created/deleted for acceptance. Mutation fault paths were tested with synthetic data. Generic bulk forwarding is still not provided.
