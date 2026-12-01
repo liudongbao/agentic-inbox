@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source: `910ed62122f47ad38e36b3c54bd2afb0812808a9`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
+Current runtime source: `1512dd4d5bfbfa1b3978562bef9440a1046a1b4a`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
 
 ## 2. Requirements and current status
 
@@ -44,9 +44,9 @@ Current runtime source: `910ed62122f47ad38e36b3c54bd2afb0812808a9`; the precedin
 | UI-05 | Usable mobile reading, writing, search, follow-up and confirmation | Narrow-browser task checks completed; not physical-device coverage for all phones | Release receipts |
 | UI-06 | Automatic loading and fewer unnecessary steps | Live; selection/scope loads automatically, common actions open final review directly | [workflow](mail-workflow-simplification.en.md) |
 | UI-07 | Expanded advanced controls do not distort the main toolbar | Live separate full-width panel, stacked mobile fields, shared across relevant views | [all-mail receipt](mail-all-mail-layout-release.en.md) |
-| UI-08 | Background checkboxes never cover a dialog | Fixed this batch using page stacking isolation; production 132-message confirmation opened and cancelled | [modal receipt](mail-modal-stacking-release.en.md) |
-| UI-09 | Choose address/name/both; default to the complete address | Planned; home cards/list and sidebar share the mailbox preference | Section 5 |
-| UI-10 | Identify correspondents by complete addresses throughout mail lists | Planned; outgoing lists prioritize recipients, incoming lists senders; no local-part-only deduplication | Section 5 |
+| UI-08 | Background checkboxes never cover a dialog | Fixed using page stacking isolation; production 132-message confirmation opened and cancelled | [modal receipt](mail-modal-stacking-release.en.md) |
+| UI-09 | Choose address/name/both; default to the complete address | Live; home cards/list and sidebar share a browser preference; missing names fall back to complete addresses | [Guide and acceptance](mail-identity.en.md) |
+| UI-10 | Identify correspondents by complete addresses throughout mail lists | Live; incoming senders and outgoing/draft recipients, including search, follow-up, organization and batch previews | [Guide and acceptance](mail-identity.en.md) |
 | FIND-01 | Current/all-mailbox search, sender/date/attachment filters | Live; cross-mailbox results use bounded previews with full-result links and explicit failures | Search views |
 | FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Live; read is separate from resolved; new inbound reopens follow-up | Support view, operations |
 | ORG-01 | Mailbox-scoped labels, sender-domain/subject rules and business/personal classification | Live; custom labels and rules do not cross mailbox boundaries | Organization, pilot |
@@ -78,13 +78,13 @@ Early holds on production mail/MX were staged acceptance limits. Later authoriza
 2. Sending and delivery: signatures, attachments, submission state and replacement tracking map to MAIL-02..06 and ORDER-01..03. Webmail is available; business integration and real replacements remain site-specific.
 3. Organization and portability: snooze, labels/rules, read-only previews and .eml map to ORG-01..03 and BULK-04. Available. A new address book is separate from the existing message-label page.
 
-## 5. Next batch: understandable identities
+## 5. Live: understandable identities
 
 Default to complete email addresses. Offer address only, name only or name plus address. Keep language/layout independent. Owned mailbox identity and external correspondent identity have different roles and may be configured independently, so compacting home cards need not hide customer addresses.
 
 Use configured mailbox names with an address fallback, without changing actual outgoing headers. Sent/Drafts prioritize recipients and incoming lists senders. Deduplicate by complete address, never by a shared local part such as contact. Do not invent names. Reuse the presentation across search, follow-up and organization results. Correspondent lists show complete addresses by default and wrap long addresses on narrow screens; do not reduce them to a local part or require opening details to identify the person. The owned-mailbox name-only preference does not change this default. Any optional correspondent display preference must be separate and explicit. Accessible labels/details also retain complete addresses; mobile must not depend on hover.
 
-Acceptance: same-name cross-domain addresses, multiple recipients, old mail, preference persistence, both languages, 320/390px, keyboard access, modal stacking and retained selection. **Planned, not live.**
+Acceptance targets and scope: same-name cross-domain addresses, multiple recipients, old mail, preference persistence, both languages, 320/390px, keyboard access, modal stacking and retained selection. **Live.** See the [identity guide and acceptance](mail-identity.en.md) for actual local and production checks; the target list does not imply every item was checked in production.
 
 ## 6. Address book: product logic learned from established mail
 
