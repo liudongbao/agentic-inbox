@@ -6,6 +6,7 @@ const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
  {id:"alpha",subject:`Alpha mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id:"inbox",thread_id:"alpha-thread",read:false,starred:false,attachments:[{id:"proof",filename:"proof.txt",mimetype:"text/plain",size:13}],body:"<p>Synthetic proof</p>"},
  {id:"beta",subject:`Beta mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"inbox",thread_id:"beta-thread",read:false,starred:false,attachments:[],body:"<p>Synthetic proof</p>"},
  {id:"archived",subject:`Archived mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"archive",thread_id:"old-thread",read:true,starred:false,attachments:[],body:"<p>Outside inbox scope</p>"},
+ ...["sent","draft","trash","spam","work"].map(folder_id=>({id:folder_id,subject:`${folder_id} mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id,thread_id:`${folder_id}-thread`,read:false,starred:false,attachments:[],body:"<p>All-folder fixture</p>"})),
 ].map(row=>({date:"2026-12-01T01:00:00Z",...row})):[]]));
 const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
 const key=(box,id)=>JSON.stringify([box,id]);
@@ -67,7 +68,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  if(parts[2]==="attachments"){res.writeHead(200,{"Content-Type":"text/plain"});return res.end("fixture proof");}
  if(method==="PUT"||parts[2]==="move"){
   if(rejectBeta&&email.id==="beta")return json({error:"Synthetic rejection"},409);
-  const value=await body(req);if(parts[2]==="move")email.folder_id=value.folderId;else Object.assign(email,value);return json(email);
+  const value=await body(req);if(parts[2]==="move"&&value.protectDraft&&email.folder_id==="draft")return json({error:"Draft skipped"},400);if(parts[2]==="move")email.folder_id=value.folderId;else Object.assign(email,value);return json(email);
  }
  return json(email);
 });}};

@@ -4,7 +4,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 
 import MailPagination from "~/components/MailPagination";
-import { Badge, Button, Select, Tooltip, useKumoToastManager } from "@cloudflare/kumo";
+import { Badge, Button, Tooltip, useKumoToastManager } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
@@ -424,15 +424,19 @@ export default function EmailListRoute() {
 								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("unread")}>{t("Mark unread", "标为未读")}</Button>
 								{folder !== Folders.ARCHIVE && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.ARCHIVE)}>{t("Archive", "归档")}</Button>}
 								{folder !== Folders.TRASH && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.TRASH)}>{t("Move to Trash", "移到回收站")}</Button>}
-								<Select aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onValueChange={(value) => setMoveTo(value ?? "")} disabled={batchBusy}>
-									<Select.Option value="">{t("Choose folder", "选择文件夹")}</Select.Option>
-									{folders.filter((item) => item.id !== folder && item.id !== Folders.DRAFT && item.id !== Folders.SENT).map((item) => (
-										<Select.Option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</Select.Option>
-									))}
-								</Select>
-								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
+
 								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
 								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
+								<div role="group" aria-label={t("Move selected conversations", "移动所选会话")} className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
+									<span className="text-sm">{t("Destination folder", "目标文件夹")}</span>
+								<select className="min-h-10 min-w-0 flex-1 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm sm:max-w-72" aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onChange={event => setMoveTo(event.target.value)} disabled={batchBusy}>
+									<option value="">{t("Choose folder", "选择文件夹")}</option>
+									{folders.filter((item) => item.id !== folder && item.id !== Folders.DRAFT && item.id !== Folders.SENT).map((item) => (
+										<option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</option>
+									))}
+								</select>
+								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
+								</div>
 							</>
 						)}
 					</div>

@@ -316,9 +316,9 @@ app.delete("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 });
 
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) => {
-	const { folderId } = (await c.req.json()) as { folderId: string };
-	const success = await c.var.mailboxStub.moveEmail(c.req.param("id")!, folderId);
-	return success ? c.json({ status: "moved" }) : c.json({ error: "Folder not found" }, 400);
+	const { folderId, protectDraft } = (await c.req.json()) as { folderId: string; protectDraft?: boolean };
+	const success = await c.var.mailboxStub.moveEmail(c.req.param("id")!, folderId, protectDraft === true);
+	return success ? c.json({ status: "moved" }) : c.json({ error: "Message or folder not found, or draft cannot be moved by this batch" }, 400);
 });
 
 // -- Threads --------------------------------------------------------

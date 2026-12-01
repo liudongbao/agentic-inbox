@@ -9,7 +9,7 @@ import api from "~/services/api";
 import { useMailBatch, type BatchMessage } from "./MailBatch";
 
 export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailboxes: string[]; onBusyChange: (busy: boolean) => void }) {
-	const { t, locale } = useInboxLocale();
+	const { t, locale, folderLabel } = useInboxLocale();
 	const mailboxKey = JSON.stringify(mailboxes);
 	const addresses = useMemo(() => JSON.parse(mailboxKey) as string[], [mailboxKey]);
 	const [source, setSource] = useState("inbox");
@@ -34,7 +34,7 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 				request.signal.throwIfAborted();
 				const emails = await collectBatch(async page => {
 					if (["pending", "waiting", "done"].includes(source)) return api.getSupportQueue(mailboxId, source as "pending" | "waiting" | "done", page, request.signal);
-					const found = await searchMailbox(mailboxId, source === "unread" ? "in:inbox is:unread" : "in:inbox", page, 25, request.signal);
+					const found = await searchMailbox(mailboxId, source === "all" ? "" : source === "unread" ? "in:inbox is:unread" : "in:inbox", page, 25, request.signal);
 					return { emails: found.results, totalCount: found.totalCount };
 				}, 200, request.signal);
 				groups.set(mailboxId, emails.map(email => ({ ...email, mailboxId })));
@@ -59,6 +59,7 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 			<strong className="text-sm">{t(`${mailboxes.length} mailboxes selected`, `已选 ${mailboxes.length} 个邮箱`)}</strong>
 			<label className="flex flex-wrap items-center gap-2 text-sm">{t("Message scope", "邮件范围")}
 				<select className="min-h-11 max-w-full rounded-md border border-kumo-line bg-kumo-base px-2" value={source} disabled={batch.busy} onChange={event => { generation.current++; controller.current?.abort(); setSource(event.target.value); setRows([]); setLoaded(false); setError(""); }}>
+					<option value="all">{t("All mail", "全部邮件")}</option>
 					<option value="inbox">{t("Inbox messages", "收件箱邮件")}</option><option value="unread">{t("Unread inbox messages", "收件箱未读邮件")}</option>
 					<option value="pending">{t("Needs reply", "待回复会话中的当前邮件")}</option><option value="waiting">{t("Waiting for customer", "等对方会话中的当前邮件")}</option><option value="done">{t("Resolved", "已处理会话中的当前邮件")}</option>
 				</select>
@@ -67,11 +68,12 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 		</div>
 		<p className="my-2 text-sm text-kumo-subtle">{t("Messages load automatically. Select messages and an action below. Maximum 200 per batch; sent mail and drafts are excluded from inbox scope.", "邮件自动加载，勾选后选择操作即可。每批最多 200 封，收件箱范围不含已发送和草稿。")}</p>
 		{loading && <p role="status" className="text-sm">{t("Loading messages…", "正在加载邮件…")}</p>}
+		{source === "all" && <p className="mb-2 text-sm text-kumo-subtle">{t("Includes Sent, Drafts, Archive, Trash, Spam and custom folders. Some follow-up/reminder actions do not apply to every folder.", "包含已发送、草稿、归档、回收站、垃圾邮件和自建文件夹；跟进及提醒等操作仅对适用邮件生效。")}</p>}
 		{error && <p role="alert" className="break-words text-sm text-kumo-danger">{error}</p>}
 		{loaded && loadedScope === scope && !visibleRows.length && <p role="status" className="text-sm">{t("No messages in this scope.", "所选范围没有邮件。")}</p>}
 		{batch.toolbar}
 		<ul className="max-h-80 overflow-y-auto divide-y divide-kumo-line">{visibleRows.map(row => <li key={JSON.stringify([row.mailboxId, row.id])} className="flex items-center">
-			{batch.checkbox(row)}<Link className="min-w-0 flex-1 break-words py-2 text-sm hover:underline" to={`/mailbox/${encodeURIComponent(row.mailboxId)}/search?${new URLSearchParams({ q: `subject:"${row.subject.replaceAll('"', '')}"`, open: row.id })}`}><span className="block break-all text-kumo-subtle">{row.mailboxId}</span>{row.subject || t("(No subject)", "（无主题）")}</Link>
+			{batch.checkbox(row)}<Link className="min-w-0 flex-1 break-words py-2 text-sm hover:underline" to={`/mailbox/${encodeURIComponent(row.mailboxId)}/search?${new URLSearchParams({ q: `subject:"${row.subject.replaceAll('"', '')}"`, open: row.id })}`}><span className="block break-all text-kumo-subtle">{row.mailboxId}{source === "all" && row.folder_id && <span className="ml-2 inline-block rounded border border-kumo-line px-1.5 py-0.5 text-xs text-kumo-default">{folderLabel(row.folder_id, row.folder_name ?? row.folder_id)}</span>}</span>{row.subject || t("(No subject)", "（无主题）")}</Link>
 		</li>)}</ul>
 	</section>;
 }

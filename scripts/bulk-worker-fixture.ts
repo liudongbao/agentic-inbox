@@ -29,6 +29,15 @@ export default {
 		assert.equal((labeled.emails[0] as { support_revision: string }).support_revision, "new");
 		const preview = await stub.previewMailRule(mailbox, { id: label.id, domain: "example.net", subject: "Fixture 99", labelId: label.id, segment: null, enabled: false }, 1);
 		assert.equal((preview.emails[0] as { support_revision: string }).support_revision, "new");
-		return Response.json({ result: "PASS", searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
+		assert.equal(await stub.moveEmail("missing", "archive", true), false);
+		assert.equal(await stub.moveEmail("message-0", "archive", true), true);
+		assert.equal((await stub.getEmail("message-0"))?.folder_id, "archive");
+		await stub.createEmail("draft", { id: "editable", subject: "Unsent", sender: mailbox, recipient: "sender@example.net", date: "2026-12-01T03:00:00Z", body: "Draft" }, []);
+		for (const destination of ["archive", "trash", "inbox"]) {
+			assert.equal(await stub.moveEmail("editable", destination, true), false);
+			assert.equal((await stub.getEmail("editable"))?.folder_id, "draft");
+		}
+		assert.equal(await stub.moveEmail("editable", "trash"), true); // Existing dedicated draft action remains supported.
+		return Response.json({ result: "PASS", protectedDraft: true, missingMove: false, normalMove: true, dedicatedDraftMove: true, searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
 	},
 };

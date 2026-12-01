@@ -28,7 +28,7 @@ export default function EmailOrganization({ mailbox, emailId, allowReminder, thr
 	return <>
 		<Button variant="ghost" size="sm" onClick={() => { change.reset(); setOpen(true); }}>{t("Labels and reminder", "标签与提醒")}</Button>
 		<Dialog.Root open={open} onOpenChange={setOpen}>
-			<Dialog size="sm" className="max-h-[85dvh] overflow-y-auto p-5">
+			<Dialog size="sm" style={{ minWidth: 0, width: "min(30rem, calc(100vw - 2rem))" }} className="max-h-[85dvh] overflow-y-auto p-5">
 				<Dialog.Title className="text-base font-semibold">{t("Labels and reminder", "标签与提醒")}</Dialog.Title>
 				{organization.isError || item.isError ? (
 					<p role="alert" className="mt-3">{t("Could not load message settings.", "无法加载这封邮件的整理设置。")}</p>

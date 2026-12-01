@@ -5,7 +5,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/durable-sqlite";
-import { eq, and, or, asc, desc, sql } from "drizzle-orm";
+import { eq, ne, and, or, asc, desc, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import * as schema from "../db/schema";
 import { classifyCustomer } from "../inbox-automation";
@@ -868,7 +868,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return true;
 	}
 
-	async moveEmail(id: string, folderId: string) {
+	async moveEmail(id: string, folderId: string, protectDraft = false) {
 		const folder = this.db
 			.select({ id: schema.folders.id })
 			.from(schema.folders)
@@ -878,10 +878,11 @@ export class MailboxDO extends DurableObject<Env> {
 		if (!folder) return false;
 
 		return this.ctx.storage.transactionSync(() => {
+			const moved = this.db.update(schema.emails).set({ folder_id: folderId }).where(protectDraft ? and(eq(schema.emails.id, id), ne(schema.emails.folder_id, Folders.DRAFT)) : eq(schema.emails.id, id)).returning({ id: schema.emails.id }).get();
+			if (!moved) return false;
 			if (folderId !== Folders.INBOX) {
 				this.ctx.storage.sql.exec("DELETE FROM mail_reminders WHERE anchor_id = ?", id);
 			}
-			this.db.update(schema.emails).set({ folder_id: folderId }).where(eq(schema.emails.id, id)).run();
 			return true;
 		});
 	}

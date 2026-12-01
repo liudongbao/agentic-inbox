@@ -3,6 +3,19 @@ import { test, mock } from "node:test";
 import { unzipSync, strFromU8 } from "fflate";
 import api from "./app/services/api";
 import { downloadAcrossMailboxes } from "./app/lib/mailbox-batch";
+import { searchMailbox } from "./app/queries/search";
+
+test("unfiltered search includes every folder while inbox search remains scoped", async () => {
+ const types=["inbox","sent","draft","archive","trash","spam","work"];
+ const samples=types.map(folder_id=>({id:folder_id,folder_id,subject:folder_id,sender:"a@example.net",recipient:"b@example.com",date:"2026-12-01T00:00:00Z",read:false,starred:false}));
+ const call=mock.method(api,"searchEmails",async(_box:string,params:Record<string,string>)=>{const emails=samples.filter(row=>!params.folder||row.folder_id===params.folder);return {emails,totalCount:emails.length};});
+ try {
+  const all=await searchMailbox("b@example.com","",1,25);
+  assert.deepEqual(all.results.map(row=>row.folder_id),types);
+  assert.equal(call.mock.calls[0].arguments[1].folder,undefined);
+  assert.equal((await searchMailbox("b@example.com","in:inbox",1,25)).totalCount,1);
+ }finally{call.mock.restore();}
+});
 
 test("one ZIP keeps identical IDs/names in different mailboxes separate and preserves attachment bytes", async () => {
  let saved:Blob|undefined,clicks=0;
