@@ -1,3 +1,4 @@
+import { useMailDisplay } from "~/lib/mail-display";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -83,6 +84,7 @@ function FolderLink({
 export default function Sidebar() {
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const navigate = useNavigate();
+	const { mailboxIdentity } = useMailDisplay();
 	const location = useLocation();
 	const openComposeModal = useUIStore((state) => state.openComposeModal);
 	const { data: config } = useQuery({ queryKey: queryKeys.config, queryFn: () => api.getConfig(), staleTime: 60_000 });
@@ -146,13 +148,13 @@ export default function Sidebar() {
 					<CaretLeftIcon size={14} />
 					<span>{t("Mailboxes", "邮箱")}</span>
 				</button>
-				<div className="px-1">
-					<div className="text-base font-semibold text-kumo-default truncate">
-						{displayName}
+				<div className="px-1" title={currentMailbox?.email || mailboxId}>
+					<div className="text-base font-semibold text-kumo-default break-all">
+						{mailboxIdentity === "address" ? currentMailbox?.email || mailboxId : displayName}
 					</div>
-					<div className="text-sm text-kumo-subtle truncate mt-0.5">
+					{mailboxIdentity === "both" && <div className="break-all text-sm text-kumo-subtle mt-0.5">
 						{currentMailbox?.email || mailboxId}
-					</div>
+					</div>}
 				</div>
 			</div>
 

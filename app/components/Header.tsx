@@ -1,3 +1,4 @@
+import MailboxIdentityControl from "~/components/MailboxIdentityControl";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -137,6 +138,7 @@ export default function Header() {
 					<Dialog size="sm" className="p-5">
 						<Dialog.Title className="mb-4 font-semibold">{t("Display settings", "显示设置")}</Dialog.Title>
 						<div className="space-y-4">
+							<MailboxIdentityControl />
 							<label className="grid gap-1.5 text-sm">
 								{t("List density", "列表密度")}
 								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={density} onChange={(event) => setDensity(event.target.value)}>

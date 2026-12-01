@@ -1,7 +1,7 @@
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { useSyncExternalStore } from "react";
 
-type DisplayMode = "comfortable" | "compact" | "right" | "bottom" | "off";
+type DisplayMode = "comfortable" | "compact" | "right" | "bottom" | "off" | "address" | "name" | "both";
 const eventName = "agentic-inbox-mail-display";
 const current = new Map<string, DisplayMode>();
 
@@ -40,5 +40,6 @@ function usePreference<T extends DisplayMode>(name: string, initial: T, ...alter
 export function useMailDisplay() {
 	const [density, setDensity] = usePreference("density", "comfortable", "compact");
 	const [readingPane, setReadingPane] = usePreference("reading-pane", "right", "bottom", "off");
-	return { density, readingPane, setDensity, setReadingPane };
+	const [mailboxIdentity, setMailboxIdentity] = usePreference("mailbox-identity", "address", "name", "both");
+	return { density, readingPane, mailboxIdentity, setDensity, setReadingPane, setMailboxIdentity };
 }

@@ -1,3 +1,5 @@
+import MailboxIdentityControl from "~/components/MailboxIdentityControl";
+import { useMailDisplay } from "~/lib/mail-display";
 import MailboxBatchReview from "~/components/MailboxBatchReview";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
@@ -34,6 +36,7 @@ export function meta() {
 
 export default function HomeRoute() {
 	const toastManager = useKumoToastManager();
+	const { mailboxIdentity } = useMailDisplay();
 	const { t, toggle } = useInboxLanguageControl();
 	const { appearance, saveAppearance } = useInboxAppearance();
 	const { data: mailboxes = [], refetch: refetchMailboxes, isFetched: mailboxesFetched } = useMailboxes();
@@ -153,7 +156,7 @@ export default function HomeRoute() {
 		? emailAddresses.map((addr) => ({
 				id: addr,
 				email: addr,
-				name: addr.split("@")[0] || addr,
+				name: mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase())?.settings?.fromName || mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase())?.name || addr,
 			}))
 		: mailboxes;
 
@@ -188,6 +191,7 @@ export default function HomeRoute() {
 								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
 								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
+							<MailboxIdentityControl />
 							<Select aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance}>
 								<Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option>
 								<Select.Option value="light">{t("Light", "浅色")}</Select.Option>
@@ -229,12 +233,13 @@ export default function HomeRoute() {
 									<label className="absolute left-1 top-1 z-10 flex min-h-11 min-w-11 items-center justify-center"><input type="checkbox" className="h-4 w-4 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4" aria-label={t(`Select mailbox ${account.email}`, `选择邮箱 ${account.email}`)} disabled={batchExecuting || !existingIds.has(account.id)} checked={selectedMailboxes.has(account.id)} onChange={event => setSelectedMailboxes(previous => { const next = new Set(previous); if (event.target.checked) next.add(account.id); else next.delete(account.id); return next; })} /></label>
 									<RouterLink
 										to={`/mailbox/${encodeURIComponent(account.id)}`}
+										title={account.email}
 										className={`block h-full rounded-xl border pl-12 pr-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
 											hasUnread ? "border-kumo-brand border-l-4 bg-kumo-tint" : "border-kumo-line bg-kumo-base"
 										} ${layout === "cards" ? "py-3" : "py-2"}`}
 									>
 										<div className={`mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 ${isConfigured ? "" : "pr-8"}`}>
-											<span className="min-w-0 break-all font-semibold text-kumo-default">{account.name}</span>
+											<span className="min-w-0 break-all font-semibold text-kumo-default">{mailboxIdentity === "address" ? account.email : account.name}</span>
 											<span className="ml-auto shrink-0">
 												{typeof account.unread === "number" ? (
 													<Badge variant={hasUnread ? "primary" : "secondary"}>{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>
@@ -246,7 +251,7 @@ export default function HomeRoute() {
 											</span>
 										</div>
 										<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm text-kumo-subtle">
-											<span className="min-w-0 break-all">{account.email}</span>
+											{mailboxIdentity === "both" && <span className="min-w-0 break-all">{account.email}</span>}
 											{typeof account.pending === "number" && account.pending > 0 && (
 												<span className="shrink-0 font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>
 											)}

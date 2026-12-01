@@ -6,7 +6,7 @@ const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
  {id:"alpha",subject:`Alpha mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id:"inbox",thread_id:"alpha-thread",read:false,starred:false,attachments:[{id:"proof",filename:"proof.txt",mimetype:"text/plain",size:13}],body:"<p>Synthetic proof</p>"},
  {id:"beta",subject:`Beta mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"inbox",thread_id:"beta-thread",read:false,starred:false,attachments:[],body:"<p>Synthetic proof</p>"},
  {id:"archived",subject:`Archived mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"archive",thread_id:"old-thread",read:true,starred:false,attachments:[],body:"<p>Outside inbox scope</p>"},
- ...["sent","draft","trash","spam","work"].map(folder_id=>({id:folder_id,subject:`${folder_id} mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id,thread_id:`${folder_id}-thread`,read:false,starred:false,attachments:[],body:"<p>All-folder fixture</p>"})),
+ ...["sent","draft","trash","spam","work"].map(folder_id=>({id:folder_id,subject:`${folder_id} mailbox ${index+1}`,sender:["sent","draft"].includes(folder_id)?address:"sender@example.net",recipient:["sent","draft"].includes(folder_id)?"customer+long-reference@long-customer-business-domain.example":address,folder_id,thread_id:`${folder_id}-thread`,read:false,starred:false,attachments:[],body:"<p>All-folder fixture</p>"})),
 ].map(row=>({date:"2026-12-01T01:00:00Z",...row})):[]]));
 const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
 const key=(box,id)=>JSON.stringify([box,id]);
