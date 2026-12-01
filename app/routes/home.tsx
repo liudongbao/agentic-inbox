@@ -1,3 +1,4 @@
+import MailboxBatchReview from "~/components/MailboxBatchReview";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -48,6 +49,9 @@ export default function HomeRoute() {
 	const domains = configData?.domains ?? [];
 	const emailAddresses = configData?.emailAddresses ?? [];
 
+	const batchPanelRef = useRef<HTMLDivElement>(null);
+	const [batchExecuting, setBatchExecuting] = useState(false);
+	const [selectedMailboxes, setSelectedMailboxes] = useState(new Set<string>());
 	const [layout, setLayout] = useState<"cards" | "list">("cards");
 	useEffect(() => {
 		try {
@@ -170,6 +174,8 @@ export default function HomeRoute() {
 		pending: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.pendingCount,
 	})).sort((a, b) => (b.unread ?? 0) - (a.unread ?? 0) || a.index - b.index);
 	const isLoading = !configData;
+	const selectable = accounts.filter(account => existingIds.has(account.id));
+	const selectedIds = selectable.filter(account => selectedMailboxes.has(account.id)).map(account => account.id).sort();
 
 	return (
 		<div className="min-h-screen bg-kumo-recessed">
@@ -203,6 +209,11 @@ export default function HomeRoute() {
 
 				</div>
 
+				{!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
+					<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={batchExecuting} checked={selectedIds.length === selectable.length} ref={node => { if (node) node.indeterminate = selectedIds.length > 0 && selectedIds.length < selectable.length; }} onChange={event => setSelectedMailboxes(event.target.checked ? new Set(selectable.map(account => account.id)) : new Set())} />{t("Select all mailboxes", "全选邮箱")}</label>
+					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`Process mail in ${selectedIds.length} mailboxes`, `处理 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
+					{selectedIds.length > 0 && <Button size="sm" variant="ghost" disabled={batchExecuting} onClick={() => setSelectedMailboxes(new Set())}>{t("Clear selection", "取消选择")}</Button>}
+				</div>}
 				{isLoading ? (
 					<div className="flex justify-center py-20">
 						<Loader size="lg" />
@@ -215,9 +226,10 @@ export default function HomeRoute() {
 							const hasUnread = (account.unread ?? 0) > 0;
 							return (
 								<li key={account.id} className="relative min-w-0">
+									<label className="absolute left-1 top-1 z-10 flex min-h-11 min-w-11 items-center justify-center"><input type="checkbox" className="h-4 w-4 accent-blue-600 focus-visible:outline-2 focus-visible:outline-offset-4" aria-label={t(`Select mailbox ${account.email}`, `选择邮箱 ${account.email}`)} disabled={batchExecuting || !existingIds.has(account.id)} checked={selectedMailboxes.has(account.id)} onChange={event => setSelectedMailboxes(previous => { const next = new Set(previous); if (event.target.checked) next.add(account.id); else next.delete(account.id); return next; })} /></label>
 									<RouterLink
 										to={`/mailbox/${encodeURIComponent(account.id)}`}
-										className={`block h-full rounded-xl border px-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
+										className={`block h-full rounded-xl border pl-12 pr-4 no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kumo-brand hover:bg-kumo-tint ${
 											hasUnread ? "border-kumo-brand border-l-4 bg-kumo-tint" : "border-kumo-line bg-kumo-base"
 										} ${layout === "cards" ? "py-3" : "py-2"}`}
 									>
@@ -285,6 +297,7 @@ export default function HomeRoute() {
 						</div>
 					</div>
 				)}
+				<div ref={batchPanelRef} tabIndex={-1} className="mt-4 scroll-mt-4 focus-visible:outline-2 focus-visible:outline-kumo-brand">{selectedIds.length > 0 && <MailboxBatchReview key={JSON.stringify(selectedIds)} mailboxes={selectedIds} onBusyChange={setBatchExecuting} />}</div>
 			</div>
 
 			{/* Create Dialog */}

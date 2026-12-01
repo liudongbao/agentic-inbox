@@ -1,0 +1,75 @@
+// Local synthetic browser acceptance only. Never deploy this Vite middleware.
+// Run from the repository root: node scripts/bulk-ui-fixture.mjs
+import { createServer } from "vite";
+const addresses = Array.from({length:16},(_,i)=>`contact@site-${String(i+1).padStart(2,"0")}.example`);
+const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
+ {id:"alpha",subject:`Alpha mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id:"inbox",thread_id:"alpha-thread",read:false,starred:false,attachments:[{id:"proof",filename:"proof.txt",mimetype:"text/plain",size:13}],body:"<p>Synthetic proof</p>"},
+ {id:"beta",subject:`Beta mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"inbox",thread_id:"beta-thread",read:false,starred:false,attachments:[],body:"<p>Synthetic proof</p>"},
+ {id:"archived",subject:`Archived mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"archive",thread_id:"old-thread",read:true,starred:false,attachments:[],body:"<p>Outside inbox scope</p>"},
+].map(row=>({date:"2026-12-01T01:00:00Z",...row})):[]]));
+const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
+const key=(box,id)=>JSON.stringify([box,id]);
+const body=async req=>{const parts=[];for await(const part of req)parts.push(part);return JSON.parse(Buffer.concat(parts).toString()||"{}");};
+let rejectBeta=false;
+const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlewares.use(async(req,res,next)=>{
+ const url=new URL(req.url,"http://localhost"), path=url.pathname, method=req.method;
+ const json=(value,status=200)=>{res.writeHead(status,{"Content-Type":"application/json"});res.end(JSON.stringify(value));};
+ const ok=()=>{res.writeHead(204);res.end();};
+ if(path==="/fixture/state")return json([...mail].map(([mailbox,emails])=>({mailbox,emails,support:[...support]})));
+ if(path==="/fixture/control"&&method==="POST"){
+  const value=await body(req);rejectBeta=!!value.rejectBeta;
+  if(value.newInbound){
+   revisions.set(key(addresses[0],"alpha"),"new-inbound");
+   if(!mail.get(addresses[0]).some(row=>row.id==="new-inbound"))mail.get(addresses[0]).push({...mail.get(addresses[0])[0],id:"new-inbound",subject:"Latest incoming outside the historical search",date:"2026-12-01T02:00:00Z",attachments:[]});
+  }
+  return ok();
+ }
+ if(!path.startsWith("/api/v1"))return next();
+ if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses});
+ if(path==="/api/v1/mailboxes")return json(addresses.map(id=>({id,email:id,name:id.split("@")[0]})));
+ const match=path.match(/^\/api\/v1\/mailboxes\/([^/]+)(?:\/(.*))?$/);
+ if(!match)return json({},404);
+ const box=decodeURIComponent(match[1]),sub=match[2]??"",emails=mail.get(box);
+ if(!emails)return json({},404);
+ if(!sub)return json({id:box,email:box,name:"contact",settings:{}});
+ if(sub==="folders")return json(Object.entries({inbox:"Inbox",sent:"Sent",draft:"Drafts",archive:"Archive",trash:"Trash",spam:"Spam",work:"Work"}).map(([id,name])=>({id,name,unreadCount:emails.filter(e=>e.folder_id===id&&!e.read).length,pendingCount:emails.filter(e=>e.folder_id===id&&(support.get(key(box,e.id))??"pending")==="pending").length})));
+ if(sub==="reply-templates")return json([]);
+ if(sub==="organization")return json({labels:[...(labels.get(box)?.values()??[])],rules:[...(rules.get(box)?.values()??[])],businessDomains:[],personalDomains:[],customizedDomains:false});
+ if(sub.startsWith("organization/labels/")||sub.startsWith("organization/rules/")){
+  const store=sub.includes("/labels/")?labels:rules;
+  if(!store.has(box))store.set(box,new Map());
+  if(method==="PUT"){const value=await body(req);store.get(box).set(value.id,value);return json(value);}
+  if(method==="DELETE"){store.get(box).delete(sub.split("/")[2]);return ok();}
+ }
+ const paged=rows=>{rows=rows.map(row=>({...row,support_revision:revisions.get(key(box,row.id))??row.id}));const size=Number(url.searchParams.get("limit")??25),page=Number(url.searchParams.get("page")??1);return {emails:rows.slice((page-1)*size,page*size),totalCount:rows.length};};
+ if(sub==="support")return json(paged(emails.filter(e=>!["trash","draft","spam","sent"].includes(e.folder_id)&&(support.get(key(box,e.id))??"pending")===url.searchParams.get("state"))));
+ if(sub==="search"||sub==="emails")return json(paged(emails.filter(e=>
+  (!url.searchParams.get("folder")||e.folder_id===url.searchParams.get("folder"))&&
+  (!url.searchParams.has("is_read")||e.read===(url.searchParams.get("is_read")==="true"))&&
+  (!url.searchParams.get("query")||e.subject.toLowerCase().includes(url.searchParams.get("query").toLowerCase()))&&
+  (!url.searchParams.get("subject")||e.subject.toLowerCase().includes(url.searchParams.get("subject").toLowerCase())))));
+ if(sub==="organization/messages")return json(paged(emails.filter(e=>url.searchParams.get("labelId")?assigned.get(key(box,e.id))?.has(url.searchParams.get("labelId")):reminders.has(key(box,e.id))).map(e=>({...e,dueAt:reminders.get(key(box,e.id))}))));
+ if(sub==="organization/preview"){const rule=await body(req);return json(paged(emails.filter(e=>(!rule.subject||e.subject.includes(rule.subject))&&(!rule.domain||e.sender.endsWith("@"+rule.domain)))));}
+ if(sub.startsWith("threads/"))return json(emails.filter(e=>e.thread_id===sub.split("/")[1]));
+ const parts=sub.split("/"),email=emails.find(e=>e.id===decodeURIComponent(parts[1]??""));
+ if(parts[0]!=="emails"||!email)return json({},404);
+ const identity=key(box,email.id);
+ if(parts[2]==="support"){
+  const revision=revisions.get(identity)??email.id;
+  if(method==="PUT"){const value=await body(req);if(value.revision!==revision)return json({error:"changed"},409);support.set(identity,value.state);return json({state:value.state});}
+  return json({state:support.get(identity)??"pending",revision});
+ }
+ if(parts[2]==="organization"){
+  if(parts[3]==="reminder"){const {dueAt}=await body(req);if(dueAt==null)reminders.delete(identity);else reminders.set(identity,dueAt);return ok();}
+  if(parts[3]==="labels"){const {active}=await body(req);if(!assigned.has(identity))assigned.set(identity,new Set());const set=assigned.get(identity);if(active)set.add(parts[4]);else set.delete(parts[4]);return ok();}
+  return json({labelIds:[...(assigned.get(identity)??[])],dueAt:reminders.get(identity)??null});
+ }
+ if(parts[2]==="attachments"){res.writeHead(200,{"Content-Type":"text/plain"});return res.end("fixture proof");}
+ if(method==="PUT"||parts[2]==="move"){
+  if(rejectBeta&&email.id==="beta")return json({error:"Synthetic rejection"},409);
+  const value=await body(req);if(parts[2]==="move")email.folder_id=value.folderId;else Object.assign(email,value);return json(email);
+ }
+ return json(email);
+});}};
+const server=await createServer({plugins:[fixture],cacheDir:"node_modules/.vite-bulk-fixture",resolve:{dedupe:["react","react-dom"]},optimizeDeps:{include:["react","react/jsx-runtime","react-dom/client","react-router","@cloudflare/kumo","@phosphor-icons/react","@tanstack/react-query","fflate","mimetext"]},server:{host:"127.0.0.1",port:4198,strictPort:true}});
+await server.listen();server.printUrls();

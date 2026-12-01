@@ -16,6 +16,13 @@ export async function downloadSelected(
 	includeMessages: boolean,
 	tooLarge: string,
 ) {
+	return downloadAcrossMailboxes(items.map((item) => ({ ...item, mailboxId })), includeMessages, tooLarge);
+}
+
+/** One ZIP and one aggregate byte limit for the entire cross-mailbox selection. */
+export async function downloadAcrossMailboxes(
+	items: Array<{ id: string; mailboxId: string }>, includeMessages: boolean, tooLarge: string,
+) {
 	const files: Zippable = Object.create(null);
 	let bytes = 0;
 	const add = (name: string, body: Uint8Array) => {
@@ -24,8 +31,9 @@ export async function downloadSelected(
 		files[name] = body;
 	};
 	for (const [index, item] of items.entries()) {
+		const mailboxId = item.mailboxId;
 		const email = await api.getEmail(mailboxId, item.id);
-		const folder = `${index + 1}-${filePart(email.subject)}`;
+		const folder = `${filePart(mailboxId)}/${index + 1}-${filePart(email.subject)}`;
 		const emlAttachments: Parameters<typeof buildEml>[1] = [];
 		let attachmentBytes = 0;
 		for (const [number, attachment] of (email.attachments ?? []).entries()) {

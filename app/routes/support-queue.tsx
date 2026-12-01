@@ -1,3 +1,4 @@
+import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import MailPagination from "~/components/MailPagination";
 import { Button, Loader } from "@cloudflare/kumo";
@@ -18,6 +19,7 @@ export default function SupportQueueRoute() {
 	const { selectedEmailId, selectEmail, isComposing, closePanel } = useUIStore();
 	const { data, isPending, isError } = useSupportQueue(mailboxId, state, page);
 	useEffect(() => { closePanel(); }, [mailboxId, closePanel]);
+	const batch = useMailBatch((data?.emails ?? []).map(email => ({ ...email, mailboxId: mailboxId! })), `${mailboxId}/${state}/${page}`);
 	const entries: [SupportState, string][] = [
 		["pending", t("Needs reply", "待回复")],
 		["waiting", t("Waiting for customer", "等对方")],
@@ -35,18 +37,19 @@ export default function SupportQueueRoute() {
 					</Button>)}
 				</div>
 			</div>
+			{batch.toolbar}
 			<div className="flex-1 overflow-y-auto">
 				{isPending ? <div className="p-4"><Loader size="sm" /></div>
 					: isError ? <p role="alert" className="p-4">{t("Could not load this queue.", "无法加载跟进列表。")}</p>
 					: !data.emails.length ? <p className="p-4 text-kumo-subtle">{t("No conversations in this queue.", "当前没有此状态的会话。")}</p>
-					: data.emails.map((email) => <button key={email.id} type="button" onClick={() => selectEmail(email.id)}
-						className="grid w-full min-w-0 gap-1 border-b border-kumo-line px-4 py-2 text-left hover:bg-kumo-tint">
+					: data.emails.map((email) => <div key={email.id} className="flex items-center border-b border-kumo-line">{batch.checkbox({ ...email, mailboxId: mailboxId! })}<button type="button" onClick={() => selectEmail(email.id)}
+						className="grid w-full min-w-0 gap-1 px-4 py-2 text-left hover:bg-kumo-tint">
 						<span className="flex min-w-0 justify-between gap-2 text-sm">
 							<span className="truncate">{email.sender}</span>
 							<time className="shrink-0 text-kumo-subtle" dateTime={email.date}>{formatListDate(email.date)}</time>
 						</span>
 						<strong className="truncate text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
-					</button>)}
+					</button></div>)}
 			</div>
 			{(data?.totalCount ?? 0) > 25 && <div className="border-t border-kumo-line p-2"><MailPagination page={page} setPage={setPage} perPage={25} totalCount={data!.totalCount} /></div>}
 		</MailboxSplitView>

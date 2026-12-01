@@ -1,3 +1,4 @@
+import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -82,6 +83,7 @@ export default function SearchResultsRoute() {
 	}, [openKey, openEmailId, requestedEmail, isComposing, isComposeModalOpen, selectedEmailId, selectEmail]);
 	const results = searchData?.results ?? [];
 	const totalCount = searchData?.totalCount ?? 0;
+	const batch = useMailBatch(results.map(email => ({ ...email, mailboxId: mailboxId! })), `${searchKey}/${currentPage}`);
 	const { density, readingPane } = useMailDisplay();
 	const isPanelOpen = readingPane === "right" && (selectedEmailId !== null || isComposing);
 
@@ -98,6 +100,7 @@ export default function SearchResultsRoute() {
 					<div className="min-w-0 flex-1"><h1 className="text-lg font-semibold text-kumo-default truncate">{t("Search Results", "搜索结果")}</h1>{!isLoading && <span className="text-sm text-kumo-subtle">{t(`${totalCount} result${totalCount === 1 ? "" : "s"}${urlQuery ? ` for “${urlQuery}”` : ""}`, `${urlQuery ? `“${urlQuery}” · ` : ""}${totalCount} 条结果`)}</span>}</div>
 				</div>
 				{(openFailed || (requestedEmail && requestedEmail.id !== openEmailId)) && <p role="alert" className="px-4 py-2 text-sm text-kumo-danger">{t("The selected message could not be opened.", "无法打开选中的邮件。")}</p>}
+				{batch.toolbar}
 				<div className="flex-1 overflow-y-auto">
 					{isLoading ? <div className="flex justify-center py-16"><Loader size="lg" /></div> : results.length === 0 ? (
 						<div className="flex flex-col items-center justify-center py-24 px-6 text-center">
@@ -112,14 +115,14 @@ export default function SearchResultsRoute() {
 							const snippet = getSnippetText(email.snippet, 120);
 							const folderName = (email as Email & { folder_name?: string }).folder_name;
 							return (
-								<div key={email.id} role="button" tabIndex={0} onClick={() => handleRowClick(email)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleRowClick(email); } }} className={`group flex items-center gap-3 w-full text-left cursor-pointer transition-colors border-b border-kumo-line px-4 md:px-5 ${density === "compact" ? "py-1" : "py-2.5 md:py-3"} ${isPanelOpen ? "md:px-4" : ""} ${isSelected ? "bg-kumo-tint" : "hover:bg-kumo-tint"}`}>
+								<div key={email.id} className="flex items-center border-b border-kumo-line">{batch.checkbox({ ...email, mailboxId: mailboxId! })}<div role="button" tabIndex={0} onClick={() => handleRowClick(email)} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleRowClick(email); } }} className={`group flex items-center gap-3 w-full text-left cursor-pointer transition-colors border-b border-kumo-line px-4 md:px-5 ${density === "compact" ? "py-1" : "py-2.5 md:py-3"} ${isPanelOpen ? "md:px-4" : ""} ${isSelected ? "bg-kumo-tint" : "hover:bg-kumo-tint"}`}>
 									<div className="w-2.5 shrink-0 flex justify-center">{!email.read && <div className="h-2 w-2 rounded-full bg-kumo-brand" />}</div>
 									<div className="min-w-0 flex-1">
 										<div className="flex items-center gap-2"><span className={`truncate text-sm ${!email.read ? "font-semibold text-kumo-default" : "text-kumo-strong"}`}>{highlightTerms(email.sender.split("@")[0], urlQuery)}</span>{folderName && <Badge variant="outline">{folderLabel(email.folder_id ?? "", folderName)}</Badge>}<span className="text-sm text-kumo-subtle shrink-0 ml-auto">{formatListDate(email.date)}</span></div>
 										<div className={`truncate text-sm mt-0.5 ${!email.read ? "font-medium text-kumo-default" : "text-kumo-subtle"}`}>{highlightTerms(email.subject, urlQuery)}</div>
 										{snippet && <div className="truncate text-xs text-kumo-subtle mt-0.5">{highlightTerms(snippet, urlQuery)}</div>}
 									</div>
-								</div>
+								</div></div>
 							);
 						})}</div>
 					)}

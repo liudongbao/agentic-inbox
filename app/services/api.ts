@@ -97,7 +97,7 @@ interface EmailListResponse {
 	totalCount: number;
 }
 
-export type OrganizedMessage = Pick<Email, "id" | "sender" | "subject" | "date"> & { dueAt?: number };
+export type OrganizedMessage = Pick<Email, "id" | "sender" | "subject" | "date"> & { dueAt?: number; support_revision?: string | null };
 type OrganizedMessages = { emails: OrganizedMessage[]; totalCount: number };
 type Organization = CustomerDomains & { labels: MailLabel[]; rules: OrganizationRule[]; customizedDomains: boolean };
 const organization = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}/organization`;

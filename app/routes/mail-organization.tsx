@@ -1,3 +1,4 @@
+import { useMailBatch } from "~/components/MailBatch";
 import MailPagination from "~/components/MailPagination";
 import { Button } from "@cloudflare/kumo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -48,17 +49,18 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 	const labels = settings.data?.labels ?? [];
 	const rules = settings.data?.rules ?? [];
 	const selectedLabel = view.kind === "label" ? labels.find(({ id }) => id === view.id) : undefined;
+	const batch = useMailBatch((messages.data?.emails ?? []).map(email => ({ ...email, mailboxId: mailbox })), JSON.stringify([mailbox, view, page]));
 	const renderMessage = (email: OrganizedMessage) => {
 		const date = new Date(email.dueAt ?? email.date);
-		return <button type="button" key={email.id} onClick={() => selectEmail(email.id)}
-			className="grid w-full gap-1 border-b border-kumo-line px-3 py-2 text-left hover:bg-kumo-tint">
+		return <div key={email.id} className="flex items-center border-b border-kumo-line">{batch.checkbox({ ...email, mailboxId: mailbox })}<button type="button" onClick={() => selectEmail(email.id)}
+			className="grid min-w-0 w-full gap-1 px-3 py-2 text-left hover:bg-kumo-tint">
 			<strong className="break-words text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
 			<span className="flex flex-wrap gap-x-2 break-all text-xs text-kumo-subtle">
 				<span>{email.sender}</span>
 				{Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>}
 				{email.dueAt != null && email.dueAt <= Date.now() && <strong>{t("Due", "已到提醒时间")}</strong>}
 			</span>
-		</button>;
+		</button></div>;
 	};
 
 	return <MailboxSplitView selectedEmailId={selectedEmailId} isComposing={isComposing}>
@@ -72,7 +74,8 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 			</header>
 			{view.kind !== "manage" ? <section className="p-3">
 				<h2 className="mb-2 font-semibold">{selectedLabel?.name ?? (view.kind === "preview" ? t("Rule preview", "规则试运行") : t("Snoozed mail", "稍后提醒"))}</h2>
-				{view.kind === "preview" && <p className="mb-2 text-sm text-kumo-subtle">{t("Preview only. Existing messages are unchanged.", "试运行只显示匹配的邮件，不修改现有邮件。")}</p>}
+				{view.kind === "preview" && <p className="mb-2 text-sm text-kumo-subtle">{t("Rule preview does not modify mail. Use the separate batch controls to explicitly process selected matches.", "规则试运行本身不修改邮件。需要处理匹配邮件时，可另行勾选并确认批量操作。")}</p>}
+				{batch.toolbar}
 				{messages.isPending ? <p role="status">{t("Loading…", "正在加载…")}</p>
 					: messages.isError ? <p role="alert">{t("Could not load messages.", "无法加载邮件。")}</p>
 					: messages.data.emails.length === 0 ? <p>{t("No matching messages.", "没有匹配的邮件。")}</p>

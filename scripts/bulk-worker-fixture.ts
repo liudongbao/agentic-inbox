@@ -1,0 +1,34 @@
+// Local Workerd regression only; no remote bindings, sending or customer data.
+import assert from "node:assert/strict";
+import { MailboxDO } from "../workers/durableObject/index";
+export { MailboxDO };
+
+export default {
+	async fetch(_request: Request, env: { MAILBOX: DurableObjectNamespace<MailboxDO> }) {
+		const mailbox = "contact@bulk.example";
+		const stub = env.MAILBOX.get(env.MAILBOX.idFromName(crypto.randomUUID()));
+		for (let index = 0; index < 100; index++) await stub.createEmail("inbox", {
+			id: `message-${index}`, subject: `Fixture ${index}`, sender: "sender@example.net", recipient: mailbox,
+			date: "2026-12-01T01:00:00Z", body: "Synthetic", thread_id: `thread-${index}`,
+		}, []);
+		const rows = await stub.searchEmails({ query: "", limit: 100, page: 1, supportMailboxId: mailbox });
+		assert.equal(rows.length, 100);
+		for (const row of rows) assert.equal((row as { support_revision: string }).support_revision, row.id);
+		const queue = await stub.getSupportQueue(mailbox, "pending");
+		assert.equal(queue.totalCount, 100);
+		const old = queue.emails.find(row => row.id === "message-99")!;
+		assert.ok(old);
+		await stub.createEmail("inbox", { id: "new", subject: "New unseen inbound", sender: "sender@example.net", recipient: mailbox, date: "2026-12-01T02:00:00Z", body: "New", thread_id: "thread-99" }, []);
+		assert.equal(await stub.setSupportState(mailbox, "message-99", "done", old.support_revision as string), "changed");
+		const historical = await stub.searchEmails({ query: "", subject: "Fixture 99", supportMailboxId: mailbox });
+		assert.equal(historical.length, 1);
+		assert.equal((historical[0] as { support_revision: string }).support_revision, "new");
+		const label = { id: "560cbedf-3444-4606-93ca-93d89a44e5b1", name: "Fixture" };
+		await stub.putMailLabel(label); await stub.setEmailLabel("message-99", label.id, true);
+		const labeled = await stub.listOrganizedMessages(label.id, 1, mailbox);
+		assert.equal((labeled.emails[0] as { support_revision: string }).support_revision, "new");
+		const preview = await stub.previewMailRule(mailbox, { id: label.id, domain: "example.net", subject: "Fixture 99", labelId: label.id, segment: null, enabled: false }, 1);
+		assert.equal((preview.emails[0] as { support_revision: string }).support_revision, "new");
+		return Response.json({ result: "PASS", searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
+	},
+};

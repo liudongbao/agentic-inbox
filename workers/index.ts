@@ -452,7 +452,7 @@ app.post(`${organizationPath}/preview`, async (c) => {
 app.get(`${organizationPath}/messages`, async (c) => {
 	const labelId = c.req.query("labelId");
 	return c.json(await c.var.mailboxStub.listOrganizedMessages(
-		labelId ? labelIdSchema.parse(labelId) : null, Math.max(1, Math.min(100000, intQuery(c, "page") ?? 1)),
+		labelId ? labelIdSchema.parse(labelId) : null, Math.max(1, Math.min(100000, intQuery(c, "page") ?? 1)), c.req.param("mailboxId")!,
 	));
 });
 
@@ -486,7 +486,7 @@ app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
 		customer_segment: c.req.query("customer_segment"),
 	};
 	const stub = c.var.mailboxStub as any;
-	const emails = await stub.searchEmails({ ...searchOpts, page: intQuery(c, "page"), limit: intQuery(c, "limit") });
+	const emails = await stub.searchEmails({ ...searchOpts, page: intQuery(c, "page"), limit: intQuery(c, "limit"), supportMailboxId: c.req.param("mailboxId") });
 	const totalCount = await stub.countSearchResults(searchOpts);
 	return c.json({ emails, totalCount });
 });

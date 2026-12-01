@@ -1,3 +1,4 @@
+import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button, Input, Loader } from "@cloudflare/kumo";
 import { useQuery } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ export default function AllMailSearch() {
 			return groups;
 		},
 	});
+	const batch = useMailBatch(matches.flatMap(group => (group.result?.results ?? []).map(email => ({ ...email, mailboxId: group.mailboxId }))), JSON.stringify([ids, query]));
 	const failures = matches.filter((group) => group.result === null);
 	const found = matches.filter((group) => group.result?.totalCount);
 	const filters = parseSearchQuery(query);
@@ -102,6 +104,7 @@ export default function AllMailSearch() {
 				{failures.length > 0 && <p role="alert" className="text-sm text-kumo-danger">{t("Some mailboxes could not be searched: ", "部分邮箱无法搜索：")}{failures.map((group) => group.mailboxId).join(", ")}</p>}
 				{query && !isFetching && !loadingMailboxes && !loadingConfig && !mailboxError && !configError && !failures.length && !found.length && <p className="text-sm text-kumo-subtle">{t("No matching messages.", "没有找到匹配的邮件。")}</p>}
 			</div>
+			{batch.toolbar}
 			{found.map(({ mailboxId, result }) => {
 				if (!result) return null;
 				const path = `/mailbox/${encodeURIComponent(mailboxId)}/search`;
@@ -114,8 +117,9 @@ export default function AllMailSearch() {
 							</Link>
 						</div>
 						<ul>
-							{result.results.map((email) => <li key={email.id} className="border-t border-kumo-line">
-								<Link className="grid gap-1 px-4 py-2 hover:bg-kumo-tint md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" to={`${path}?${new URLSearchParams({ q: query, open: email.id })}`}>
+							{result.results.map((email) => <li key={email.id} className="flex items-center border-t border-kumo-line">
+								{batch.checkbox({ ...email, mailboxId })}
+								<Link className="grid min-w-0 flex-1 gap-1 px-4 py-2 hover:bg-kumo-tint md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" to={`${path}?${new URLSearchParams({ q: query, open: email.id })}`}>
 									<span className="truncate">{email.subject || t("(No subject)", "（无主题）")}</span>
 									<span className="truncate text-sm text-kumo-subtle">{email.sender}</span>
 									<time className="text-sm text-kumo-subtle" dateTime={email.date}>{formatListDate(email.date)}</time>

@@ -626,7 +626,7 @@ export class MailboxDO extends DurableObject<Env> {
 		const count = this.ctx.storage.sql.exec<{ n: number }>(`${supportThreadsSql()} SELECT COUNT(*) AS n FROM support_queue WHERE support_state = ?2`, mailboxId, state).one().n;
 		const emails = [...this.ctx.storage.sql.exec(`
 			${supportThreadsSql()}
-			SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id
+			SELECT id, subject, sender, recipient, date, read, starred, thread_id, folder_id, last_inbound_id AS support_revision
 			FROM support_queue WHERE support_state = ?2 ORDER BY observed_at DESC, observed_sequence DESC, id DESC LIMIT ?3 OFFSET ?4`,
 			mailboxId, state, size, (page - 1) * size,
 		)].map((row) => ({ ...row, read: Boolean(row.read), starred: Boolean(row.starred) }));
@@ -637,6 +637,19 @@ export class MailboxDO extends DurableObject<Env> {
 		return this.ctx.storage.sql.exec<{ thread_key: string; support_state: SupportState | null; last_inbound_id: string | null; last_inbound_date: string | null; last_inbound_sequence: number | null }>(`
 			${supportThreadsSql("AND COALESCE(thread_id, id) = (SELECT COALESCE(thread_id, id) FROM emails WHERE id = ?2 AND folder_id NOT IN ('draft', 'trash', 'spam'))")}
 			SELECT thread_key, support_state, last_inbound_id, last_inbound_date, last_inbound_sequence FROM support_queue`, mailboxId, emailId).toArray()[0];
+	}
+
+	#withSupportRevisions<T extends { id: unknown }>(rows: T[], mailboxId?: string) {
+		if (!mailboxId || !rows.length) return rows;
+		// One JSON parameter also supports the existing 100-result search page without 101 bindings.
+		const ids = "SELECT value FROM json_each(?2)";
+		const scope = `AND COALESCE(thread_id,id) IN (SELECT COALESCE(thread_id,id) FROM emails WHERE id IN (${ids}))`;
+		const revisions = new Map(this.ctx.storage.sql.exec<{ id: string; support_revision: string | null }>(`
+			${supportThreadsSql(scope)}
+			SELECT e.id, s.last_inbound_id AS support_revision FROM emails e
+			LEFT JOIN support_queue s ON s.thread_key = COALESCE(e.thread_id,e.id)
+			WHERE e.id IN (${ids})`, mailboxId, JSON.stringify(rows.map(row => String(row.id)))).toArray().map(row => [row.id, row.support_revision]));
+		return rows.map(row => ({ ...row, support_revision: revisions.get(String(row.id)) ?? null }));
 	}
 
 	async getSupportState(mailboxId: string, emailId: string) {
@@ -720,21 +733,21 @@ export class MailboxDO extends DurableObject<Env> {
 			AND (?1 = '' OR (instr(sender, '@') > 1 AND lower(substr(trim(sender), instr(trim(sender), '@') + 1)) = ?1))
 			AND (?2 = '' OR instr(lower(subject), lower(?2)) > 0)`;
 		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n ${where}`, rule.domain, rule.subject, mailbox).one().n;
-		const emails = sql.exec(`SELECT id, sender, subject, date ${where} ORDER BY date DESC, id DESC LIMIT 25 OFFSET ?4`,
+		const emails = sql.exec<{ id: string; sender: string; subject: string; date: string }>(`SELECT id, sender, subject, date ${where} ORDER BY date DESC, id DESC LIMIT 25 OFFSET ?4`,
 			rule.domain, rule.subject, mailbox, (page - 1) * 25).toArray();
-		return { emails, totalCount };
+		return { emails: this.#withSupportRevisions(emails, mailbox), totalCount };
 	}
 
-	async listOrganizedMessages(labelId: string | null, page: number) {
+	async listOrganizedMessages(labelId: string | null, page: number, mailboxId?: string) {
 		const sql = this.ctx.storage.sql;
 		const source = labelId
 			? "JOIN mail_label_assignments a ON a.email_id = e.id WHERE a.label_id = ?1"
 			: "JOIN mail_reminders a ON a.anchor_id = e.id WHERE ?1 IS NULL AND e.folder_id = 'inbox'";
 		const fields = "e.id, e.sender, e.subject, e.date";
 		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n FROM emails e ${source}`, labelId).one().n;
-		const emails = sql.exec(`SELECT ${fields}${labelId ? "" : ", a.due_at AS dueAt"} FROM emails e ${source}
+		const emails = sql.exec<{ id: string; sender: string; subject: string; date: string }>(`SELECT ${fields}${labelId ? "" : ", a.due_at AS dueAt"} FROM emails e ${source}
 			ORDER BY ${labelId ? "e.date DESC" : "a.due_at ASC"}, e.id DESC LIMIT 25 OFFSET ?2`, labelId, (page - 1) * 25).toArray();
-		return { emails, totalCount };
+		return { emails: this.#withSupportRevisions(emails, mailboxId), totalCount };
 	}
 
 	async getEmailOrganization(emailId: string) {
@@ -921,7 +934,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return { conditions, params };
 	}
 
-	async searchEmails(options: SearchFilterOptions & { page?: number; limit?: number }) {
+	async searchEmails(options: SearchFilterOptions & { page?: number; limit?: number; supportMailboxId?: string }) {
 		const { page = 1, limit: rawLimit = 25 } = options;
 		const limit = Math.min(Math.max(rawLimit, 1), 100);
 		const { conditions, params } = this.#buildSearchConditions(options, "e");
@@ -942,11 +955,11 @@ export class MailboxDO extends DurableObject<Env> {
 		params.push(limit, offset);
 
 		const result = this.ctx.storage.sql.exec(query, ...params);
-		return [...result].map((row: any) => ({
+		return this.#withSupportRevisions([...result].map((row: any) => ({
 			...row,
 			read: !!row.read,
 			starred: !!row.starred,
-		}));
+		})), options.supportMailboxId);
 	}
 
 	/**

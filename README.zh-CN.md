@@ -74,3 +74,5 @@ node --test .wrangler/pilot-regression.test.cjs
 [试点记录](docs/pilot-notes.zh-CN.md)包含过程与限制，[使用部署与经验总结](docs/operations.zh-CN.md)包含日常操作、验收和回滚。
 
 - [多站集成记录](docs/multi-site-integration.zh-CN.md)
+
+- [跨邮箱批量处理](docs/mail-bulk.zh-CN.md)
