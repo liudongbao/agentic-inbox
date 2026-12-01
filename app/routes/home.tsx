@@ -195,7 +195,7 @@ export default function HomeRoute() {
 								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
 								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
-							
+
 							<MailboxIdentityControl compact />
 							<SelectHelp text={t('Follow system uses the device color scheme. Light and dark override it in this browser only.','跟随系统采用设备的外观；浅色和深色在当前浏览器单独保存。')}> <Select size="sm" aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance} renderValue={value=>value==='dark'?t('Dark','深色'):value==='light'?t('Light','浅色'):t('System theme','跟随系统')}>
                                 <Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option><Select.Option value="light">{t("Light", "浅色")}</Select.Option><Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
