@@ -76,7 +76,7 @@ export default function ContactsRoute() {
     >([]),
     [historyCount, setHistoryCount] = useState(0),
     [historyBusy, setHistoryBusy] = useState(false);
-  const [historyAll, setHistoryAll] = useState(true),
+  const [historyAll, setHistoryAll] = useState(false),
     [removed, setRemoved] = useState(false),
     [historyPage, setHistoryPage] = useState(1),
     [historyError, setHistoryError] = useState("");

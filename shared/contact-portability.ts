@@ -12,7 +12,7 @@ export function contactsCsv(rows: ContactPatch[]) {
       ...rows.map((c) =>
         columns
           .map((k) =>
-            quote(k === "tags" ? (c.tags ?? []).join("|") : (c[k] ?? "")),
+            quote(k === "tags" ? JSON.stringify(c.tags ?? []) : (c[k] ?? "")),
           )
           .join(","),
       ),
@@ -53,14 +53,18 @@ export function parseContactCsv(text: string): ContactPatch[] {
     .map((r) => {
       const get = (key: string) => {
         const v = r[header.indexOf(key)] ?? "";
-        return /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v;
+        return /^'(?:[\s]*[=+\-@]|[\t\r])/.test(v) ? v.slice(1) : v;
       };
       const value = {
         email: contactEmail(get("email")),
         name: get("name"),
         company: get("company"),
         notes: get("notes"),
-        tags: contactTags(get("tags").split("|").filter(Boolean)),
+        tags: contactTags(
+          get("tags").trim().startsWith("[")
+            ? JSON.parse(get("tags"))
+            : get("tags").split("|").filter(Boolean),
+        ),
       };
       if (
         value.name.length > 120 ||
@@ -85,6 +89,7 @@ export function contactsVcard(rows: ContactPatch[]) {
       [
         "BEGIN:VCARD",
         "VERSION:3.0",
+        "N:;;;;",
         `FN:${escapeV(c.name || c.email)}`,
         `EMAIL:${escapeV(c.email)}`,
         `ORG:${escapeV(c.company ?? "")}`,

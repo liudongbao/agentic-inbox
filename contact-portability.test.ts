@@ -48,3 +48,17 @@ test("vCard escapes bare carriage returns and CSV prefixes whitespace formulas",
     ),
   );
 });
+
+test("CSV roundtrip preserves literal separators and whitespace-prefixed formula strings", () => {
+  const rows = [
+    {
+      email: "a@example.net",
+      name: "  =1+1",
+      company: "",
+      notes: "",
+      tags: ["A|B", "C\\D"],
+    },
+  ];
+  assert.deepEqual(parseContactCsv(contactsCsv(rows)), rows);
+  assert.ok(contactsVcard(rows).includes("\r\nN:;;;;\r\n"));
+});

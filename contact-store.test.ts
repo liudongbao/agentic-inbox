@@ -250,3 +250,74 @@ test("historical spam and trash never create customers but remain available for 
     db.close();
   }
 });
+
+test("production JSON header arrays exclude auto-submitted and list mail", () => {
+  const { db, store } = setup();
+  try {
+    for (const headers of [
+      [{ key: "Auto-Submitted", value: "auto-replied" }],
+      [{ key: "List-ID", value: "list.example.net" }],
+      [{ key: "Precedence", value: "bulk" }],
+    ])
+      store.record(
+        {
+          ...msg(JSON.stringify(headers)),
+          raw_headers: JSON.stringify(headers),
+        },
+        [self],
+      );
+    assert.equal(store.list({}).totalCount, 0);
+    store.record(
+      {
+        ...msg("human"),
+        raw_headers: JSON.stringify([{ key: "Auto-Submitted", value: "no" }]),
+      },
+      [self],
+    );
+    assert.equal(store.list({}).totalCount, 1);
+  } finally {
+    db.close();
+  }
+});
+
+test("failed live indexing rewinds the cursor and recovers a reused SQLite rowid", () => {
+  const { db, store } = setup();
+  try {
+    const insert = db.prepare(
+      "INSERT INTO emails(id,sender,recipient,date,folder_id,direction,subject,body)VALUES(?,?,?,?,?,?,?,?)",
+    );
+    insert.run(
+      "old",
+      "old@example.net",
+      self,
+      "2026-12-01",
+      "inbox",
+      "incoming",
+      "old",
+      "",
+    );
+    store.sync([self], 100);
+    assert.equal(store.settings().cursor, 1);
+    db.exec("DELETE FROM emails WHERE id='old'");
+    insert.run(
+      "reused",
+      "new@example.net",
+      self,
+      "2026-12-02",
+      "inbox",
+      "incoming",
+      "new",
+      "",
+    );
+    db.exec(
+      "CREATE TRIGGER fail_contact BEFORE INSERT ON contact_profiles BEGIN SELECT RAISE(ABORT,'Synthetic index failure'); END",
+    );
+    assert.throws(() => store.record(msg("reused", "new@example.net"), [self]));
+    assert.equal(store.settings().cursor, 0);
+    db.exec("DROP TRIGGER fail_contact");
+    store.sync([self], 100);
+    assert.equal(store.get("new@example.net").inboundCount, 1);
+  } finally {
+    db.close();
+  }
+});

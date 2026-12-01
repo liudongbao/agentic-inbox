@@ -1,0 +1,2 @@
+// Local synthetic tests only. Never deploy this fixture.
+{"name":"inbox-bulk-local-only","main":"./bulk-worker-fixture.ts","compatibility_date":"2025-11-28","compatibility_flags":["nodejs_compat"],"workers_dev":false,"preview_urls":false,"vars":{"EMAIL_ADDRESSES":["contact@bulk.example"]},"durable_objects":{"bindings":[{"name":"MAILBOX","class_name":"MailboxDO"}]},"migrations":[{"tag":"v1","new_sqlite_classes":["MailboxDO"]}]}

@@ -77,15 +77,27 @@ export class ContactStore {
   private collect(mail: MailRecord, owned: readonly string[]) {
     if (mail.folder_id === "draft") return;
     const removed = ["spam", "trash"].includes(mail.folder_id ?? "");
+    let headers = mail.raw_headers ?? "";
+    try {
+      const parsed: unknown = JSON.parse(headers);
+      if (Array.isArray(parsed))
+        headers = parsed
+          .filter(
+            (h) =>
+              h && typeof h.key === "string" && typeof h.value === "string",
+          )
+          .map((h) => `${h.key}: ${h.value}`)
+          .join("\r\n");
+    } catch {
+      /* Legacy raw header text. */
+    }
     const automatic = /^auto-submitted:[ \t]*([^\r\n]+)/im
-      .exec(mail.raw_headers ?? "")?.[1]
+      .exec(headers)?.[1]
       .trim()
       .toLowerCase();
     if (
       (automatic && automatic.split(";")[0].trim() !== "no") ||
-      /^(?:precedence:[ \t]*(?:bulk|list|junk)|list-id:)/im.test(
-        mail.raw_headers ?? "",
-      )
+      /^(?:precedence:[ \t]*(?:bulk|list|junk)|list-id:)/im.test(headers)
     )
       return;
     const own = new Set(owned.map((v) => v.toLowerCase()));
@@ -145,7 +157,14 @@ export class ContactStore {
     }
   }
   record(mail: MailRecord, owned: readonly string[]) {
-    return this.transaction(() => this.collect(mail, owned));
+    try {
+      return this.transaction(() => this.collect(mail, owned));
+    } catch (error) {
+      // SQLite rowids may be reused after deletion. A failed live index must
+      // rewind the historic cursor so that even a reused rowid is revisited.
+      this.rows("UPDATE contact_scan SET cursor=0 WHERE id=1");
+      throw error;
+    }
   }
   sync(owned: readonly string[], size = 100) {
     return this.transaction(() => {

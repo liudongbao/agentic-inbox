@@ -50,9 +50,12 @@ export default {
 		}
 		assert.equal(await stub.moveEmail("editable", "trash"), true); // Existing dedicated draft action remains supported.
 
+        await stub.createEmail('inbox',{id:'auto-json',subject:'System notice',sender:'robot@example.net',recipient:mailbox,date:'2026-12-01T05:00:00Z',body:'Synthetic',raw_headers:JSON.stringify([{key:'Auto-Submitted',value:'auto-replied'}])},[]);
         await stub.syncContacts();
         const contacts=await stub.listContacts({});
         assert.ok(contacts.contacts.some(c=>c.email==='sender@example.net'));
+        assert.ok(!contacts.contacts.some(c=>c.email==='robot@example.net'));
+        assert.ok(!contacts.contacts.some(c=>c.email===mailbox));
         assert.ok(contacts.contacts.some(c=>c.email==='customer@example.net'));
         assert.ok(!contacts.contacts.some(c=>c.email==='third@example.org'));
         const contact=contacts.contacts.find(c=>c.email==='customer@example.net')!;
