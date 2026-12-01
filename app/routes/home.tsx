@@ -178,7 +178,7 @@ export default function HomeRoute() {
 	const selectedIds = selectable.filter(account => selectedMailboxes.has(account.id)).map(account => account.id).sort();
 
 	return (
-		<div className="min-h-screen bg-kumo-recessed">
+		<div className="isolate min-h-screen bg-kumo-recessed">
 			<div className="mx-auto max-w-7xl px-4 py-7 md:px-6 md:py-10">
 				<div className="mb-6">
 					<div className="flex flex-wrap items-center justify-between gap-3">
