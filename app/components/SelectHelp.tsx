@@ -20,7 +20,7 @@ export default function SelectHelp({ children, text, className = "" }: { childre
       return element.props.children ? cloneElement(element, {}, describe(element.props.children)) : element;
     });
   }
-  return <div className={`flex min-w-0 items-end gap-1 ${className}`}>
+  return <div className={`flex min-w-0 items-center gap-1 ${className}`}>
     <div className="min-w-0 flex-1">{describe(children)}</div>
     <span id={id} className="sr-only">{text}</span>
     <Popover>
