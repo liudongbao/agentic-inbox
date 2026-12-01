@@ -13,3 +13,5 @@ The first production check remained at Loading, so the stable version was restor
 Production read-only checks verified automatic loading of existing Inbox and Sent messages, the advanced panel, mobile layout and the draft warning in the archive confirmation. All confirmations were cancelled; no production mail was bulk-modified. Existing bindings were compared for equality. DNS, Access, sending, routing, orders, notifications and billing were unchanged. No schema migration, new indexable page or sitemap change was needed.
 
 Subsequent receipt and guide commits only change documentation. Private runtime identifiers, accounts and production domains are omitted.
+
+A later report identified background checkboxes painting above confirmations. See the separate [stacking fix receipt](mail-modal-stacking-release.en.md). Current runtime source is 910ed62; this page preserves the earlier 99debe9 acceptance record.

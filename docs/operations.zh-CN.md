@@ -1,5 +1,7 @@
 # 使用部署、经验总结与注意事项
 
+[当前统一需求、状态与后续产品方案](product-requirements.zh-CN.md)
+
 简体中文 · [English](operations.en.md)
 
 ## 范围与状态

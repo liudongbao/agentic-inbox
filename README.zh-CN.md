@@ -1,6 +1,8 @@
 <!-- Modified from Cloudflare Agentic Inbox by the liudongbao fork. -->
 # Agentic Inbox 私有网页邮箱试点
 
+[产品需求与交付总表](docs/product-requirements.zh-CN.md)
+
 简体中文 · [English](README.md)
 
 本项目基于 [Cloudflare Agentic Inbox](https://github.com/cloudflare/agentic-inbox) 的固定提交 [48039bb](https://github.com/cloudflare/agentic-inbox/tree/48039bb6785af34e592c2966f87cde2b255c4c80)。这是独立维护的单运营者、多站点网页邮箱，使用 Cloudflare Workers、SQLite Durable Objects、R2、Email Routing 和 Email Sending。

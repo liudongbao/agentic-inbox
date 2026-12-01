@@ -1,6 +1,8 @@
 <!-- Modified from Cloudflare Agentic Inbox by the liudongbao fork. -->
 # Agentic Inbox — private mailbox pilot
 
+[Product requirements and delivery register](docs/product-requirements.en.md)
+
 [简体中文](README.zh-CN.md) · English
 
 A fork of [Cloudflare Agentic Inbox](https://github.com/cloudflare/agentic-inbox), based on [upstream commit `48039bb`](https://github.com/cloudflare/agentic-inbox/tree/48039bb6785af34e592c2966f87cde2b255c4c80). This edition is a single-operator webmail pilot for approved site mailboxes. It uses Cloudflare Workers, SQLite Durable Objects, R2, Email Routing and Email Sending.

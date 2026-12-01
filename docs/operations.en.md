@@ -1,5 +1,7 @@
 # Usage, deployment and lessons
 
+[Current requirements, delivery status and product decisions](product-requirements.en.md)
+
 [简体中文](operations.zh-CN.md) · English
 
 ## Scope and status
