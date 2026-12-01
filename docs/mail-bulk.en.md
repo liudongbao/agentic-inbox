@@ -27,3 +27,5 @@ Mobile checks cover selection, confirmation, cross-mailbox search, archiving, la
 Common read/unread/resolved/archive buttons open the final review directly. Other actions remain under More actions. Each bulk mutation keeps one informed confirmation. The top View mail button is an optional scroll shortcut, not a required loading step.
 
 “All mail” includes Inbox, Sent, Drafts, Archive, Trash, Spam and custom folders, with source folder badges in the list and confirmation. Drafts support read-state changes and export; generic moves skip drafts to preserve editing, and skipped items are not reported as completed. Advanced actions use a separate full-width panel with stacked mobile fields. Folder-list move controls and individual label/reminder dialogs also fit narrow screens.
+
+[All mail and layout release receipt](mail-all-mail-layout-release.en.md)
