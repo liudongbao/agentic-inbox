@@ -1,19 +1,21 @@
+import SelectHelp from "~/components/SelectHelp";
+import LanguageSwitch from "~/components/LanguageSwitch";
 import MailboxIdentityControl from "~/components/MailboxIdentityControl";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { Button, Dialog, Input, Tooltip } from "@cloudflare/kumo";
+import { Button, Dialog, Input, Tooltip, Select } from "@cloudflare/kumo";
 import { GearSixIcon, GlobeIcon, ListIcon, SlidersHorizontalIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
-import { useInboxLanguageControl } from "~/lib/inbox-locale";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { useMailDisplay } from "~/lib/mail-display";
 import { useUIStore } from "~/hooks/useUIStore";
 
 export default function Header() {
-	const { t, toggle } = useInboxLanguageControl();
+	const { t } = useInboxLocale();
 	const { density, readingPane, setDensity, setReadingPane } = useMailDisplay();
 	const [showDisplay, setShowDisplay] = useState(false);
 	const [searchQuery, setSearchQuery] = useState("");
@@ -139,26 +141,17 @@ export default function Header() {
 						<Dialog.Title className="mb-4 font-semibold">{t("Display settings", "显示设置")}</Dialog.Title>
 						<div className="space-y-4">
 							<MailboxIdentityControl />
-							<label className="grid gap-1.5 text-sm">
-								{t("List density", "列表密度")}
-								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={density} onChange={(event) => setDensity(event.target.value)}>
-									<option value="comfortable">{t("Comfortable", "舒适")}</option>
-									<option value="compact">{t("Compact", "紧凑")}</option>
-								</select>
-							</label>
-							<label className="grid gap-1.5 text-sm">
-								{t("Reading pane", "阅读窗")}
-								<select className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2" value={readingPane} onChange={(event) => setReadingPane(event.target.value)}>
-									<option value="right">{t("Right", "右侧")}</option>
-									<option value="bottom">{t("Below", "下方")}</option>
-									<option value="off">{t("Off", "关闭")}</option>
-								</select>
-							</label>
+							<SelectHelp text={t('Compact reduces spacing in message lists; comfortable adds space. It does not change your emails or the home card layout.','紧凑减少邮件列表间距，舒适增加留白；不修改邮件或首页卡片布局。')}> <Select className="w-full" label={t('List density','列表密度')} aria-label={t('List density','列表密度')} value={density} onValueChange={value=>{if(value)setDensity(value);}} renderValue={value=>value==='compact'?t('Compact','紧凑'):t('Comfortable','舒适')}>
+                                <Select.Option value="comfortable">{t('Comfortable','舒适')}</Select.Option><Select.Option value="compact">{t('Compact','紧凑')}</Select.Option>
+                            </Select> </SelectHelp>
+							<SelectHelp text={t('On wide screens, read beside or below the list, or open messages separately. Narrow screens use full-page reading to preserve space.','宽屏可在列表右侧、下方阅读，或关闭阅读窗单独打开邮件；窄屏采用整页阅读以保留空间。')}> <Select className="w-full" label={t('Reading pane','阅读窗')} aria-label={t('Reading pane','阅读窗')} value={readingPane} onValueChange={value=>{if(value)setReadingPane(value);}} renderValue={value=>value==='bottom'?t('Below','下方'):value==='off'?t('Off','关闭'):t('Right','右侧')}>
+                                <Select.Option value="right">{t('Right','右侧')}</Select.Option><Select.Option value="bottom">{t('Below','下方')}</Select.Option><Select.Option value="off">{t('Off','关闭')}</Select.Option>
+                            </Select> </SelectHelp>
 						</div>
 						<div className="mt-5 flex justify-end"><Button variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
 					</Dialog>
 				</Dialog.Root>
-				<Button variant="ghost" size="sm" onClick={toggle} aria-label={t("Switch language to Chinese", "切换为英文")}>{t("中文", "English")}</Button>
+				<LanguageSwitch />
 				<Button variant="ghost" shape="square" size="sm"
 					icon={<GlobeIcon size={17} />}
 					aria-label={t("Search all mailboxes", "搜索所有邮箱")}

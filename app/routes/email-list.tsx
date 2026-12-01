@@ -1,3 +1,4 @@
+import SelectHelp from "~/components/SelectHelp";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
@@ -427,12 +428,12 @@ export default function EmailListRoute() {
 								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
 								<div role="group" aria-label={t("Move selected conversations", "移动所选会话")} className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
 									<span className="text-sm">{t("Destination folder", "目标文件夹")}</span>
-								<select className="min-h-10 min-w-0 flex-1 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm sm:max-w-72" aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onChange={event => setMoveTo(event.target.value)} disabled={batchBusy}>
+								<SelectHelp className="min-w-0 flex-1 sm:max-w-80" text={t("Move to a folder in this mailbox. Sent and Drafts cannot be destinations; review selected messages before moving.","移到此邮箱的文件夹；已发送和草稿不能作为目标，移动前会预览选中邮件。")}> <select className="min-h-10 min-w-0 flex-1 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm sm:max-w-72" aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onChange={event => setMoveTo(event.target.value)} disabled={batchBusy}>
 									<option value="">{t("Choose folder", "选择文件夹")}</option>
 									{folders.filter((item) => item.id !== folder && item.id !== Folders.DRAFT && item.id !== Folders.SENT).map((item) => (
 										<option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</option>
 									))}
-								</select>
+								</select> </SelectHelp>
 								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
 								</div>
 							</>

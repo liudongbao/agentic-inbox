@@ -82,3 +82,5 @@ See [the pilot notes](docs/pilot-notes.md) for the verification history and curr
 - [Multi-site integration record](docs/multi-site-integration.en.md)
 
 - [Cross-mailbox bulk processing](docs/mail-bulk.en.md)
+
+[Display, language and contextual help (candidate)](docs/display-help.en.md)

@@ -1,3 +1,5 @@
+import SelectHelp from "~/components/SelectHelp";
+import LanguageSwitch from "~/components/LanguageSwitch";
 import { mailboxDisplayName } from "../../shared/mail-identity";
 import MailboxIdentityControl from "~/components/MailboxIdentityControl";
 import { useMailDisplay } from "~/lib/mail-display";
@@ -22,7 +24,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router";
 import api from "~/services/api";
-import { useInboxAppearance, useInboxLanguageControl } from "~/lib/inbox-locale";
+import { useInboxAppearance, useInboxLocale } from "~/lib/inbox-locale";
 import {
 	useCreateMailbox,
 	useDeleteMailbox,
@@ -40,7 +42,7 @@ export function meta() {
 export default function HomeRoute() {
 	const toastManager = useKumoToastManager();
 	const { mailboxIdentity } = useMailDisplay();
-	const { t, toggle } = useInboxLanguageControl();
+	const { t } = useInboxLocale();
 	const { appearance, saveAppearance } = useInboxAppearance();
 	const { data: mailboxes = [], refetch: refetchMailboxes, isFetched: mailboxesFetched, isError: mailboxesFailed } = useMailboxes();
 	const createMailbox = useCreateMailbox();
@@ -156,12 +158,11 @@ export default function HomeRoute() {
 
 	const isConfigured = emailAddresses.length > 0;
 	const accounts = isConfigured
-		? emailAddresses.map((addr) => ({
-				id: addr,
-				email: addr,
-				name: mailboxDisplayName(mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase()) ?? { email: addr }),
-			}))
-		: mailboxes.map(mailbox => ({ ...mailbox, name: mailboxDisplayName(mailbox) }));
+		? emailAddresses.map((addr) => {
+                const stored=mailboxes.find(mailbox=>mailbox.email.toLowerCase()===addr.toLowerCase());
+                return {id:addr,email:addr,name:mailboxDisplayName(stored??{email:addr}),nameUnavailable:stored?.nameUnavailable??false};
+            })
+        : mailboxes.map(mailbox => ({ ...mailbox, name: mailboxDisplayName(mailbox) }));
 
 	const existingIds = new Set(mailboxes.map((mailbox) => mailbox.id));
 	const inboxQueries = useQueries({
@@ -194,15 +195,16 @@ export default function HomeRoute() {
 								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
 								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
-							<RouterLink to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
+							
 							<MailboxIdentityControl compact />
-							<select aria-label={t("Appearance", "外观")} className="min-h-9 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm" value={appearance} onChange={e=>saveAppearance(e.target.value)}>
-                                <option value="system">{t("System theme", "跟随系统")}</option><option value="light">{t("Light", "浅色")}</option><option value="dark">{t("Dark", "深色")}</option>
-                            </select>
+							<SelectHelp text={t('Follow system uses the device color scheme. Light and dark override it in this browser only.','跟随系统采用设备的外观；浅色和深色在当前浏览器单独保存。')}> <Select size="sm" aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance} renderValue={value=>value==='dark'?t('Dark','深色'):value==='light'?t('Light','浅色'):t('System theme','跟随系统')}>
+                                <Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option><Select.Option value="light">{t("Light", "浅色")}</Select.Option><Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
+                            </Select> </SelectHelp>
+                            <RouterLink to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
 							<RouterLink className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-kumo-link hover:bg-kumo-tint" to="/search">
 								<MagnifyingGlassIcon size={16} />{t("Search mailboxes", "搜索邮箱")}
 							</RouterLink>
-							<Button variant="ghost" size="sm" onClick={toggle} aria-label={t("Switch language to Chinese", "切换为英文")}>{t("中文", "English")}</Button>
+							<LanguageSwitch />
 						</div>
 						{!isConfigured && (
 							<Button
@@ -215,8 +217,8 @@ export default function HomeRoute() {
 
 				</div>
 
-				{mailboxesFailed && <p role="alert" className="mb-3 text-sm">{t("Mailbox details could not be loaded. Refresh before relying on name-only mode.","邮箱名称资料加载失败，请刷新后再使用仅名称模式。")}</p>}
-                {mailboxIdentity !== 'address' && accounts.length>0 && accounts.every(account=>account.name===account.email) && <p className="mb-2 text-sm text-kumo-subtle">{t("No separate names are set. Add a display name in each mailbox's Settings; until then its address is shown.","尚未设置独立名称。可在各邮箱设置中填写显示名称，未设置时显示完整地址。")}</p>}
+				{(mailboxesFailed || accounts.some(account=>account.nameUnavailable)) && <p role="alert" className="mb-3 text-sm">{t("Some mailbox names could not be read. Addresses remain available; refresh to retry names.","部分邮箱名称读取失败，仍可使用完整地址；刷新可重试读取名称。")}</p>}
+                {mailboxIdentity !== 'address' && accounts.length>0 && accounts.every(account=>account.name===account.email) && !accounts.some(account=>account.nameUnavailable) && <p className="mb-2 text-sm text-kumo-subtle">{t("No separate names are set. Add a display name in each mailbox's Settings; until then its address is shown.","尚未设置独立名称。可在各邮箱设置中填写显示名称，未设置时显示完整地址。")}</p>}
                 {!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
 					<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={batchExecuting} checked={selectedIds.length === selectable.length} ref={node => { if (node) node.indeterminate = selectedIds.length > 0 && selectedIds.length < selectable.length; }} onChange={event => setSelectedMailboxes(event.target.checked ? new Set(selectable.map(account => account.id)) : new Set())} />{t("Select all mailboxes", "全选邮箱")}</label>
 					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`View mail in ${selectedIds.length} mailboxes`, `查看 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
@@ -247,7 +249,8 @@ export default function HomeRoute() {
                                             <div className="min-w-0 break-words text-sm font-semibold leading-5 text-kumo-default [overflow-wrap:anywhere]">{mailboxIdentity === "address" || account.name===account.email ? <AddressText address={account.email}/> : account.name}</div>
                                             {mailboxIdentity === "both" && account.name !== account.email && <div className="mt-0.5 break-words text-sm leading-5 text-kumo-subtle [overflow-wrap:anywhere]"><AddressText address={account.email}/></div>}
                                         </div>
-                                        {(hasUnread || (account.pending ?? 0) > 0 || typeof account.unread !== 'number') ? <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-kumo-subtle">
+                                        {(hasUnread || (account.pending ?? 0) > 0 || typeof account.unread !== 'number' || account.nameUnavailable) ? <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4 text-kumo-subtle">
+                                            {account.nameUnavailable && <span>{t("Name unavailable", "名称读取失败")}</span>}
                                             {hasUnread && <Badge variant="primary">{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>}
                                             {typeof account.unread !== 'number' && <span>{account.countFailed ? t("Unread unavailable", "未读数不可用") : t("Checking unread", "正在读取未读数")}</span>}
                                             {(account.pending ?? 0) > 0 && <span className="font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>}
@@ -328,7 +331,7 @@ export default function HomeRoute() {
 								<span className="text-sm text-kumo-subtle">@</span>
 								{domains.length > 1 ? (
 									<div className="flex-1">
-							<Select
+							<SelectHelp text={t('Choose an already configured domain. Creating a mailbox does not purchase a domain or configure its DNS.','选择已有配置的域名；创建邮箱不会购买域名或配置 DNS。')}> <Select
 								aria-label={t("Domain", "域名")}
 								value={selectedDomain}
 								onValueChange={(value) => {
@@ -340,7 +343,7 @@ export default function HomeRoute() {
 													{d}
 												</Select.Option>
 											))}
-										</Select>
+										</Select> </SelectHelp>
 									</div>
 								) : (
 									<span className="text-sm text-kumo-subtle">

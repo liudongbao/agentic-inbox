@@ -91,3 +91,5 @@ Access 托管的登录页和网页邮箱是两个界面；邮箱中的语言选�
 这属于双语指导文字，不是原生验证码控件整体汉化或语言切换。组织共用登录展示会沿用这些通用提示；组织名、Logo、颜色、访问策略、会话和套餐不变。说明以“使用邮箱验证码登录时”开头，不假定其他登录方式必须使用验证码。
 
 [基础登录样式](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/)可以配置标题与说明。[HTML/Liquid 自定义模板](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/)要求另行付费的 Zero Trust 套餐，且认证控件仍由 Cloudflare 管理；本轮未升级套餐。保存后已有会话仍正常进入邮箱，没有强制退出用户来测试新的验证码页面。
+
+[显示、语言与选项说明（候选）](display-help.zh-CN.md)

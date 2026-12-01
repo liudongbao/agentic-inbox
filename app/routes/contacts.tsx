@@ -1,8 +1,10 @@
+import SelectHelp from "~/components/SelectHelp";
+import LanguageSwitch from "~/components/LanguageSwitch";
 import { Button, Dialog, Loader } from "@cloudflare/kumo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useMailboxes } from "~/queries/mailboxes";
-import { useInboxLocale, useInboxLanguageControl } from "~/lib/inbox-locale";
+import { useInboxLocale } from "~/lib/inbox-locale";
 import { contactsApi, type ContactHistoryMail } from "~/services/api";
 import {
   contactEmail,
@@ -43,7 +45,6 @@ function download(text: string, type: string, name: string) {
 }
 
 export default function ContactsRoute() {
-  const { toggle } = useInboxLanguageControl();
   const { locale, folderLabel } = useInboxLocale();
   const t = useCallback(
     (en: string, zh: string) => (locale === "zh-CN" ? zh : en),
@@ -330,9 +331,7 @@ export default function ContactsRoute() {
         <Link to="/" className="rounded p-2 underline">
           ← {t("Mailboxes", "邮箱")}
         </Link>
-        <button onClick={toggle} className="rounded p-2 underline">
-          {t("简体中文", "English")}
-        </button>
+        <LanguageSwitch />
       </header>
       <main className="mx-auto max-w-7xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -373,7 +372,7 @@ export default function ContactsRoute() {
             aria-label={t("Contacts", "联系人")}
           >
             <div className="grid gap-3 rounded-lg border border-kumo-line p-3">
-              <label className="grid gap-1 text-sm">
+              <SelectHelp text={t('All-mailbox view keeps separate records per mailbox; editing affects only the selected mailbox.','全部邮箱视图仍按邮箱分别保存资料；编辑只影响所选邮箱。')}> <label className="grid gap-1 text-sm">
                 {t("Mailbox scope", "邮箱范围")}
                 <select
                   className={field}
@@ -391,7 +390,7 @@ export default function ContactsRoute() {
                     </option>
                   ))}
                 </select>
-              </label>
+              </label> </SelectHelp>
               <label className="grid gap-1 text-sm">
                 {t("Search address, name or company", "搜索地址、姓名或公司")}
                 <input
@@ -401,7 +400,7 @@ export default function ContactsRoute() {
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <label className="grid gap-1 text-sm">
+                <SelectHelp text={t('Recent includes observed correspondents awaiting review. Saved and favorites are manual choices, not verified customer identities.','最近往来包含待整理的联系人；保存和收藏由你确认，不代表已核实客户身份。')}> <label className="grid gap-1 text-sm">
                   {t("View", "分类")}
                   <select
                     className={field}
@@ -420,8 +419,8 @@ export default function ContactsRoute() {
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="grid gap-1 text-sm">
+                </label> </SelectHelp>
+                <SelectHelp text={t('Filters contact tags. These are separate from message labels and apply only to the contact record in this mailbox.','按联系人标签筛选；它与邮件标签分开，只作用于当前邮箱的联系人资料。')}> <label className="grid gap-1 text-sm">
                   {t("Tag", "标签")}
                   <select
                     className={field}
@@ -433,9 +432,9 @@ export default function ContactsRoute() {
                       <option key={v}>{v}</option>
                     ))}
                   </select>
-                </label>
+                </label> </SelectHelp>
               </div>
-              <label className="grid gap-1 text-sm">
+              <SelectHelp text={t('Changes display order only. Favorites sort first by default; no email or contact is modified.','仅调整展示顺序；默认收藏优先，再按最近联系排列，不修改邮件或联系人。')}> <label className="grid gap-1 text-sm">
                 {t("Sort", "排序")}
                 <select
                   className={field}
@@ -453,7 +452,7 @@ export default function ContactsRoute() {
                   </option>
                   <option value="name">{t("Name", "姓名")}</option>
                 </select>
-              </label>
+              </label> </SelectHelp>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={reload} disabled={busy}>
                   {t("Refresh", "刷新")}
@@ -823,7 +822,7 @@ export default function ContactsRoute() {
                   {detail && (
                     <p className="break-all font-semibold">{detail.email}</p>
                   )}
-                  <label className="grid gap-1 text-sm">
+                  <SelectHelp text={t('Select the mailbox that owns this contact. Existing records stay in their original mailbox; sending uses the chosen mailbox address.','选择保存此联系人的邮箱；已有资料仍属于原邮箱，写信使用选定的邮箱地址。')}> <label className="grid gap-1 text-sm">
                     {t("Edit only this mailbox", "仅编辑这个邮箱的资料")}
                     <select
                       className={field}
@@ -837,7 +836,7 @@ export default function ContactsRoute() {
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </label> </SelectHelp>
                   {input(t("Email address", "邮箱地址"), "email", 254)}
                   {input(t("Name", "姓名"), "name", 120)}
                   {input(t("Company", "公司"), "company", 160)}
@@ -1029,7 +1028,7 @@ export default function ContactsRoute() {
             )}{" "}
             {imports?.length} {t("rows", "条")}
           </p>
-          <label className="grid gap-1">
+          <SelectHelp text={t('Import merges contacts into this mailbox after preview. Maximum 1 MiB and 500 rows; existing notes are preserved.','预览确认后合并到此邮箱；CSV 最多 1 MiB、500 行，已有备注保留。')}> <label className="grid gap-1">
             {t("Destination mailbox", "目标邮箱")}
             <select
               className={field}
@@ -1042,7 +1041,7 @@ export default function ContactsRoute() {
                 </option>
               ))}
             </select>
-          </label>
+          </label> </SelectHelp>
           <ul className="my-3 max-h-48 overflow-auto">
             {imports?.map((c, i) => (
               <li key={i} className="break-all border-b border-kumo-line py-2">

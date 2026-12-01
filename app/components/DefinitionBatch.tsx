@@ -18,6 +18,7 @@ export function useDefinitionBatch(
   items: Definition[],
   refresh: () => Promise<unknown>,
   externalBusy = false,
+  onCompleted?: (ids: string[], action: DefinitionAction) => void,
 ) {
   const { t } = useInboxLocale();
   const [selected, setSelected] = useState(new Map<string, Definition>()),
@@ -27,7 +28,8 @@ export function useDefinitionBatch(
     } | null>(null);
   const [busy, setBusy] = useState(false),
     [results, setResults] = useState<{ name: string; status: string }[]>([]),
-    [warning, setWarning] = useState("");
+    [warning, setWarning] = useState(""),
+    [requiresRefresh, setRequiresRefresh] = useState(false);
   const generation = useRef(0);
   useEffect(() => {
     generation.current++;
@@ -35,6 +37,7 @@ export function useDefinitionBatch(
     setPreview(null);
     setResults([]);
     setBusy(false);
+    setRequiresRefresh(false);
     return () => {
       generation.current++;
     };
@@ -58,13 +61,31 @@ export function useDefinitionBatch(
                 "Failed or unconfirmed; check before retrying",
                 "失败或结果未确认，重试前先核对",
               );
+  const refreshList = async () => {
+    const active = generation.current;
+    try {
+      await refresh();
+      if (active !== generation.current) return;
+      setRequiresRefresh(false);
+      setWarning("");
+    } catch {
+      if (active !== generation.current) return;
+      setRequiresRefresh(true);
+      setWarning(
+        t(
+          "Refresh failed; reload this page before continuing.",
+          "刷新失败，请重新载入此页再继续。",
+        ),
+      );
+    }
+  };
   const checkbox = (item: Definition) => (
     <input
       className="shrink-0"
       type="checkbox"
       aria-label={`${t("Select", "选择")} ${title(item)}`}
       checked={selected.has(item.id)}
-      disabled={busy || externalBusy}
+      disabled={busy || externalBusy || requiresRefresh}
       onChange={(e) =>
         setSelected((old) => {
           const next = new Map(old);
@@ -88,7 +109,7 @@ export function useDefinitionBatch(
               checked={
                 items.length > 0 && items.every((item) => selected.has(item.id))
               }
-              disabled={busy || externalBusy}
+              disabled={busy || externalBusy || requiresRefresh}
               onChange={(e) =>
                 setSelected(
                   e.target.checked
@@ -108,14 +129,18 @@ export function useDefinitionBatch(
             <>
               <Button
                 size="sm"
-                disabled={!selected.size || busy || externalBusy}
+                disabled={
+                  !selected.size || busy || externalBusy || requiresRefresh
+                }
                 onClick={() => choose("enable")}
               >
                 {t("Enable selected", "启用选中规则")}
               </Button>
               <Button
                 size="sm"
-                disabled={!selected.size || busy || externalBusy}
+                disabled={
+                  !selected.size || busy || externalBusy || requiresRefresh
+                }
                 onClick={() => choose("disable")}
               >
                 {t("Disable selected", "停用选中规则")}
@@ -124,7 +149,7 @@ export function useDefinitionBatch(
           )}
           <Button
             size="sm"
-            disabled={!selected.size || busy || externalBusy}
+            disabled={!selected.size || busy || externalBusy || requiresRefresh}
             onClick={() => choose("delete")}
           >
             {t("Delete selected", "删除选中项")}
@@ -139,16 +164,7 @@ export function useDefinitionBatch(
           <Button
             size="sm"
             disabled={busy || externalBusy}
-            onClick={() =>
-              void refresh().catch(() =>
-                setWarning(
-                  t(
-                    "Refresh failed; reload this page before continuing.",
-                    "刷新失败，请重新载入此页再继续。",
-                  ),
-                ),
-              )
-            }
+            onClick={() => void refreshList()}
           >
             {t("Refresh list", "刷新列表")}
           </Button>
@@ -158,6 +174,15 @@ export function useDefinitionBatch(
         <p role="alert" className="text-sm">
           {warning}
         </p>
+      )}
+      {requiresRefresh && items.length === 0 && (
+        <Button
+          size="sm"
+          disabled={busy || externalBusy}
+          onClick={() => void refreshList()}
+        >
+          {t("Refresh list", "刷新列表")}
+        </Button>
       )}
       {!!results.length && (
         <div
@@ -252,6 +277,8 @@ export function useDefinitionBatch(
                         action: snapshot.action,
                         expected,
                       });
+                      if (result.status === "ok")
+                        onCompleted?.([expected.id], snapshot.action);
                       output.push({
                         name: title(expected),
                         status: result.status,
@@ -272,15 +299,8 @@ export function useDefinitionBatch(
                         .map((v) => [v.id, v]),
                     ),
                   );
-                  setPreview(null);
-                  await refresh().catch(() =>
-                    setWarning(
-                      t(
-                        "Refresh failed; reload this page before continuing.",
-                        "刷新失败，请重新载入此页再继续。",
-                      ),
-                    ),
-                  );
+                  await refreshList();
+                  if (id === generation.current) setPreview(null);
                 } finally {
                   if (id === generation.current) setBusy(false);
                 }
@@ -293,5 +313,5 @@ export function useDefinitionBatch(
       </Dialog.Root>
     </>
   );
-  return { toolbar, checkbox, busy };
+  return { toolbar, checkbox, busy, locked: busy || requiresRefresh };
 }

@@ -9,8 +9,9 @@ const {listMailboxes}=await import('../.wrangler/mailbox-list-fixture.mjs?'+Date
 import { createServer } from "vite";
 const addresses = Array.from({length:16},(_,i)=>`contact@site-${String(i+1).padStart(2,"0")}.example`);
 addresses[12]='contact@a-very-long-business-domain.example';addresses[13]='submissions@another-long-service.example';
+let failNameRead=false,armDefinitionRefreshFailure=false,definitionRefreshFailed=false;
 const mailboxSettings=new Map(addresses.map((box,i)=>[box,{fromName:i===0?'Support Team':i===1?'Administration':i===15?'':`Site ${i+1} inbox`} ]));
-const mailboxBucket={list:async()=>({objects:addresses.map(a=>({key:`mailboxes/${a}.json`})),truncated:false}),get:async(key)=>({json:async()=>mailboxSettings.get(key.slice('mailboxes/'.length,-'.json'.length))})};
+const mailboxBucket={list:async()=>({objects:addresses.map(a=>({key:`mailboxes/${a}.json`})),truncated:false}),get:async(key)=>{if(failNameRead&&key.includes(addresses[15]))throw Error('Synthetic name failure');return {json:async()=>mailboxSettings.get(key.slice('mailboxes/'.length,-'.json'.length))};}};
 const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
  {id:"alpha",subject:`Alpha mailbox ${index+1}`,sender:"sender@example.net",recipient:address,folder_id:"inbox",thread_id:"alpha-thread",read:false,starred:false,attachments:[{id:"proof",filename:"proof.txt",mimetype:"text/plain",size:13}],body:"<p>Synthetic proof</p>"},
  {id:"beta",subject:`Beta mailbox ${index+1}`,sender:"other@example.net",recipient:address,folder_id:"inbox",thread_id:"beta-thread",read:false,starred:false,attachments:[],body:"<p>Synthetic proof</p>"},
@@ -37,6 +38,8 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  if(path==="/fixture/state")return json([...mail].map(([mailbox,emails])=>({mailbox,emails,support:[...support]})));
  if(path==="/fixture/control"&&method==="POST"){
   const value=await body(req);rejectBeta=!!value.rejectBeta;
+  if('failNameRead' in value)failNameRead=!!value.failNameRead;
+  if('definitionRefreshFailure' in value){armDefinitionRefreshFailure=!!value.definitionRefreshFailure;if(!armDefinitionRefreshFailure)definitionRefreshFailed=false;}
   if(value.newInbound){
    revisions.set(key(addresses[0],"alpha"),"new-inbound");
    if(!mail.get(addresses[0]).some(row=>row.id==="new-inbound"))mail.get(addresses[0]).push({...mail.get(addresses[0])[0],id:"new-inbound",subject:"Latest incoming outside the historical search",date:"2026-12-01T02:00:00Z",attachments:[]});
@@ -62,6 +65,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   return json(store.list({query:url.searchParams.get('query')??'',view:url.searchParams.get('view')??'active',tag:url.searchParams.get('tag')??'',page:Number(url.searchParams.get('page')??1),limit:100}));
  }
  if(sub==="folders")return json(Object.entries({inbox:"Inbox",sent:"Sent",draft:"Drafts",archive:"Archive",trash:"Trash",spam:"Spam",work:"Work"}).map(([id,name])=>({id,name,unreadCount:emails.filter(e=>e.folder_id===id&&!e.read).length,pendingCount:emails.filter(e=>e.folder_id===id&&(support.get(key(box,e.id))??"pending")==="pending").length})));
+ if(sub==='reply-templates'&&definitionRefreshFailed)return json({error:'Synthetic refresh failure'},503);
  if(sub==='reply-templates')return json([...(templates.get(box)?.values()??[])]);
  if(sub.startsWith('reply-templates/')){if(!templates.has(box))templates.set(box,new Map());const id=sub.split('/')[1];if(method==='PUT'){const value=await body(req);const item={...value,id};templates.get(box).set(id,item);return json(item);}if(method==='DELETE'){templates.get(box).delete(id);return ok();}}
  if(sub==='management'){
@@ -70,8 +74,9 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   if(Object.keys(actual).some(k=>JSON.stringify(actual[k])!==JSON.stringify(expected[k])))return json({status:'changed'});
   if(kind==='labels'&&[...(rules.get(box)?.values()??[])].some(r=>r.labelId===expected.id))return json({status:'referenced'});
   if(action==='delete')store.get(box).delete(expected.id);else store.get(box).set(expected.id,{...actual,enabled:action==='enable'});
-  return json({status:'ok'});
+  if(armDefinitionRefreshFailure)definitionRefreshFailed=true;return json({status:'ok'});
  }
+ if(sub==="organization"&&definitionRefreshFailed)return json({error:"Synthetic refresh failure"},503);
  if(sub==="organization")return json({labels:[...(labels.get(box)?.values()??[])],rules:[...(rules.get(box)?.values()??[])],businessDomains:[],personalDomains:[],customizedDomains:false});
  if(sub.startsWith("organization/labels/")||sub.startsWith("organization/rules/")){
   const store=sub.includes("/labels/")?labels:rules;

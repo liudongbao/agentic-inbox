@@ -1,3 +1,4 @@
+import SelectHelp from "~/components/SelectHelp";
 import {useDefinitionBatch} from "~/components/DefinitionBatch";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
@@ -50,14 +51,16 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 	const error = update.error instanceof ApiError ? update.error.message : null;
 	const labels = settings.data?.labels ?? [];
 	const rules = settings.data?.rules ?? [];
- const refreshDefinitions=async()=>{
-  const old=settings.data;await queryClient.invalidateQueries({queryKey:base});
-  const next=queryClient.getQueryData<Awaited<ReturnType<typeof api.getOrganization>>>([...base,'settings']);
-  if(old?.labels.some(item=>item.id===label.id)&&!next?.labels.some(item=>item.id===label.id))setLabel(freshLabel());
-  if(old?.rules.some(item=>item.id===rule.id)&&!next?.rules.some(item=>item.id===rule.id))setRule(freshRule());
- };
- const labelBatch=useDefinitionBatch(mailbox,'labels',labels,refreshDefinitions,update.isPending);
- const ruleBatch=useDefinitionBatch(mailbox,'rules',rules,refreshDefinitions,update.isPending);
+ const refreshDefinitions=()=>queryClient.invalidateQueries({queryKey:base},{throwOnError:true});
+ const labelBatch=useDefinitionBatch(mailbox,'labels',labels,refreshDefinitions,update.isPending,(ids)=>{
+  if(ids.includes(label.id))setLabel(freshLabel());
+  queryClient.setQueryData<Awaited<ReturnType<typeof api.getOrganization>>>([...base,'settings'],old=>old?{...old,labels:old.labels.filter(item=>!ids.includes(item.id))}:old);
+ });
+ const ruleBatch=useDefinitionBatch(mailbox,'rules',rules,refreshDefinitions,update.isPending,(ids,action)=>{
+  if(ids.includes(rule.id))setRule(freshRule());
+  queryClient.setQueryData<Awaited<ReturnType<typeof api.getOrganization>>>([...base,'settings'],old=>old?{...old,rules:action==='delete'?old.rules.filter(item=>!ids.includes(item.id)):old.rules.map(item=>ids.includes(item.id)?{...item,enabled:action==='enable'}:item)}:old);
+ });
+ const definitionsLocked=labelBatch.locked||ruleBatch.locked;
 
 	const selectedLabel = view.kind === "label" ? labels.find(({ id }) => id === view.id) : undefined;
 	const batch = useMailBatch((messages.data?.emails ?? []).map(email => ({ ...email, mailboxId: mailbox })), JSON.stringify([mailbox, view, page]));
@@ -93,7 +96,7 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 					: <><p className="mb-1 text-sm text-kumo-subtle">{t(`${messages.data.totalCount} messages`, `${messages.data.totalCount} 封邮件`)}</p>{messages.data.emails.map(renderMessage)}
 						{messages.data.totalCount > 25 && <MailPagination page={page} setPage={setPage} perPage={25} totalCount={messages.data.totalCount} />}</>}
 			</section> : settings.isPending ? <p role="status" className="p-4">{t("Loading…", "正在加载…")}</p>
-				: settings.isError ? <p role="alert" className="p-4">{t("Could not load mailbox settings.", "无法加载此邮箱的整理设置。")}</p>
+				: !settings.data ? <p role="alert" className="p-4">{t("Could not load mailbox settings.", "无法加载此邮箱的整理设置。")}</p>
 				: <div className="grid gap-6 p-4">
 					{update.isError && <p role="alert" className="text-kumo-danger">{error === "label_used_in_rule"
 						? t("Remove this label from its rules first.", "请先从相关规则中移除此标签。")
@@ -102,20 +105,20 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 					<section className="grid gap-2">
 						<h2 className="font-semibold">{t("Labels", "标签")}</h2>
 						<form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-							event.preventDefault();
+							event.preventDefault(); if(definitionsLocked)return;
 							const value = { ...label, name: label.name.trim() };
 							update.mutate(() => api.saveMailLabel(mailbox, value), { onSuccess: () => setLabel(freshLabel()) });
-						}}>
+						}}><fieldset disabled={definitionsLocked} className="contents">
 							<label className="grid flex-1 basis-40 gap-1 text-sm">{t("Label name", "标签名称")}
 								<input className={field} maxLength={60} value={label.name} onChange={(event) => setLabel({ ...label, name: event.target.value })} required />
 							</label>
-							<Button type="submit" size="sm" variant="primary" disabled={update.isPending || !label.name.trim()}>{labels.some(({ id }) => id === label.id) ? t("Save label", "保存标签") : t("Create label", "创建标签")}</Button>
-						</form>
+							<Button type="submit" size="sm" variant="primary" disabled={definitionsLocked || update.isPending || !label.name.trim()}>{labels.some(({ id }) => id === label.id) ? t("Save label", "保存标签") : t("Create label", "创建标签")}</Button>
+						</fieldset></form>
 						{labelBatch.toolbar}
 						{labels.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 border-b border-kumo-line pb-1">
 							{labelBatch.checkbox(item)}<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
-							<Button size="sm" variant="secondary" onClick={() => setLabel(item)}>{t("Rename", "重命名")}</Button>
-							<Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => {
+							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => setLabel(item)}>{t("Rename", "重命名")}</Button>
+							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (!window.confirm(t(`Delete “${item.name}” from this mailbox?`, `从此邮箱删除「${item.name}」标签？`))) return;
 								update.mutate(() => api.deleteMailLabel(mailbox, item.id), { onSuccess: () => { if (label.id === item.id) setLabel(freshLabel()); } });
 							}}>{t("Delete label", "删除标签")}</Button>
@@ -128,9 +131,9 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 							onSave={(domains) => update.mutate(() => api.saveCustomerDomains(mailbox, domains))} />
 						<p className="text-sm text-kumo-subtle">{t("Rules apply to new incoming mail for this address. A message can have several labels. The first matching customer category takes precedence.", "规则应用于发到此地址的新邮件。一封邮件可有多个标签，客户分类采用首条匹配规则。")}</p>
 						<form className="grid gap-3" onSubmit={(event) => {
-							event.preventDefault();
+							event.preventDefault(); if(definitionsLocked)return;
 							if (parsed.success) update.mutate(() => api.saveMailRule(mailbox, parsed.data), { onSuccess: () => setRule(freshRule()) });
-						}}>
+						}}><fieldset disabled={definitionsLocked} className="contents">
 							<div className="grid gap-2 sm:grid-cols-2">
 								<label className="grid gap-1 text-sm">{t("Sender domain", "发件人域名")}
 									<input className={field} placeholder="example.com" maxLength={253} value={rule.domain} onChange={(event) => setRule({ ...rule, domain: event.target.value })} />
@@ -138,13 +141,13 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 								<label className="grid gap-1 text-sm">{t("Subject contains", "主题包含")}
 									<input className={field} maxLength={160} value={rule.subject} onChange={(event) => setRule({ ...rule, subject: event.target.value })} />
 								</label>
-								<label className="grid gap-1 text-sm">{t("Apply label", "添加标签")}
+								<SelectHelp text={t('A matching rule adds this mailbox label to future incoming messages. Test run only previews historical matches.','规则命中时给后续来信添加此邮箱的标签；试运行仅预览历史命中，不修改旧邮件。')}> <label className="grid gap-1 text-sm">{t("Apply label", "添加标签")}
 									<select className={field} value={rule.labelId ?? ""} onChange={(event) => setRule({ ...rule, labelId: event.target.value || null })}>
 										<option value="">{t("None", "无")}</option>
 										{labels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
 									</select>
-								</label>
-								<label className="grid gap-1 text-sm">{t("Customer category", "客户分类")}
+								</label> </SelectHelp>
+								<SelectHelp text={t('Business or personal is an organizational hint, not identity verification. Rules only apply in this mailbox.','企业／个人是整理线索，不是身份核验；规则仅作用于此邮箱。')}> <label className="grid gap-1 text-sm">{t("Customer category", "客户分类")}
 									<select className={field} value={rule.segment ?? ""} onChange={(event) => {
 										const segment = event.target.value;
 										setRule({ ...rule, segment: segment === "business" || segment === "personal" ? segment : null });
@@ -153,7 +156,7 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 										<option value="business">{t("Business", "企业")}</option>
 										<option value="personal">{t("Personal", "个人")}</option>
 									</select>
-								</label>
+								</label> </SelectHelp>
 							</div>
 							<label className="flex items-center gap-2 text-sm">
 								<input type="checkbox" checked={rule.enabled} onChange={(event) => setRule({ ...rule, enabled: event.target.checked })} />
@@ -165,14 +168,14 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 								<Button type="submit" size="sm" variant="primary" disabled={!parsed.success || update.isPending}>{t("Save rule", "保存规则")}</Button>
 								{rules.some(({ id }) => id === rule.id) && <Button type="button" size="sm" variant="ghost" onClick={() => setRule(freshRule())}>{t("Cancel edit", "取消编辑")}</Button>}
 							</div>
-						</form>
+						</fieldset></form>
 						{ruleBatch.toolbar}
 						{rules.map((item) => <div className="flex flex-wrap items-center gap-2 border-b border-kumo-line py-1" key={item.id}>
 							{ruleBatch.checkbox(item)}<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
 								item.segment === "business" ? t("Business", "企业") : item.segment === "personal" ? t("Personal", "个人") : null].filter(Boolean).join(" · ")}</span>
 							<span className="text-sm text-kumo-subtle">{item.enabled ? t("Enabled", "已启用") : t("Disabled", "未启用")}</span>
-							<Button size="sm" variant="secondary" onClick={() => setRule(item)}>{t("Edit rule", "编辑规则")}</Button>
-							<Button size="sm" variant="ghost" disabled={update.isPending} onClick={() => {
+							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => setRule(item)}>{t("Edit rule", "编辑规则")}</Button>
+							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (window.confirm(t("Delete this mail rule?", "删除这条来信规则？"))) {
 									update.mutate(() => api.deleteMailRule(mailbox, item.id), { onSuccess: () => { if (rule.id === item.id) setRule(freshRule()); } });
 								}

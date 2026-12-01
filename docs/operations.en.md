@@ -91,3 +91,5 @@ The Cloudflare-hosted sign-in page is separate from webmail. The webmail languag
 This is bilingual guidance, not translated native controls or a language selector. The generic copy is shared by the organization's Access login presentation. Organization name, logo, colors, policies, sessions and plan are unchanged. The instructions explicitly apply to email-code sign-in rather than assuming every identity provider uses a code.
 
 [Basic login branding](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-login-page/) supports headings and instructions. [HTML/Liquid templates](https://developers.cloudflare.com/cloudflare-one/reusable-components/custom-pages/access-custom-pages/) require a separately paid Zero Trust plan and keep Cloudflare-owned authentication controls. No plan upgrade was made. The existing authenticated mailbox session remained usable; the operator was not logged out merely to test a new OTP page.
+
+[Display, language and contextual help (candidate)](display-help.en.md)

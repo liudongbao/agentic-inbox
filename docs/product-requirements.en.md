@@ -47,6 +47,8 @@ Current runtime source: `cc9238a7cd650420d040c98fc8eca8166e357375`; the precedin
 | UI-08 | Background checkboxes never cover a dialog | Fixed using page stacking isolation; production 132-message confirmation opened and cancelled | [modal receipt](mail-modal-stacking-release.en.md) |
 | UI-09 | Choose address/name/both; default to the complete address | Live; home cards/list and sidebar share a browser preference; missing names fall back to complete addresses | [Guide and acceptance](mail-identity.en.md) |
 | UI-10 | Identify correspondents by complete addresses throughout mail lists | Live; incoming senders and outgoing/draft recipients, including search, follow-up, organization and batch previews | [Guide and acceptance](mail-identity.en.md) |
+| UI-11 | Explain ambiguous dropdowns and controls | Candidate implemented; hover/focus/touch help, with critical constraints still visible; release pending | [Final interaction decisions](display-help.en.md) |
+| UI-12 | Target-language switch labels, localized themes and consistent controls | Candidate implemented and locally tested; same-version review/release pending | [Final interaction decisions](display-help.en.md) |
 | FIND-01 | Current/all-mailbox search, sender/date/attachment filters | Live; cross-mailbox results use bounded previews with full-result links and explicit failures | Search views |
 | FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Live; read is separate from resolved; new inbound reopens follow-up | Support view, operations |
 | ORG-01 | Mailbox-scoped labels, sender-domain/subject rules and business/personal classification | Live; custom labels and rules do not cross mailbox boundaries | Organization, pilot |
@@ -128,3 +130,7 @@ Update the affected IDs, fixed source and receipt links after each batch; mainta
 The initial register was documentation only; later identity and contact releases are now reflected here. Production AI/MCP remain off; no automatic group sending or real-order changes were introduced. Remaining bulk-management and site-specific evidence gaps stay explicit.
 
 Address-book implementation status: C-01..08 core capabilities and C-09 CSV preview import / CSV-vCard export are live. Exact-domain suggested contact tags are not automatically added; existing mail classification and manual contact tags remain available. vCard import is not provided; CSV covers import for this release. See the [address-book guide](contacts.en.md) for actual checks and limits.
+
+## Latest confirmed implementation archive (2026-12-01)
+
+See [compact cards and real names](compact-mailboxes.en.md), [definition batch management and concurrency guards](definition-bulk.en.md), and [language, defaults, contextual help and mobile behavior](display-help.en.md). These record implementation decisions; release receipts determine live status. Each subsequent batch must update this register, relevant bilingual guides and its code/acceptance version. Public records are redacted; deployment configuration stays private. BULK-06 definition-management work is now locally verified as a candidate, not yet released.

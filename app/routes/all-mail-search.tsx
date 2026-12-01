@@ -1,3 +1,4 @@
+import LanguageSwitch from "~/components/LanguageSwitch";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
@@ -76,7 +77,7 @@ export default function AllMailSearch() {
 	return (
 		<main className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:px-6 md:py-8">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-xl font-semibold">{t("Search all mailboxes", "搜索所有邮箱")}</h1>
+				<LanguageSwitch /><h1 className="text-xl font-semibold">{t("Search all mailboxes", "搜索所有邮箱")}</h1>
 				<Link className="text-sm text-kumo-link underline" to={activeMailbox ? `/mailbox/${encodeURIComponent(activeMailbox)}/emails/inbox` : "/"}>
 					{activeMailbox ? t("Back to current mailbox", "返回当前邮箱") : t("Back to mailboxes", "返回邮箱首页")}
 				</Link>

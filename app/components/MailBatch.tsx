@@ -1,3 +1,4 @@
+import SelectHelp from "~/components/SelectHelp";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button, Dialog, useKumoToastManager } from "@cloudflare/kumo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -156,14 +157,14 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 			</div>
 			{rows.length > 0 && advancedOpen && <div id={advancedId} role="group" aria-label={t("Additional batch actions", "更多批量操作")} className="mt-3 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
 				<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-				<label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Action", "操作")}
+				<SelectHelp className="flex-1" text={t('Choose an action, then review exact messages before confirming. Read and resolved are separate states; failed items are not automatically retried.','选择操作后先预览确切邮件再确认；已读与已处理不同，失败项不自动重试。')}> <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Action", "操作")}
 				<select className={field} disabled={busy || !!preview} aria-label={t("Batch action", "批量操作")} value={actions.some(([value]) => value === action) ? action : "read"} onChange={event => { setAction(event.target.value as Action); setTarget(""); }}>
 					{actions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-				</select></label>
-				{needsTarget && single && <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Destination", "目标")}<select className={field} value={target} disabled={busy || !!preview} aria-label={t("Batch destination", "批量目标")} onChange={event => setTarget(event.target.value)}>
+				</select></label> </SelectHelp>
+				{needsTarget && single && <SelectHelp className="flex-1" text={t('Folder and label destinations belong to the current mailbox. Drafts are skipped when moving and remain editable in Drafts.','文件夹和标签属于当前邮箱；移动时跳过草稿，草稿仍可在草稿箱编辑。')}> <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Destination", "目标")}<select className={field} value={target} disabled={busy || !!preview} aria-label={t("Batch destination", "批量目标")} onChange={event => setTarget(event.target.value)}>
 					<option value="">{t("Choose destination", "选择目标")}</option>
 					{action === "move" ? folders.data?.filter(folder => !["sent", "draft"].includes(folder.id)).map(folder => <option key={folder.id} value={folder.id}>{folderLabel(folder.id, folder.name)}</option>) : organization.data?.labels.map(label => <option key={label.id} value={label.id}>{label.name}</option>)}
-				</select></label>}
+				</select></label> </SelectHelp>}
 				{action === "snooze" && <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-72">{t("Reminder time (device timezone)", "提醒时间（设备时区）")}<input className={field} type="datetime-local" value={due} disabled={busy || !!preview} onInput={event => setDue(event.currentTarget.value)} onChange={event => setDue(event.target.value)} /></label>}
 				<Button size="sm" variant="primary" disabled={busy || !!preview || !actions.some(([value]) => value === action) || (needsTarget && (!single || !validTarget)) || (action === "snooze" && !(new Date(due).getTime() > Date.now()))} onClick={() => void prepare()}>{t("Review: ", "预览：")}{actions.find(([value]) => value === action)?.[1]}</Button>
 				</div>

@@ -18,6 +18,7 @@ export interface MailboxSettings {
 }
 
 export interface Mailbox {
+	nameUnavailable?: boolean;
 	id: string;
 	email: string;
 	name: string;

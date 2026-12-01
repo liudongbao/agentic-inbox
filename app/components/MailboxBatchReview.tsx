@@ -1,3 +1,4 @@
+import SelectHelp from "~/components/SelectHelp";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button } from "@cloudflare/kumo";
@@ -58,13 +59,13 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 	return <section className="mb-4 rounded-xl border border-kumo-brand bg-kumo-base p-3" aria-label={t("Cross-mailbox batch", "跨邮箱批量处理")}>
 		<div className="flex flex-wrap items-center gap-3">
 			<strong className="text-sm">{t(`${mailboxes.length} mailboxes selected`, `已选 ${mailboxes.length} 个邮箱`)}</strong>
-			<label className="flex flex-wrap items-center gap-2 text-sm">{t("Message scope", "邮件范围")}
+			<SelectHelp text={t('All mail includes Sent, Drafts, Archive, Trash, Spam and custom folders. Inbox scope excludes them. Each complete batch is limited to 200 messages.','全部邮件包含已发送、草稿、归档、回收站、垃圾邮件及自建文件夹；收件箱范围不含这些文件夹。每批最多 200 封，加载不完整时不能执行。')}> <label className="flex flex-wrap items-center gap-2 text-sm">{t("Message scope", "邮件范围")}
 				<select className="min-h-11 max-w-full rounded-md border border-kumo-line bg-kumo-base px-2" value={source} disabled={batch.busy} onChange={event => { generation.current++; controller.current?.abort(); setSource(event.target.value); setRows([]); setLoaded(false); setError(""); }}>
 					<option value="all">{t("All mail", "全部邮件")}</option>
 					<option value="inbox">{t("Inbox messages", "收件箱邮件")}</option><option value="unread">{t("Unread inbox messages", "收件箱未读邮件")}</option>
 					<option value="pending">{t("Needs reply", "待回复会话中的当前邮件")}</option><option value="waiting">{t("Waiting for customer", "等对方会话中的当前邮件")}</option><option value="done">{t("Resolved", "已处理会话中的当前邮件")}</option>
 				</select>
-			</label>
+			</label> </SelectHelp>
 			<Button variant="secondary" loading={loading} disabled={loading || batch.busy} onClick={() => void load()}>{t("Refresh", "刷新")}</Button>
 		</div>
 		<p className="my-2 text-sm text-kumo-subtle">{t("Messages load automatically. Select messages and an action below. Maximum 200 per batch; sent mail and drafts are excluded from inbox scope.", "邮件自动加载，勾选后选择操作即可。每批最多 200 封，收件箱范围不含已发送和草稿。")}</p>

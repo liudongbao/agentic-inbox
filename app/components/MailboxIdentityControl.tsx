@@ -1,3 +1,6 @@
+import SelectHelp from "~/components/SelectHelp";
+import { Select } from "@cloudflare/kumo";
+import { useId } from "react";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { useMailDisplay } from "~/lib/mail-display";
 export default function MailboxIdentityControl({
@@ -7,31 +10,41 @@ export default function MailboxIdentityControl({
 }) {
   const { t } = useInboxLocale();
   const { mailboxIdentity, setMailboxIdentity } = useMailDisplay();
+  const descriptionId = useId();
+  const choices = [
+    { value: "address", label: t("Address only", "仅邮箱地址") },
+    { value: "name", label: t("Name only", "仅邮箱名称") },
+    { value: "both", label: t("Name and address", "名称＋地址") },
+  ];
+  const hint = t(
+    "Mailbox names come from Settings; missing names use the address.",
+    "邮箱名称来自邮箱设置；未设置时显示完整地址。",
+  );
   return (
-    <label
-      className={
-        compact
-          ? "flex min-w-0 items-center gap-1 text-sm"
-          : "grid min-w-0 gap-1 text-sm"
-      }
-    >
-      <span className={compact ? "sr-only" : ""}>
-        {t("Mailbox identity", "邮箱身份显示")}
-      </span>
-      <select
-        title={t(
-          "Mailbox names come from Settings; missing names use the address.",
-          "邮箱名称来自邮箱设置；未设置时显示完整地址。",
-        )}
+    <div className="min-w-0" title={hint}>
+      <SelectHelp text={t('Changes mailbox labels only, not sender identity. Names come from mailbox Settings; missing names use the full address. Preferences are saved in this browser.','只改变邮箱的展示，不改变发件身份；名称来自邮箱设置，未设置时显示完整地址。偏好保存在当前浏览器。')}> <Select
+        className={compact ? undefined : "w-full"}
+        size={compact ? "sm" : "base"}
+        label={compact ? undefined : t("Mailbox identity", "邮箱身份显示")}
         aria-label={t("Mailbox identity", "邮箱身份显示")}
-        className="min-h-9 max-w-full rounded-md border border-kumo-line bg-kumo-base px-2"
+        aria-describedby={descriptionId}
         value={mailboxIdentity}
-        onChange={(event) => setMailboxIdentity(event.target.value)}
+        onValueChange={(value) => {
+          if (value) setMailboxIdentity(value);
+        }}
+        renderValue={(value) =>
+          choices.find((item) => item.value === value)?.label ?? ""
+        }
       >
-        <option value="address">{t("Address only", "仅邮箱地址")}</option>
-        <option value="name">{t("Name only", "仅邮箱名称")}</option>
-        <option value="both">{t("Name and address", "名称＋地址")}</option>
-      </select>
-    </label>
+        {choices.map((item) => (
+          <Select.Option key={item.value} value={item.value}>
+            {item.label}
+          </Select.Option>
+        ))}
+      </Select> </SelectHelp>
+      <span className="sr-only" id={descriptionId}>
+        {hint}
+      </span>
+    </div>
   );
 }

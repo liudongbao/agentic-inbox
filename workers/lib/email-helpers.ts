@@ -35,7 +35,7 @@ export function getMailboxStub(
 /**
  * List all mailboxes from R2 bucket metadata.
  */
-export async function listMailboxes(bucket: R2Bucket): Promise<{id:string;email:string;name:string}[]> {
+export async function listMailboxes(bucket: R2Bucket): Promise<{id:string;email:string;name:string;nameUnavailable?:boolean}[]> {
  const keys:string[]=[];let cursor:string|undefined;
  do {
   const page=await bucket.list({prefix:'mailboxes/',...(cursor?{cursor}:{})});
@@ -44,13 +44,18 @@ export async function listMailboxes(bucket: R2Bucket): Promise<{id:string;email:
   if(next&&next===cursor)throw Error('Mailbox pagination did not advance');
   cursor=next;
  }while(cursor);
- const result:{id:string;email:string;name:string}[]=new Array(keys.length);let index=0;
+ const result:{id:string;email:string;name:string;nameUnavailable?:boolean}[]=new Array(keys.length);let index=0;
  await Promise.all(Array.from({length:Math.min(4,keys.length)},async()=>{
   while(index<keys.length){
    const current=index++,key=keys[current],id=key.slice('mailboxes/'.length,-'.json'.length);
-   const object=await bucket.get(key);const settings=object?await object.json<{fromName?:unknown}>():null;
-   const name=typeof settings?.fromName==='string'?settings.fromName.trim():'';
-   result[current]={id,email:id,name:name||id};
+   try {
+    const object=await bucket.get(key);if(!object)throw Error('Mailbox settings unavailable');
+    const settings=await object.json<unknown>();
+    if(!settings||typeof settings!=='object'||Array.isArray(settings))throw Error('Invalid mailbox settings');
+    const fromName=(settings as {fromName?:unknown}).fromName;
+    if(fromName!==undefined&&typeof fromName!=='string')throw Error('Invalid mailbox name');
+    result[current]={id,email:id,name:(typeof fromName==='string'?fromName.trim():'')||id};
+   }catch{result[current]={id,email:id,name:id,nameUnavailable:true};}
   }
  }));
  return result;

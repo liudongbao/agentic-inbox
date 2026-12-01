@@ -30,7 +30,7 @@ export function applyDefinitionChange(
     values = [expected.name];
   } else throw Error("invalid_definition");
   if (action !== "delete" && kind !== "rules") throw Error("invalid_action");
-  const where = `id=? AND ${fields.map((f) => `${f} IS ?`).join(" AND ")}`;
+  const where = `id=? AND ${fields.map((f) => `${f} COLLATE BINARY IS ?`).join(" AND ")}`;
   const args = [expected.id, ...values];
   if (
     !sql.exec(`SELECT id FROM ${table} WHERE ${where}`, ...args).toArray()

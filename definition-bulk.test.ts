@@ -5,7 +5,7 @@ import { applyDefinitionChange } from "./workers/lib/definition-bulk";
 const setup = () => {
   const db = new DatabaseSync(":memory:");
   db.exec(`PRAGMA foreign_keys=ON;
-CREATE TABLE mail_labels(id TEXT PRIMARY KEY,name TEXT);
+CREATE TABLE mail_labels(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE);
 CREATE TABLE mail_rules(id TEXT PRIMARY KEY,domain TEXT,subject TEXT,label_id TEXT REFERENCES mail_labels(id) ON DELETE RESTRICT,segment TEXT,enabled INTEGER);
 CREATE TABLE mail_label_assignments(label_id TEXT REFERENCES mail_labels(id) ON DELETE CASCADE,email_id TEXT);
 CREATE TABLE reply_templates(id TEXT PRIMARY KEY,name TEXT,body TEXT);
@@ -128,5 +128,27 @@ test("same definition IDs in another mailbox stay isolated", () => {
   } finally {
     a.db.close();
     b.db.close();
+  }
+});
+
+test("a case-only concurrent rename is a changed snapshot under the real NOCASE schema", () => {
+  const { db, sql } = setup();
+  try {
+    db.exec("DELETE FROM mail_rules");
+    db.exec("UPDATE mail_labels SET name='important' WHERE id='label'");
+    assert.equal(
+      applyDefinitionChange(sql, {
+        kind: "labels",
+        action: "delete",
+        expected: { id: "label", name: "Important" },
+      }),
+      "changed",
+    );
+    assert.equal(
+      db.prepare("SELECT name FROM mail_labels").get()?.name,
+      "important",
+    );
+  } finally {
+    db.close();
   }
 });
