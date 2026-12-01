@@ -21,3 +21,5 @@
 批量预览不采用逐行 ID 绑定，以免触及 [Cloudflare SQL 参数上限](https://developers.cloudflare.com/durable-objects/platform/limits/#sql-storage-limits)。本机模拟与 Workerd 测试不代表已批量操作生产客户邮件。
 
 手机端复核包括选择、确认框、跨邮箱搜索、归档、标签、提醒及取消提醒。下载文件需实际检查；不能仅凭界面提示证明已保存。无新增可索引页面或 sitemap 变更。
+
+[发布回执](mail-bulk-release.zh-CN.md)

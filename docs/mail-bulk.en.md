@@ -8,7 +8,7 @@ Actions include read/unread, star/unstar, resolved/needs-reply/waiting, archive,
 
 Read and resolved are separate states. Ordinary actions affect selected messages; follow-up state affects their conversations. The confirmation also shows latest incoming messages hidden by a search or label. Writes use the inbound revision obtained with the displayed list. A newer arrival rejects the update. Missing revision evidence also fails closed.
 
-Each item gets one attempt. Results name successes and failures; failed items remain selected where still visible. There is no automatic retry. Identical message IDs in separate mailboxes stay separate. Dashboard results reload after changes. Downloads produce one ZIP with mailbox directories and a shared 32 MiB limit. “Download started” acknowledges the browser request rather than claiming the file was saved.
+Each item gets one attempt. Results show the success count and identify failed items; failed items remain selected where still visible. There is no automatic retry. Identical message IDs in separate mailboxes stay separate. Dashboard results reload after changes. Downloads produce one ZIP with mailbox directories and a shared 32 MiB limit. “Download started” acknowledges the browser request rather than claiming the file was saved.
 
 The existing folder list retains its conversation-aware, folder-scoped batch runner. No bulk sending, order resending, mailbox-account deletion, permanent purge or routing edits were added. Sending providers, AI, MCP, notification recipients and domain settings are unchanged.
 
@@ -21,3 +21,5 @@ The existing folder list retains its conversation-aware, folder-scoped batch run
 The revision lookup uses a JSON ID array rather than one SQL binding per row, respecting the [Cloudflare SQL parameter limit](https://developers.cloudflare.com/durable-objects/platform/limits/#sql-storage-limits). Synthetic and local Workerd results do not claim that customer mail was processed in production.
 
 Mobile checks cover selection, confirmation, cross-mailbox search, archiving, labels and reminder creation/cancellation. Download validation also checks the saved file. No indexable pages or sitemap dates are added.
+
+[Release evidence](mail-bulk-release.en.md)
