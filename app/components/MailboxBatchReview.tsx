@@ -1,3 +1,4 @@
+import { correspondenceAddresses } from "../../shared/mail-identity";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button } from "@cloudflare/kumo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -73,7 +74,7 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 		{loaded && loadedScope === scope && !visibleRows.length && <p role="status" className="text-sm">{t("No messages in this scope.", "所选范围没有邮件。")}</p>}
 		{batch.toolbar}
 		<ul className="max-h-80 overflow-y-auto divide-y divide-kumo-line">{visibleRows.map(row => <li key={JSON.stringify([row.mailboxId, row.id])} className="flex items-center">
-			{batch.checkbox(row)}<Link className="min-w-0 flex-1 break-words py-2 text-sm hover:underline" to={`/mailbox/${encodeURIComponent(row.mailboxId)}/search?${new URLSearchParams({ q: `subject:"${row.subject.replaceAll('"', '')}"`, open: row.id })}`}><span className="block break-all text-kumo-subtle">{row.mailboxId}{source === "all" && row.folder_id && <span className="ml-2 inline-block rounded border border-kumo-line px-1.5 py-0.5 text-xs text-kumo-default">{folderLabel(row.folder_id, row.folder_name ?? row.folder_id)}</span>}</span>{row.subject || t("(No subject)", "（无主题）")}</Link>
+			{batch.checkbox(row)}<Link className="min-w-0 flex-1 break-words py-2 text-sm hover:underline" to={`/mailbox/${encodeURIComponent(row.mailboxId)}/search?${new URLSearchParams({ q: `subject:"${row.subject.replaceAll('"', '')}"`, open: row.id })}`}><span className="block break-all text-kumo-subtle">{row.mailboxId}{source === "all" && row.folder_id && <span className="ml-2 inline-block rounded border border-kumo-line px-1.5 py-0.5 text-xs text-kumo-default">{folderLabel(row.folder_id, row.folder_name ?? row.folder_id)}</span>}</span><span className="block break-all">{t("Correspondent: ", "联系人：")}{correspondenceAddresses({ ...row, sender: row.sender ?? "", recipient: row.recipient ?? "" }, row.mailboxId) || t("No recipients", "尚未填写收件人")}</span>{row.subject || t("(No subject)", "（无主题）")}</Link>
 		</li>)}</ul>
 	</section>;
 }

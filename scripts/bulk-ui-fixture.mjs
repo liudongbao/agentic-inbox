@@ -10,6 +10,7 @@ const mail = new Map(addresses.map((address,index)=>[address,index<2 ? [
 ].map(row=>({date:"2026-12-01T01:00:00Z",...row})):[]]));
 const support=new Map(),revisions=new Map(),labels=new Map(),rules=new Map(),assigned=new Map(),reminders=new Map();
 const key=(box,id)=>JSON.stringify([box,id]);
+support.set(key(addresses[0],"sent"),"waiting");
 const body=async req=>{const parts=[];for await(const part of req)parts.push(part);return JSON.parse(Buffer.concat(parts).toString()||"{}");};
 let rejectBeta=false;
 const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlewares.use(async(req,res,next)=>{
@@ -43,7 +44,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   if(method==="DELETE"){store.get(box).delete(sub.split("/")[2]);return ok();}
  }
  const paged=rows=>{rows=rows.map(row=>({...row,support_revision:revisions.get(key(box,row.id))??row.id}));const size=Number(url.searchParams.get("limit")??25),page=Number(url.searchParams.get("page")??1);return {emails:rows.slice((page-1)*size,page*size),totalCount:rows.length};};
- if(sub==="support")return json(paged(emails.filter(e=>!["trash","draft","spam","sent"].includes(e.folder_id)&&(support.get(key(box,e.id))??"pending")===url.searchParams.get("state"))));
+ if(sub==="support")return json(paged(emails.filter(e=>!["trash","draft","spam"].includes(e.folder_id)&&(support.get(key(box,e.id))??"pending")===url.searchParams.get("state"))));
  if(sub==="search"||sub==="emails")return json(paged(emails.filter(e=>
   (!url.searchParams.get("folder")||e.folder_id===url.searchParams.get("folder"))&&
   (!url.searchParams.has("is_read")||e.read===(url.searchParams.get("is_read")==="true"))&&

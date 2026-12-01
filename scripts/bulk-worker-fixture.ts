@@ -29,6 +29,12 @@ export default {
 		assert.equal((labeled.emails[0] as { support_revision: string }).support_revision, "new");
 		const preview = await stub.previewMailRule(mailbox, { id: label.id, domain: "example.net", subject: "Fixture 99", labelId: label.id, segment: null, enabled: false }, 1);
 		assert.equal((preview.emails[0] as { support_revision: string }).support_revision, "new");
+		await stub.createEmail("sent", { id: "identity-sent", subject: "Customer reply", sender: mailbox, recipient: "customer@example.net", date: "2026-12-01T03:00:00Z", body: "Reply" }, []);
+		await stub.setEmailLabel("identity-sent", label.id, true);
+		const sentLabel = (await stub.listOrganizedMessages(label.id, 1, mailbox)).emails.find(row => row.id === "identity-sent");
+		assert.equal(sentLabel?.recipient, "customer@example.net");
+		assert.equal(sentLabel?.folder_id, "sent");
+		assert.equal(sentLabel?.direction, "outgoing");
 		assert.equal(await stub.moveEmail("missing", "archive", true), false);
 		assert.equal(await stub.moveEmail("message-0", "archive", true), true);
 		assert.equal((await stub.getEmail("message-0"))?.folder_id, "archive");

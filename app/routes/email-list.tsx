@@ -498,7 +498,7 @@ export default function EmailListRoute() {
 												<span
 													className={`min-w-0 break-all whitespace-normal text-sm ${hasUnread(email) ? "font-semibold text-kumo-default" : "text-kumo-strong"}`}
 												>
-													{correspondenceAddresses(email, mailboxId, folder)}
+													{correspondenceAddresses(email, mailboxId, folder) || t("No recipients", "尚未填写收件人")}
 												</span>
 												{email.customer_segment && (
 													<span className="shrink-0">

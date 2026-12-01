@@ -22,10 +22,14 @@ export function parseAddressList(value: string): ParsedAddress[] {
  return result;
 }
 export const addressList=(value:string)=>parseAddressList(value).map(item=>item.email).join(", ");
-export function correspondenceAddresses(email:{ sender:string; recipient:string; folder_id?:string|null; participants?:string }, mailbox?:string, folder?:string) {
+export function correspondenceAddresses(email:{ sender:string; recipient:string; folder_id?:string|null; direction?: string|null; participants?:string }, mailbox?:string, folder?:string) {
  const context=folder??email.folder_id;
- if(context==="sent"||context==="draft")return addressList(email.recipient||email.sender);
+ if(context==="sent"||context==="draft"||email.direction==="outgoing"||(email.direction==null&&mailbox&&addressList(email.sender).toLowerCase()===mailbox.toLowerCase()))return addressList(email.recipient);
  const all=parseAddressList(email.participants||email.sender);
  const external=mailbox?all.filter(item=>item.email.toLowerCase()!==mailbox.toLowerCase()):all;
  return (external.length?external:all).map(item=>item.email).join(", ");
+}
+
+export function mailboxDisplayName(mailbox:{ email:string; name?:string|null; settings?:{fromName?:string|null} }) {
+ return mailbox.settings?.fromName?.trim() || mailbox.name?.trim() || mailbox.email;
 }

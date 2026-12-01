@@ -122,7 +122,7 @@ export default function AllMailSearch() {
 								{batch.checkbox({ ...email, mailboxId })}
 								<Link className="grid min-w-0 flex-1 gap-1 px-4 py-2 hover:bg-kumo-tint md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" to={`${path}?${new URLSearchParams({ q: query, open: email.id })}`}>
 									<span className="truncate">{email.subject || t("(No subject)", "（无主题）")}</span>
-									<span className="min-w-0 break-all text-sm text-kumo-subtle">{correspondenceAddresses(email, mailboxId)}</span>
+									<span className="min-w-0 break-all text-sm text-kumo-subtle">{correspondenceAddresses(email, mailboxId) || t("No recipients", "尚未填写收件人")}</span>
 									<time className="text-sm text-kumo-subtle" dateTime={email.date}>{formatListDate(email.date)}</time>
 								</Link>
 							</li>)}

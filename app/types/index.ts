@@ -26,6 +26,7 @@ export interface Mailbox {
 
 export interface Email {
 	support_revision?: string | null;
+	direction?: "incoming" | "outgoing" | null;
 	id: string;
 	customer_segment?: "business" | "personal" | null;
 	thread_id?: string | null;

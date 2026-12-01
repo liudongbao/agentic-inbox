@@ -733,7 +733,7 @@ export class MailboxDO extends DurableObject<Env> {
 			AND (?1 = '' OR (instr(sender, '@') > 1 AND lower(substr(trim(sender), instr(trim(sender), '@') + 1)) = ?1))
 			AND (?2 = '' OR instr(lower(subject), lower(?2)) > 0)`;
 		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n ${where}`, rule.domain, rule.subject, mailbox).one().n;
-		const emails = sql.exec<{ id: string; sender: string; subject: string; date: string }>(`SELECT id, sender, subject, date ${where} ORDER BY date DESC, id DESC LIMIT 25 OFFSET ?4`,
+		const emails = sql.exec<{ id: string; sender: string; recipient: string; folder_id: string; direction: string|null; subject: string; date: string }>(`SELECT id, sender, recipient, folder_id, direction, subject, date ${where} ORDER BY date DESC, id DESC LIMIT 25 OFFSET ?4`,
 			rule.domain, rule.subject, mailbox, (page - 1) * 25).toArray();
 		return { emails: this.#withSupportRevisions(emails, mailbox), totalCount };
 	}
@@ -743,9 +743,9 @@ export class MailboxDO extends DurableObject<Env> {
 		const source = labelId
 			? "JOIN mail_label_assignments a ON a.email_id = e.id WHERE a.label_id = ?1"
 			: "JOIN mail_reminders a ON a.anchor_id = e.id WHERE ?1 IS NULL AND e.folder_id = 'inbox'";
-		const fields = "e.id, e.sender, e.subject, e.date";
+		const fields = "e.id, e.sender, e.recipient, e.folder_id, e.direction, e.subject, e.date";
 		const totalCount = sql.exec<{ n: number }>(`SELECT count(*) AS n FROM emails e ${source}`, labelId).one().n;
-		const emails = sql.exec<{ id: string; sender: string; subject: string; date: string }>(`SELECT ${fields}${labelId ? "" : ", a.due_at AS dueAt"} FROM emails e ${source}
+		const emails = sql.exec<{ id: string; sender: string; recipient: string; folder_id: string; direction: string|null; subject: string; date: string }>(`SELECT ${fields}${labelId ? "" : ", a.due_at AS dueAt"} FROM emails e ${source}
 			ORDER BY ${labelId ? "e.date DESC" : "a.due_at ASC"}, e.id DESC LIMIT 25 OFFSET ?2`, labelId, (page - 1) * 25).toArray();
 		return { emails: this.#withSupportRevisions(emails, mailboxId), totalCount };
 	}

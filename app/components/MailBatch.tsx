@@ -7,7 +7,7 @@ import { applyFollowupSnapshot, batchKey, runBatchItems } from "~/lib/mail-bulk-
 import { downloadAcrossMailboxes } from "~/lib/mailbox-batch";
 import api from "~/services/api";
 
-export type BatchMessage = { mailboxId: string; id: string; subject: string; sender?: string; support_revision?: string | null; folder_id?: string | null; folder_name?: string };
+export type BatchMessage = { mailboxId: string; id: string; subject: string; sender?: string; recipient?: string; direction?: string|null; support_revision?: string | null; folder_id?: string | null; folder_name?: string };
 type Action = "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "inbox" |
 	"pending" | "waiting" | "done" | "move" | "label" | "unlabel" | "snooze" | "wake" | "export" | "attachments";
 type Snapshot = Awaited<ReturnType<typeof api.getSupportState>> | undefined;

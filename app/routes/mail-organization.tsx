@@ -1,4 +1,4 @@
-import { addressList } from "../../shared/mail-identity";
+import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
 import MailPagination from "~/components/MailPagination";
 import { Button } from "@cloudflare/kumo";
@@ -57,7 +57,7 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 			className="grid min-w-0 w-full gap-1 px-3 py-2 text-left hover:bg-kumo-tint">
 			<strong className="break-words text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
 			<span className="flex flex-wrap gap-x-2 break-all text-xs text-kumo-subtle">
-				<span className="break-all">{addressList(email.sender)}</span>
+				<span className="break-all">{correspondenceAddresses(email, mailbox) || t("No recipients", "尚未填写收件人")}</span>
 				{Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()}>{date.toLocaleString(locale)}</time>}
 				{email.dueAt != null && email.dueAt <= Date.now() && <strong>{t("Due", "已到提醒时间")}</strong>}
 			</span>

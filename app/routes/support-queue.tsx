@@ -1,4 +1,4 @@
-import { addressList } from "../../shared/mail-identity";
+import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import MailPagination from "~/components/MailPagination";
@@ -46,7 +46,7 @@ export default function SupportQueueRoute() {
 					: data.emails.map((email) => <div key={email.id} className="flex items-center border-b border-kumo-line">{batch.checkbox({ ...email, mailboxId: mailboxId! })}<button type="button" onClick={() => selectEmail(email.id)}
 						className="grid w-full min-w-0 gap-1 px-4 py-2 text-left hover:bg-kumo-tint">
 						<span className="flex min-w-0 justify-between gap-2 text-sm">
-							<span className="min-w-0 break-all">{addressList(email.sender)}</span>
+							<span className="min-w-0 break-all">{correspondenceAddresses(email, mailboxId) || t("No recipients", "尚未填写收件人")}</span>
 							<time className="shrink-0 text-kumo-subtle" dateTime={email.date}>{formatListDate(email.date)}</time>
 						</span>
 						<strong className="truncate text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>

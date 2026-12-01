@@ -1,3 +1,4 @@
+import { mailboxDisplayName } from "../../shared/mail-identity";
 import { useMailDisplay } from "~/lib/mail-display";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
@@ -116,17 +117,7 @@ export default function Sidebar() {
 		}
 	};
 
-	const displayName = useMemo(() => {
-		if (!currentMailbox) return mailboxId?.split("@")[0] || t("Mailbox", "邮箱");
-		// Prefer settings.fromName > name > local part of email
-		if (currentMailbox.settings?.fromName) {
-			return currentMailbox.settings.fromName;
-		}
-		if (currentMailbox.name && currentMailbox.name !== currentMailbox.email) {
-			return currentMailbox.name;
-		}
-		return currentMailbox.email.split("@")[0] || currentMailbox.name;
-	}, [currentMailbox, mailboxId]);
+	const displayName = mailboxDisplayName(currentMailbox ?? { email: mailboxId ?? t("Mailbox", "邮箱") });
 
 	const handleNavClick = () => {
 		// Close mobile sidebar on navigation
@@ -152,7 +143,7 @@ export default function Sidebar() {
 					<div className="text-base font-semibold text-kumo-default break-all">
 						{mailboxIdentity === "address" ? currentMailbox?.email || mailboxId : displayName}
 					</div>
-					{mailboxIdentity === "both" && <div className="break-all text-sm text-kumo-subtle mt-0.5">
+					{mailboxIdentity === "both" && displayName !== (currentMailbox?.email || mailboxId) && <div className="break-all text-sm text-kumo-subtle mt-0.5">
 						{currentMailbox?.email || mailboxId}
 					</div>}
 				</div>

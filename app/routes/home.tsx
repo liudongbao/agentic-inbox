@@ -1,3 +1,4 @@
+import { mailboxDisplayName } from "../../shared/mail-identity";
 import MailboxIdentityControl from "~/components/MailboxIdentityControl";
 import { useMailDisplay } from "~/lib/mail-display";
 import MailboxBatchReview from "~/components/MailboxBatchReview";
@@ -156,9 +157,9 @@ export default function HomeRoute() {
 		? emailAddresses.map((addr) => ({
 				id: addr,
 				email: addr,
-				name: mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase())?.settings?.fromName || mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase())?.name || addr,
+				name: mailboxDisplayName(mailboxes.find(mailbox => mailbox.email.toLowerCase() === addr.toLowerCase()) ?? { email: addr }),
 			}))
-		: mailboxes;
+		: mailboxes.map(mailbox => ({ ...mailbox, name: mailboxDisplayName(mailbox) }));
 
 	const existingIds = new Set(mailboxes.map((mailbox) => mailbox.id));
 	const inboxQueries = useQueries({
@@ -251,7 +252,7 @@ export default function HomeRoute() {
 											</span>
 										</div>
 										<div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm text-kumo-subtle">
-											{mailboxIdentity === "both" && <span className="min-w-0 break-all">{account.email}</span>}
+											{mailboxIdentity === "both" && account.name !== account.email && <span className="min-w-0 break-all">{account.email}</span>}
 											{typeof account.pending === "number" && account.pending > 0 && (
 												<span className="shrink-0 font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>
 											)}
