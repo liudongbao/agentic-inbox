@@ -2,6 +2,9 @@
 
 [Current requirements, delivery status and product decisions](product-requirements.en.md)
 
+
+[Address book, history and portability](contacts.en.md)
+
 [简体中文](operations.zh-CN.md) · English
 
 ## Scope and status

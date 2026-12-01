@@ -2,6 +2,9 @@
 
 [当前统一需求、状态与后续产品方案](product-requirements.zh-CN.md)
 
+
+[地址簿、历史与资料迁移](contacts.zh-CN.md)
+
 简体中文 · [English](operations.en.md)
 
 ## 范围与状态

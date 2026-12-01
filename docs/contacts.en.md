@@ -1,6 +1,6 @@
 # Address book and correspondence
 
-[简体中文](contacts.zh-CN.md) · Status: implemented candidate, not released.
+[简体中文](contacts.zh-CN.md) · Status: live. Runtime source `cc9238a7cd650420d040c98fc8eca8166e357375`, released on 2026-12-01 at 22:00 Asia/Shanghai after an independent fixed-version review.
 
 Open Address book from home for all mailboxes, or from a mailbox sidebar for that mailbox. Valid correspondents enter Recent / review automatically; saving moves them into Saved. An address can have separate site records. Editing targets one explicit mailbox; history defaults to the current mailbox and can switch to all mailboxes.
 
@@ -18,4 +18,12 @@ Export selected records as CSV or vCard; without selection, export all current r
 
 Implementation reuses each mailbox's Durable Object SQLite with additive migration 13. Existing mail tables, sending and authentication policies stay intact. An indexing failure does not change an accepted/stored send into a failure; a failed live index rewinds the scan cursor so bounded scans can recover even a reused SQLite rowid. Rolling back the runtime retains the contact tables. Contact data, original mail, personal addresses and production configuration must never enter this public repository.
 
-Candidate checks: local SQLite idempotency, system/owned-address exclusion, metadata/hidden-state preservation, collection control, exact history, historical Trash/Spam scope, revision conflicts and import merging; CSV formula/Unicode/quote cases and vCard line breaks; real local workerd migration/RPC; browser editing, tags, hide/restore, cross-mailbox history and 390px compose initiation. Production evidence must be recorded separately.
+Candidate checks: local SQLite idempotency, system/owned-address exclusion, metadata/hidden-state preservation, collection control, exact history, historical Trash/Spam scope, revision conflicts and import merging; CSV formula/Unicode/quote cases and vCard line breaks; real local workerd migration/RPC; browser editing, tags, hide/restore, cross-mailbox history and 390px compose initiation. Actual production readback is recorded in the following section, separately from local results.
+
+## Production readback and limits
+
+The production browser retained all 17 existing mailbox options. One representative mailbox discovered two owned external correspondents; history showed 22 current-mailbox links by default and 108 across all mailboxes, without loading errors. Details worked at 390px without horizontal overflow. No mail was sent, order changed or real customer profile edited for acceptance. All 28 local regressions and real local workerd checks passed.
+
+A real local CSV import previewed two rows and preserved existing names and notes. The browser download event was not confirmed; internal download-page inspection was blocked by protocol policy and was not bypassed. Export content has roundtrip/injection tests, not a claimed browser-file comparison. Actual 200%/400% zoom could not be confirmed: shortcuts produced no observable change and native window inspection timed out. The 390px check is not a substitute for actual zoom.
+
+Low-frequency limits: a hand-authored CSV tag beginning with `[` but not valid JSON is rejected; literal apostrophe-prefixed formula-shaped values may be ambiguous with safety prefixes and need preview review. There is no vCard import; previewed CSV import plus both export formats covers this release's portability goal.

@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source: `1512dd4d5bfbfa1b3978562bef9440a1046a1b4a`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
+Current runtime source: `cc9238a7cd650420d040c98fc8eca8166e357375`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
 
 ## 2. Requirements and current status
 
@@ -57,11 +57,11 @@ Current runtime source: `1512dd4d5bfbfa1b3978562bef9440a1046a1b4a`; the precedin
 | BULK-03 | All mail covers every folder type | Live; 200-message bound and complete-load guard; generic moves skip editable drafts | All-mail receipt |
 | BULK-04 | Attachment ZIP and standard .eml export | Live; mailbox/message directories and 32 MiB bound; reconstructed MIME is not an original signed raw message | Bulk guide, pilot |
 | BULK-05 | Print preview and quick forwarding with optional original removal | Single-message tools live; removal means Trash after accepted submission; generic bulk forwarding is not provided yet | Operations, reader tools |
-| BULK-06 | Batch management wherever multiple items share an action | Main mail-result surfaces covered; bulk rule/label definitions, templates and future contacts still require work | Code audit / future batches |
+| BULK-06 | Batch management wherever multiple items share an action | Main mail results and contact lists covered; bulk rule/label definitions and templates remain pending | Code audit / future batches |
 | ORDER-01 | Replace old-provider delivery, download links, ZIP replacement and operational notifications | Existing adapters and migration batches; actual per-site status/legacy retention belongs to private inventory | Integration, lessons |
 | ORDER-02 | Distinguish submitted/delivered/bounced/unknown and show replacement history | Unified projection and some adapters live; support-mail receipts do not prove a valid paid-order replacement | Order view, integration |
 | ORDER-03 | Duplicate guards, preserved uncertainty and current order/file authorization checks | Backend safeguards implemented; read-only adapters cannot request replacement; real acceptance remains per application | Lessons, business receipts |
-| CONTACT-01 | Automatically save customer addresses, labels, first/last contact and complete history | Planned new contact layer; section 6 is not an implemented address book | Section 6 |
+| CONTACT-01 | Save correspondents, tags, first/last contact and complete history | Live; mailbox-scoped profiles and exact-address history, with all-mailbox viewing; download/actual-zoom limits are recorded | [Address book](contacts.en.md) |
 | OPEN-01 | Public fork, provenance, fixes and bilingual usage/deployment lessons | Established; production domains/accounts/secrets excluded; old immutable links cannot be guaranteed erased | README, operations |
 | OPEN-02 | Contribute reliable upstream patches without directly editing upstream | [PR #93](https://github.com/cloudflare/agentic-inbox/pull/93) already open, checked 2026-12-01; future patches need overlap checks and independent validation | Section 7 |
 | DOC-01 | One comprehensive requirements/status/product document, maintained on GitHub | This document and its Chinese version fill that gap; linked from README and guides | This document |
@@ -86,7 +86,7 @@ Use configured mailbox names with an address fallback, without changing actual o
 
 Acceptance targets and scope: same-name cross-domain addresses, multiple recipients, old mail, preference persistence, both languages, 320/390px, keyboard access, modal stacking and retained selection. **Live.** See the [identity guide and acceptance](mail-identity.en.md) for actual local and production checks; the target list does not imply every item was checked in production.
 
-## 6. Address book: product logic learned from established mail
+## 6. Address book: live capabilities and product decisions
 
 The objective is customer context and retrieval, using a lightweight contact layer over existing stored mail. No new paid service, external synchronization or separate CRM is required.
 
@@ -109,11 +109,11 @@ These are references. The following rules are our design choices, not claims tha
 | C-06 | Bulk tagging, favorite, hide/restore and export; query/sort/filter | Selected records only; partial failures visible; deleting a contact does not delete mail; backfill does not instantly resurrect hidden contacts |
 | C-07 | Recipient autocomplete and compose from the contact card | Full address visible before confirmation; keep the chosen sender mailbox, disambiguate multiple sites; no automatic/group sending |
 | C-08 | Collection switch, system/bounce/spam exclusions, manual entry and portable data | Do not scrape arbitrary addresses from bodies or collect owned addresses as customers; no external contact sync; existing authentication applies |
-| C-09 | CSV/vCard export, followed by previewed imports and duplicate resolution | Later batch; dependable export first; no silent overwrites or executable CSV formulas |
+| C-09 | CSV/vCard export, followed by previewed imports and duplicate resolution | CSV preview import and CSV/vCard export are live; vCard import is not provided, with export/roundtrip limits in the guide |
 
-Sequence: C-01..05 for customer records/history; C-06..08 for efficient organization and compose; C-09 for portability. Incremental loading avoids manual collection per mailbox. Global views only aggregate approved mailboxes; original site context remains attached and writes execute in the owning mailbox. Contact data/history must never enter public GitHub.
+Implementation sequence used: C-01..05 for customer records/history; C-06..08 for efficient organization and compose; C-09 for portability. Incremental loading avoids manual collection per mailbox. Global views only aggregate approved mailboxes; original site context remains attached and writes execute in the owning mailbox. Contact data/history must never enter public GitHub.
 
-**All contact requirements are planned, not implemented.** Existing search and labels are reusable components, not proof of an address book. Storage changes should be minimal/additive, with backfill, rollback and old-version compatibility checks.
+**Core address-book capabilities are live.** Migration 13 adds per-mailbox tables and retains runtime rollback. Actual checks and unverified boundaries are in the address-book guide; reused search/labels are not new work.
 
 ## 7. Upstream contribution route
 
@@ -125,4 +125,6 @@ Prioritize independent compose/reply attachment uploads and forward preservation
 
 Update the affected IDs, fixed source and receipt links after each batch; maintain both languages. Distinguish automated tests, visual browser checks, production readback, external receipt and order outcomes. Preserve cost/authentication/shared-credential boundaries. Use same-version independent review and retain bindings/data/rollback points.
 
-This documentation batch adds no contact database, production AI/MCP, group sending or real-order changes. Planned decisions and acceptance criteria must not be presented as shipped functionality.
+The initial register was documentation only; later identity and contact releases are now reflected here. Production AI/MCP remain off; no automatic group sending or real-order changes were introduced. Remaining bulk-management and site-specific evidence gaps stay explicit.
+
+Address-book implementation status: C-01..08 core capabilities and C-09 CSV preview import / CSV-vCard export are live. Exact-domain suggested contact tags are not automatically added; existing mail classification and manual contact tags remain available. vCard import is not provided; CSV covers import for this release. See the [address-book guide](contacts.en.md) for actual checks and limits.
