@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { MailboxDO } from "../workers/durableObject/index";
 import { saveClientReplyDraft } from "../workers/draft-pilot";
+import { hasMcpGrant, issueMcpGrant } from "../workers/mcp-access";
 import type { Env } from "../workers/types";
 export { MailboxDO };
 
@@ -18,6 +19,14 @@ export default {
 		assert.equal(await stub.claimScopedAiDraft("ai-test:" + rejected, 6), "ok");
 
 		const addresses = ["contact@draft.example", "admin@draft.example"];
+		const noAi = { MAILBOX: env.MAILBOX, EMAIL_ADDRESSES: addresses } as Env;
+		const firstGrant = await issueMcpGrant(noAi, addresses[0]);
+		assert.equal(await hasMcpGrant(noAi, addresses[0], null), false);
+		assert.equal(await hasMcpGrant(noAi, addresses[0], firstGrant.code), true);
+		assert.equal(await hasMcpGrant(noAi, addresses[1], firstGrant.code), false);
+		const secondGrant = await issueMcpGrant(noAi, addresses[1]);
+		assert.equal(await hasMcpGrant(noAi, addresses[0], firstGrant.code), false);
+		assert.equal(await hasMcpGrant(noAi, addresses[1], secondGrant.code), true);
 		for (const address of addresses) {
 			const draftStore = env.MAILBOX.get(env.MAILBOX.idFromName(address));
 			const sourceId = crypto.randomUUID();
@@ -28,7 +37,6 @@ export default {
 			}, []);
 			const original = await draftStore.getEmail(sourceId);
 			assert.ok(original);
-			const noAi = { MAILBOX: env.MAILBOX, EMAIL_ADDRESSES: addresses } as Env;
 			const saved = await saveClientReplyDraft(noAi, address, original, "<script>reply</script>\n正文");
 			const draft = await draftStore.getEmail(saved.draftId);
 			assert.equal(draft?.recipient, "sender@example.net");

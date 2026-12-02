@@ -1102,6 +1102,15 @@ export class MailboxDO extends DurableObject<Env> {
 		return rows.toArray().length === 1;
 	}
 
+	async issueMcpGrant(grant: { mailbox: string; digest: string; expiresAt: number }): Promise<void> {
+		await this.ctx.storage.put("operator-mcp-grant", grant);
+	}
+
+	async hasMcpGrant(mailbox: string, digest: string): Promise<boolean> {
+		const grant = await this.ctx.storage.get<{ mailbox: string; digest: string; expiresAt: number }>("operator-mcp-grant");
+		return !!grant && grant.mailbox === mailbox && grant.expiresAt > Date.now() && grant.digest === digest;
+	}
+
 	async claimScopedAiDraft(key: string, maximum: number): Promise<"ok" | "duplicate" | "limit"> {
 		const day = new Date().toISOString().slice(0, 10);
 		const start = "ai-draft-usage:" + day + ":";

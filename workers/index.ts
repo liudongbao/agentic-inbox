@@ -24,6 +24,7 @@ import { Folders } from "../shared/folders";
 import type { Env } from "./types";
 import { isActiveMailbox, requireActiveMailbox, requireMailbox, type MailboxContext } from "./lib/mailbox";
 import { customerDomains, mailLabel, organizationRule } from "../shared/mail-organization";
+import { issueMcpGrant, mcpEnabled } from "./mcp-access";
 import { classifyCustomer, configuredAutomation, runInboxAutomation } from "./inbox-automation";
 
 type AppContext = Context<MailboxContext>;
@@ -101,7 +102,17 @@ app.get("/api/v1/config", (c) => {
 	const domains = domainsRaw.split(",").map((d) => d.trim()).filter(Boolean);
 	const emailAddresses = c.env.EMAIL_ADDRESSES ?? [];
 	const orderMailMailbox = c.env.ORDER_MAIL_OPERATIONS ? c.env.ORDER_MAIL_MAILBOX : undefined;
-	return c.json({ domains, emailAddresses, aiDraftMailbox: aiDraftMailbox(c.env), orderMailMailbox, orderMailMailboxes: [...orderMailServices(c.env).keys()].filter((mailbox) => isActiveMailbox(c.env, mailbox)) });
+	return c.json({ domains, emailAddresses, aiDraftMailbox: aiDraftMailbox(c.env), mcpEnabled: mcpEnabled(c.env), orderMailMailbox, orderMailMailboxes: [...orderMailServices(c.env).keys()].filter((mailbox) => isActiveMailbox(c.env, mailbox)) });
+});
+
+app.post("/api/v1/mcp-mailbox-access", async (c) => {
+	if (!mcpEnabled(c.env)) return c.notFound();
+	if (c.req.header("Origin") !== new URL(c.req.url).origin) return c.text("Origin denied", 403);
+	const { mailbox } = z.object({ mailbox: z.email().max(254) }).parse(await c.req.json());
+	const normalized = mailbox.toLowerCase();
+	if (!isActiveMailbox(c.env, normalized)) return c.notFound();
+	const grant = await issueMcpGrant(c.env, normalized);
+	return c.json(grant, 201, { "Cache-Control": "no-store" });
 });
 
 const OrderMailAttempt = z.object({

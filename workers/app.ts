@@ -10,6 +10,7 @@ import { app as apiApp, receiveEmail } from "./index";
 import { Folders } from "../shared/folders";
 import { saveClientReplyDraft } from "./draft-pilot";
 import { getMailboxStub } from "./lib/email-helpers";
+import { hasMcpGrant, mcpEnabled } from "./mcp-access";
 import { createScopedMcp } from "./scoped-mcp";
 import type { Env } from "./types";
 
@@ -64,7 +65,7 @@ export default {
 		if (new URL(request.url).pathname === "/mcp") {
 			const audience = env.MCP_ACCESS_AUD;
 			const serviceId = env.MCP_ACCESS_SERVICE_ID;
-			if (!audience || audience === env.POLICY_AUD || !serviceId || !env.TEAM_DOMAIN) {
+			if (!mcpEnabled(env) || !audience || !serviceId) {
 				return new Response(null, { status: 404 });
 			}
 			try {
@@ -84,6 +85,7 @@ export default {
 				list: (mailbox, page) => getMailboxStub(env, mailbox).getEmails({ folder: Folders.INBOX, limit: 10, page }),
 				read: (mailbox, id) => getMailboxStub(env, mailbox).getEmail(id),
 				draft: (mailbox, original, body) => saveClientReplyDraft(env, mailbox, original, body),
+				allowMailbox: (mailbox) => hasMcpGrant(env, mailbox, request.headers.get("X-Inbox-MCP-Mailbox-Code")),
 			}, () => true)(request);
 		}
 

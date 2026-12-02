@@ -108,7 +108,10 @@ const organizeEmail = (mailbox: string, id: string) => `/api/v1/mailboxes/${enco
 const api = {
 	// Config
 	getConfig: () =>
-		get<{ domains: string[]; emailAddresses: string[]; orderMailMailbox?: string; orderMailMailboxes?: string[]; aiDraftMailbox?: string }>("/api/v1/config"),
+		get<{ domains: string[]; emailAddresses: string[]; orderMailMailbox?: string; orderMailMailboxes?: string[]; aiDraftMailbox?: string; mcpEnabled?: boolean }>("/api/v1/config"),
+
+	issueMcpMailboxCode: (mailbox: string) =>
+		post<{ code: string; expiresAt: number }>("/api/v1/mcp-mailbox-access", { mailbox }),
 
 	requestAiDraft: (mailbox: string, email: string) =>
 		post<{ draftId: string; threadId: string }>(`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails/${encodeURIComponent(email)}/ai-draft`, {}),

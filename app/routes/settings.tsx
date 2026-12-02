@@ -5,16 +5,68 @@
 
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { Button, Input, Loader, useKumoToastManager } from "@cloudflare/kumo";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import ReplyTemplateSettings from "~/components/ReplyTemplateSettings";
 import { useMailbox, useUpdateMailbox } from "~/queries/mailboxes";
+import { queryKeys } from "~/queries/keys";
+import api from "~/services/api";
+
+function McpMailboxAccess({ mailbox }: { mailbox: string }) {
+	const { t } = useInboxLocale();
+	const [grant, setGrant] = useState<{ code: string; expiresAt: number }>();
+	const [pending, setPending] = useState(false);
+	const [status, setStatus] = useState("");
+
+	async function authorizeMailbox() {
+		setStatus("");
+		setPending(true);
+		try {
+			setGrant(await api.issueMcpMailboxCode(mailbox));
+		} catch {
+			setStatus(t("Could not authorize this mailbox.", "无法授权此邮箱。"));
+		} finally {
+			setPending(false);
+		}
+	}
+
+	async function copyCode(code: string) {
+		try {
+			await navigator.clipboard.writeText(code);
+			setStatus(t("Code copied.", "授权码已复制。"));
+		} catch {
+			setStatus(t("Select the code and copy it manually.", "请选中授权码并手动复制。"));
+		}
+	}
+
+	return (
+		<section className="grid gap-3 rounded-lg border border-kumo-line bg-kumo-base p-5">
+			<h2 className="text-sm font-medium">{t("MCP mailbox access", "MCP 邮箱授权")}</h2>
+			<p className="text-sm text-kumo-subtle">{t("Allow your MCP client to read and save drafts in this inbox for one hour. Authorizing a mailbox replaces the previous code.", "允许 MCP 客户端在一小时内读取此收件箱并保存回复草稿。授权此邮箱会使上一个授权码失效。")}</p>
+			<div>
+				<Button size="sm" loading={pending} disabled={pending} onClick={authorizeMailbox} title={t("Generate a one-hour code for this mailbox", "生成仅用于此邮箱的一小时授权码")}>{t("Authorize this mailbox", "授权此邮箱")}</Button>
+			</div>
+			{grant && (
+				<div className="grid min-w-0 gap-2">
+					<Input label={t("MCP mailbox code", "MCP 邮箱授权码")} readOnly value={grant.code} autoComplete="off" spellCheck={false} />
+					<div className="flex flex-wrap items-center gap-2">
+						<Button size="sm" onClick={() => copyCode(grant.code)} title={t("Copy the code for the X-Inbox-MCP-Mailbox-Code header", "复制用于 X-Inbox-MCP-Mailbox-Code 请求头的授权码")}>{t("Copy code", "复制授权码")}</Button>
+						<span className="text-sm text-kumo-subtle">{t("Expires", "到期时间")} {new Date(grant.expiresAt).toLocaleTimeString()}</span>
+					</div>
+				</div>
+			)}
+			{status && <p role="status" className="text-sm">{status}</p>}
+		</section>
+	);
+}
 
 export default function SettingsRoute() {
 	const { t } = useInboxLocale();
 	const { mailboxId } = useParams<{ mailboxId: string }>();
 	const toastManager = useKumoToastManager();
 	const { data: mailbox } = useMailbox(mailboxId);
+	const { data: config } = useQuery({ queryKey: queryKeys.config, queryFn: api.getConfig, staleTime: Infinity });
 	const updateMailboxMutation = useUpdateMailbox();
 
 	const [displayName, setDisplayName] = useState("");
@@ -95,6 +147,8 @@ export default function SettingsRoute() {
 					</label>
 				</section>
 				{mailboxId && <ReplyTemplateSettings key={mailboxId} mailboxId={mailboxId} />}
+				{config?.mcpEnabled && config.emailAddresses.some(address => address.toLowerCase() === mailbox.email.toLowerCase()) &&
+					<McpMailboxAccess key={mailbox.email} mailbox={mailbox.email} />}
 
 				{/* Save account settings */}
 				<div className="flex justify-end">

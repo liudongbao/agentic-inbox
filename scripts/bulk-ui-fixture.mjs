@@ -48,7 +48,12 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   return ok();
  }
  if(!path.startsWith("/api/v1"))return next();
- if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses});
+ if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses,mcpEnabled:true});
+ if(path==="/api/v1/mcp-mailbox-access"&&method==="POST"){
+  const {mailbox}=await body(req);
+  if(!addresses.includes(mailbox))return json({},404);
+  return json({code:"a".repeat(64),expiresAt:Date.now()+3600000},201);
+ }
  if(path==="/api/v1/mailboxes")return json(await listMailboxes(mailboxBucket));
  const match=path.match(/^\/api\/v1\/mailboxes\/([^/]+)(?:\/(.*))?$/);
  if(!match)return json({},404);
@@ -115,5 +120,5 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  }
  return json(email);
 });}};
-const server=await createServer({plugins:[fixture],cacheDir:"node_modules/.vite-bulk-fixture",resolve:{dedupe:["react","react-dom"]},optimizeDeps:{include:["react","react/jsx-runtime","react-dom/client","react-router","@cloudflare/kumo","@phosphor-icons/react","@tanstack/react-query","fflate","mimetext"]},server:{host:"127.0.0.1",port:4198,strictPort:true}});
+const server=await createServer({plugins:[fixture],cacheDir:"node_modules/.vite-bulk-fixture",resolve:{dedupe:["react","react-dom"]},optimizeDeps:{include:["react","react/jsx-runtime","react-dom/client","react-router","@cloudflare/kumo","@phosphor-icons/react","@tanstack/react-query","fflate","mimetext"]},server:{host:"127.0.0.1",port:Number(process.env.MAIL_UI_FIXTURE_PORT ?? 4198),strictPort:true}});
 await server.listen();server.printUrls();

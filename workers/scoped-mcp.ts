@@ -26,6 +26,7 @@ type MailboxDirectory = {
 	list: (mailbox: string, page: number) => Promise<InboxMetadata[]>;
 	read: (mailbox: string, id: string) => Promise<InboxMessage | null>;
 	draft?: (mailbox: string, original: InboxMessage, body: string) => Promise<{ draftId: string; threadId: string }>;
+	allowMailbox?: (mailbox: string) => Promise<boolean>;
 };
 
 const protocolVersion = "2025-11-25";
@@ -220,6 +221,9 @@ async function readDirectory(directory: MailboxDirectory, tool: unknown, args: u
 	}
 	const { mailbox } = args;
 	if (typeof mailbox !== "string" || !directory.mailboxes.includes(mailbox)) return invalid();
+	if (directory.allowMailbox && !await directory.allowMailbox(mailbox)) {
+		return toolResult({ error: "Select this mailbox in the web inbox and provide the current MCP mailbox code." }, true);
+	}
 	if (tool === "list_inbox") {
 		const page = args.page === undefined ? 1 : args.page;
 		if (Object.keys(args).some(key => key !== "mailbox" && key !== "page") ||

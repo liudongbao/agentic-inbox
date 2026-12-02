@@ -147,10 +147,12 @@ test("production reader lists every configured inbox and only reads the selected
 test("the production client can save text replies in either configured mailbox without sending", async () => {
   const other = "admin@example.org";
   const saved = [];
+  let approved = mailbox;
   const handler = createScopedMcp({
     mailboxes: [mailbox, other],
     list: async () => [original],
     read: async (address, id) => id === original.id ? original : null,
+    allowMailbox: async address => address === approved,
     draft: async (address, source, body) => {
       saved.push({ address, source, body });
       return { draftId: address, threadId: source.thread_id };
@@ -164,10 +166,14 @@ test("the production client can save text replies in either configured mailbox w
     return response.json();
   }
   const body = "回复邮件".repeat(700);
+  assert.ok((await call("read_inbox_message", { mailbox: other, id: original.id })).result.isError);
+  assert.ok((await call("create_reply_draft", { mailbox: other, id: original.id, body })).result.isError);
   for (const address of [mailbox, other]) {
+    approved = address;
     const result = await call("create_reply_draft", { mailbox: address, id: original.id, body });
     assert.deepEqual(JSON.parse(result.result.content[0].text), { draftId: address, threadId: original.thread_id });
   }
+  approved = mailbox;
   assert.ok((await call("create_reply_draft", { mailbox, id: original.id, body, to: "unrelated@example.net" })).result.isError);
   assert.ok((await call("create_reply_draft", { mailbox, id: original.id, body: " " })).result.isError);
   assert.ok((await call("send_email", { mailbox, id: original.id })).error);
