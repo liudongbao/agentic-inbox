@@ -41,4 +41,6 @@ The second batch is live from `1a1aba3e80b7ab305170fb03c07d395f67b47d35`. Produc
 
 Follow-up, organization, settings, order email, contacts and both search views share a common heading layout. Primary actions have text labels and wrap on narrow screens. Existing lookup and resend confirmation behavior is retained.
 
-Synthetic data in Edge covered desktop keyboard switching for follow-up, the reminders view at 390 px, and contact form return, cross-mailbox search, order bounce lookup, resend cancellation and MCP settings at 320 px. The representative flows showed no horizontal overflow. Actual 200% and 400% browser zoom were excluded by the operator. This section records local evidence. The production release will be recorded separately.
+Synthetic data in Edge covered desktop keyboard switching for follow-up, the reminders view at 390 px, and contact form return, cross-mailbox search, order bounce lookup, resend cancellation and MCP settings at 320 px. The representative flows showed no horizontal overflow. Actual 200% and 400% browser zoom were excluded by the operator.
+
+Production runs source `ec46f02`. Readback confirmed one heading and three 44-pixel status actions in follow-up, the 390 px order lookup layout and MCP settings. Production checks were read-only. Resend cancellation used the local synthetic order fixture.

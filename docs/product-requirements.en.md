@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source is `207305a3c13872b6db4b0dcf942d65684886acfd`. Documentation-only commits preserve that runtime. Older guides describe dated snapshots.
+Current runtime source is `ec46f0244e29c0c2fc2b88db123de84d4b0d99ec`. Documentation-only commits preserve that runtime. Older guides describe dated snapshots.
 
 ## 2. Requirements and current status
 
@@ -141,6 +141,6 @@ Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa
 
 The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; that statement describes the initial phase; the current release result follows below.
 
-The first redesign batch is live on 2026-12-02. UI-11 replaces adjacent help buttons with direct hints; UI-05 fixes mobile Bottom split-reading without changing desktop preferences. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md). The remaining management pages still need interface refinement.
+The first redesign batch went live on 2026-12-02 with direct hints and mobile reader fixes. A later release aligned headings and primary touch controls across the management pages. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md).
 
 The second batch is live from `1a1aba3e80b7ab305170fb03c07d395f67b47d35`. Production verified the sign-out entry, same-origin official link, session-scope disclosure and cancel path. An authenticated logout was not triggered. Both languages successfully submitted search at 320px. Reader moves require explicit submission and collapsed batch actions preserve the selection count.
