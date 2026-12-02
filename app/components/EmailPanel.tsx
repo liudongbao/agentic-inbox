@@ -138,7 +138,6 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 			if (toRecipients.length === 0) { toastManager.add({ title: t("Cannot send: no valid recipient set on this draft.", "此草稿没有有效的收件人，无法发送。"), variant: "error" }); return; }
 			const fromName = currentMailbox.settings?.fromName || currentMailbox.name;
 			const from = fromName && fromName !== currentMailbox.email ? { email: currentMailbox.email, name: fromName } : currentMailbox.email;
-			const originalEmail = target.in_reply_to ? allMessages.find((msg) => msg.id === target.in_reply_to) : undefined;
 			const emailData = {
 				to: toEmailListValue(toRecipients),
 				cc: toEmailListValue(splitEmailList(target.cc)),
@@ -149,12 +148,18 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 				text: target.body ? target.body.replace(/<[^>]*>/g, "").trim() : "",
 				attachments: await prepareComposeAttachments(mailboxId, storedComposeAttachments(target.id, target.attachments)),
 			};
-			if (originalEmail) await replyMut.mutateAsync({ mailboxId, emailId: originalEmail.id, email: emailData }); else await sendEmailMut.mutateAsync({ mailboxId, email: emailData });
+			if (target.in_reply_to) {
+				await replyMut.mutateAsync({ mailboxId, emailId: target.in_reply_to, email: emailData });
+			} else {
+				await sendEmailMut.mutateAsync({ mailboxId, email: emailData });
+			}
 			await deleteEmailMut.mutateAsync({ mailboxId, id: target.id });
 			toastManager.add({ title: t("Submitted for delivery", "已提交投递"), description: t("Check Email Service Activity for the delivery result.", "请在邮件服务活动日志中查看投递结果。") });
 			if (isDraftFolder) closePanel();
 		} catch (err) {
-			const message = mailSendError(err, "Failed to send email.", "邮件发送失败。", locale);
+			const message = target.in_reply_to && err instanceof ApiError && err.status === 404
+				? t("The original message is unavailable. The reply draft was kept.", "原邮件不可用，回复草稿已保留。")
+				: mailSendError(err, "Failed to send email.", "邮件发送失败。", locale);
 			toastManager.add({ title: message, variant: "error" });
 		} finally { setIsSending(false); }
 	};
