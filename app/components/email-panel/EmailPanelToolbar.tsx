@@ -1,3 +1,4 @@
+import { useNarrowViewport } from "~/hooks/useNarrowViewport";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -68,8 +69,9 @@ export default function EmailPanelToolbar({
 }: EmailPanelToolbarProps) {
 	const { t, folderLabel } = useInboxLocale();
 	const { readingPane } = useMailDisplay();
+ const narrow=useNarrowViewport();
  return <>
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-kumo-line px-3 py-2 md:hidden">
+    {narrow && <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-kumo-line px-3 py-2 md:hidden">
       {isDraftFolder ? <><Button variant="primary" loading={isSending} onClick={onSendDraft}>{t("Send","发送")}</Button><Button onClick={onEditDraft}>{t("Edit draft","编辑草稿")}</Button></> : <Button variant="primary" onClick={onReply} title={t("Draft a reply in the original conversation.","在原会话中起草回复。")}>{t("Reply","回复")}</Button>}
       <Popover>
         <Popover.Trigger render={<Button variant="secondary" title={t("Show reply, filing, print and deletion actions.","展开回复、整理、打印及删除操作。")} />}>{t("More actions","更多操作")}</Popover.Trigger>
@@ -86,7 +88,7 @@ export default function EmailPanelToolbar({
           </div>
         </Popover.Content>
       </Popover>
-    </div>
+    </div>}
 
 		<div className="hidden items-center gap-1 px-3 py-2 border-b border-kumo-line shrink-0 md:flex md:px-4">
 			<Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}

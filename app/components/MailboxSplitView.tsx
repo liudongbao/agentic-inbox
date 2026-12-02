@@ -1,9 +1,10 @@
+import { useNarrowViewport } from "~/hooks/useNarrowViewport";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import ComposePanel from "~/components/ComposePanel";
 import EmailPanel from "~/components/EmailPanel";
 import { Button } from "@cloudflare/kumo";
@@ -11,9 +12,6 @@ import { useInboxLocale } from "~/lib/inbox-locale";
 import { useUIStore } from "~/hooks/useUIStore";
 import { useMailDisplay } from "~/lib/mail-display";
 
-const narrowQuery = "(max-width: 767px)";
-const subscribeNarrow = (notify:()=>void) => {const query=window.matchMedia(narrowQuery);query.addEventListener('change',notify);return ()=>query.removeEventListener('change',notify);};
-const readNarrow = () => window.matchMedia(narrowQuery).matches;
 interface MailboxSplitViewProps {
 	selectedEmailId: string | null;
 	isComposing: boolean;
@@ -25,7 +23,7 @@ export default function MailboxSplitView({
 	isComposing,
 	children,
 }: MailboxSplitViewProps) {
-	const narrow=useSyncExternalStore(subscribeNarrow,readNarrow,()=>false);
+	const narrow=useNarrowViewport();
 	const isPanelOpen = selectedEmailId !== null || isComposing;
 	const { readingPane } = useMailDisplay();
 	const { t } = useInboxLocale();
