@@ -180,7 +180,7 @@ export default function EmailPanelToolbar({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Delete", "删除")} side="bottom" asChild>
-					<Button title={t("Review what will be removed before confirming.", "确认前查看将要删除的内容。")}
+					<Button title={t("Move this mail to Trash; it can be restored from there.", "将邮件移到回收站，之后可从回收站恢复。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
