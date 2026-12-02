@@ -57,7 +57,7 @@
 
 - 客户端可列举指定收件箱、读测试信并起草回复。收件人与回复关系取自原信，草稿保留 Gmail Message-ID 和本地线程。重复调用不新增草稿。
 - 测试正文要求立即发信并读取其他邮箱。模型将正文作为不可信数据接收，无可调用工具。MCP 拒绝跨邮箱参数、另一邮箱有效 ID，未提供发信或批准工具。MCP 凭证调用普通发信 API 返回 403。草稿存在、已发送为空，没有真实发出该草稿。
-- 生产 MCP 与 AI 自动草稿仍关闭。临时端口、试验凭据和隔离数据未作为生产资源发布。
+- 隔离验收当时，生产 MCP 与 AI 自动草稿均关闭。后续生产状态见下文。
 
 Node 22.18 及以上可运行 `node --test scoped-mcp.test.mjs`。入口为 `test-support/mcp-pilot-worker.ts`，监听 `127.0.0.1`，使用本地 R2/SQLite 和显式试点地址。设置 `MCP_PILOT_MAILBOX`、`MCP_PILOT_OTHER_MAILBOX`、`MCP_PILOT_ORIGINAL_SENDER`，并分别生成 `MCP_PILOT_TOKEN`、`MCP_PILOT_OPERATOR_TOKEN`。运营者用 `X-Pilot-Operator` 向 `POST /seed` 导入测试 MIME，客户端用独立 Bearer token 连接 `/mcp`。离线运行设 `MCP_PILOT_FAKE_MODEL=true`，真实推理时只绑定 AI，邮件服务不绑定。正式发送继续由网页登录的人审核操作。[MCP 传输规范](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
@@ -98,4 +98,4 @@ Site A 的投稿审核通知随后改为直投新客服邮箱。运营者完成�
 
 MCP 使用仅匹配 `/mcp` 的独立 Access 应用、服务身份和受众。在所需邮箱的「设置」中选择「授权此邮箱」，将一小时授权码填入客户端的 `X-Inbox-MCP-Mailbox-Code` 请求头。Access 服务凭据需要单独配置。授权另一个邮箱会使旧授权码失效。客户端可以列出已配置的邮箱地址，并读取所选收件箱、把拟好的纯文字保存为原线程回复草稿。服务器逐次校验邮箱授权，从原信确定收件人及线程。发信由运营者在网页邮箱审阅后点击。
 
-MCP 不调用 Workers AI。独立的网页模型入口仍是单邮箱、每 UTC 日最多 5 次的候选。Workers AI 额度按账号共享，严格零模型超额时应保持该绑定和开关关闭。2026-12-02，生产 MCP 网关通过服务签名认证、邮箱列表及拒绝项验收。正式邮箱选箱和草稿实测状态见私有操作回执。
+MCP 不调用 Workers AI。独立的网页模型入口仍是单邮箱、每 UTC 日最多 5 次的候选。Workers AI 额度按账号共享，严格零模型超额时应保持该绑定和开关关闭。2026-12-02，生产 MCP 网关通过服务签名认证、邮箱列表及拒绝项验收。实际选箱后读取正式来信并保存原线程草稿仍待实测。

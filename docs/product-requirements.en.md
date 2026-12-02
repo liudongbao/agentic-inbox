@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source: `1a1aba3e80b7ab305170fb03c07d395f67b47d35`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
+Current runtime source is `a331ea106447521d3836f836488c6a1ae539408c`. Documentation-only commits preserve that runtime. Older guides describe dated snapshots.
 
 ## 2. Requirements and current status
 
@@ -36,7 +36,7 @@ Current runtime source: `1a1aba3e80b7ab305170fb03c07d395f67b47d35`; the precedin
 | AUTO-03 | Forward everything to the operator's personal mailbox | Later removed as a prerequisite; first site keeps forwarding off; web inbox is primary | Pilot, latest user decision |
 | AUTO-04 | Put submission review and program notifications in the web inbox | Existing integrations; each caller needs configuration independent of MX | Integration, operations |
 | AI-01 | AI drafts within the original thread, with human sending approval | Enablement candidate with on-demand drafting and a shared daily limit. Production activation pending. | AI/MCP pilot section |
-| AI-02 | MCP inbox reading and original-thread draft storage for configured mailboxes, with human sending | Production gateway active and signed-token checks passed. The operator selects one mailbox at a time in the web inbox. | Pilot and scoped MCP tests |
+| AI-02 | MCP inbox reading and original-thread draft storage for configured mailboxes, with human sending | Production gateway active. Signed-token, mailbox catalog and denial checks passed. A live operator-selected inbox read and draft are pending. | Pilot and scoped MCP tests |
 | UI-01 | Unread-first colored mailbox overview | Live responsive cards/list with all mailbox entries; large sets and phones may scroll vertically | README, home |
 | UI-02 | Selectable Chinese/English including hidden labels and empty states | Live and repeatedly completed; original mail, custom names and search syntax are preserved | [locale receipt](locale-completion-2026-11-30.en.md) |
 | UI-03 | Chinese Access login guidance | Live bilingual free-plan guidance, not a full translation of native OTP controls | Operations, Access section |
@@ -127,7 +127,7 @@ Prioritize independent compose/reply attachment uploads and forward preservation
 
 Update the affected IDs, fixed source and receipt links after each batch; maintain both languages. Distinguish automated tests, visual browser checks, production readback, external receipt and order outcomes. Preserve cost/authentication/shared-credential boundaries. Use same-version independent review and retain bindings/data/rollback points.
 
-The initial register was documentation only; later identity and contact releases are now reflected here. Production AI/MCP remain off; no automatic group sending or real-order changes were introduced. Remaining bulk-management and site-specific evidence gaps stay explicit.
+The initial register documented the product scope. Later identity, contact and MCP releases are reflected in the current status table. Remaining bulk-management and site-specific evidence gaps stay explicit.
 
 Address-book implementation status: C-01..08 core capabilities and C-09 CSV preview import / CSV-vCard export are live. Exact-domain suggested contact tags are not automatically added; existing mail classification and manual contact tags remain available. vCard import is not provided; CSV covers import for this release. See the [address-book guide](contacts.en.md) for actual checks and limits.
 
