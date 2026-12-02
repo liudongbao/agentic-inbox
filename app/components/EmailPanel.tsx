@@ -149,17 +149,25 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 				attachments: await prepareComposeAttachments(mailboxId, storedComposeAttachments(target.id, target.attachments)),
 			};
 			if (target.in_reply_to) {
-				await replyMut.mutateAsync({ mailboxId, emailId: target.in_reply_to, email: emailData });
+				try {
+					await replyMut.mutateAsync({ mailboxId, emailId: target.in_reply_to, email: emailData });
+				} catch (err) {
+					if (!(err instanceof ApiError) || err.status !== 404) throw err;
+					toastManager.add({ title: t("The original message is unavailable. The reply draft was kept.", "原邮件不可用，回复草稿已保留。"), variant: "error" });
+					return;
+				}
 			} else {
 				await sendEmailMut.mutateAsync({ mailboxId, email: emailData });
 			}
-			await deleteEmailMut.mutateAsync({ mailboxId, id: target.id });
 			toastManager.add({ title: t("Submitted for delivery", "已提交投递"), description: t("Check Email Service Activity for the delivery result.", "请在邮件服务活动日志中查看投递结果。") });
+			try {
+				await deleteEmailMut.mutateAsync({ mailboxId, id: target.id });
+			} catch {
+				toastManager.add({ title: t("The submitted email's draft could not be removed. Check Sent before retrying.", "邮件已提交，草稿清理失败。请先检查已发送邮件。"), variant: "error" });
+			}
 			if (isDraftFolder) closePanel();
 		} catch (err) {
-			const message = target.in_reply_to && err instanceof ApiError && err.status === 404
-				? t("The original message is unavailable. The reply draft was kept.", "原邮件不可用，回复草稿已保留。")
-				: mailSendError(err, "Failed to send email.", "邮件发送失败。", locale);
+			const message = mailSendError(err, "Failed to send email.", "邮件发送失败。", locale);
 			toastManager.add({ title: message, variant: "error" });
 		} finally { setIsSending(false); }
 	};

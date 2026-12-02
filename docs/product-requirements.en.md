@@ -35,8 +35,8 @@ Current runtime source: `1a1aba3e80b7ab305170fb03c07d395f67b47d35`; the precedin
 | AUTO-02 | Off-hours acknowledgement; Mon–Fri 09:00–18:00 Asia/Shanghai; once per sender/day | Live per-mailbox policies, with automatic-message/loop protections; not enabled for every system mailbox | Integration, operations |
 | AUTO-03 | Forward everything to the operator's personal mailbox | Later removed as a prerequisite; first site keeps forwarding off; web inbox is primary | Pilot, latest user decision |
 | AUTO-04 | Put submission review and program notifications in the web inbox | Existing integrations; each caller needs configuration independent of MX | Integration, operations |
-| AI-01 | AI drafts within the original thread, with human sending approval | Isolated acceptance only; production auto-drafting remains disabled | AI/MCP pilot section |
-| AI-02 | Scoped MCP read/draft; email content cannot authorize sending or cross-mailbox access | Isolated acceptance only; production MCP disabled | Pilot and scoped MCP tests |
+| AI-01 | AI drafts within the original thread, with human sending approval | Enablement candidate with on-demand drafting and a shared daily limit. Production activation pending. | AI/MCP pilot section |
+| AI-02 | Scoped MCP read/draft; email content cannot authorize sending or cross-mailbox access | Enablement candidate with a separate service identity. Production activation and signed-token acceptance pending. | Pilot and scoped MCP tests |
 | UI-01 | Unread-first colored mailbox overview | Live responsive cards/list with all mailbox entries; large sets and phones may scroll vertically | README, home |
 | UI-02 | Selectable Chinese/English including hidden labels and empty states | Live and repeatedly completed; original mail, custom names and search syntax are preserved | [locale receipt](locale-completion-2026-11-30.en.md) |
 | UI-03 | Chinese Access login guidance | Live bilingual free-plan guidance, not a full translation of native OTP controls | Operations, Access section |
