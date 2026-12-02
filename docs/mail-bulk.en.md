@@ -10,7 +10,7 @@ Read and resolved are separate states. Ordinary actions affect selected messages
 
 Each item gets one attempt. Results show the success count and identify failed items; failed items remain selected where still visible. There is no automatic retry. Identical message IDs in separate mailboxes stay separate. Dashboard results reload after changes. Downloads produce one ZIP with mailbox directories and a shared 32 MiB limit. “Download started” acknowledges the browser request rather than claiming the file was saved.
 
-The existing folder list retains its conversation-aware, folder-scoped batch runner. No bulk sending, order resending, mailbox-account deletion, permanent purge or routing edits were added. Sending providers, AI, MCP, notification recipients and domain settings are unchanged.
+The folder list uses conversation-aware processing scoped to the current folder. Forwarding selected existing messages uses the confirmation described below.
 
 ## Local validation
 
@@ -29,6 +29,7 @@ Common read/unread/resolved/archive buttons open the final review directly. Othe
 “All mail” includes Inbox, Sent, Drafts, Archive, Trash, Spam and custom folders, with source folder badges in the list and confirmation. Drafts support read-state changes and export; generic moves skip drafts to preserve editing, and skipped items are not reported as completed. Advanced actions use a separate full-width panel with stacked mobile fields. Folder-list move controls and individual label/reminder dialogs also fit narrow screens.
 
 [All mail and layout release receipt](mail-all-mail-layout-release.en.md)
+
 ## Bulk forwarding
 
 Open **Forward selected mail** under more actions in a folder or the cross-mailbox selection panel. Review the originals and enter one recipient before confirming. Folder selections expand conversations within the current folder. A batch supports up to ten originals and skips unsent drafts. Each original is submitted from its own mailbox, with a plain-text quotation and the original attachments. An unavailable or oversized attachment blocks that message.

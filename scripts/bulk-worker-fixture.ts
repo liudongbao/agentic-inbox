@@ -67,6 +67,9 @@ export default {
 		assert.equal(sent.calls, 1);
 		assert.equal((await forwardStore.getEmail(forwardId))?.folder_id, "trash");
 		assert.equal(await forwardStore.countEmails({ folder: "sent" }), 1);
+		await forwardStore.deleteEmail(forwardId, "trash");
+		assert.deepEqual(await (await submit()).json(), { status: "submitted", duplicate: true });
+		assert.equal(sent.calls, 1);
 		for (const address of addresses) {
 			const draftStore = env.MAILBOX.get(env.MAILBOX.idFromName(address));
 			const sourceId = crypto.randomUUID();

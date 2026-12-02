@@ -2,6 +2,7 @@ import {applyDefinitionChange} from "../lib/definition-bulk";
 import type {DefinitionChange} from "../../shared/definition-bulk";
 import { ContactStore } from "../lib/contact-store";
 import type { ContactPatch } from "../../shared/contacts";
+import type { ForwardResult } from "../bulk-forward";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
@@ -1102,17 +1103,25 @@ export class MailboxDO extends DurableObject<Env> {
 		return rows.toArray().length === 1;
 	}
 
-	async claimBulkForward(key: string): Promise<{ existing?: "submitted" | "rejected" | "unknown" | "started" }> {
-		if (await this.claimInboxAutomation(key)) return {};
-		const row = this.ctx.storage.sql.exec<{ status: "submitted" | "rejected" | "unknown" | "started" }>(
+	async getBulkForwardResult(key: string): Promise<ForwardResult | undefined> {
+		const row = this.ctx.storage.sql.exec<{ status: string }>(
 			"SELECT status FROM inbox_automation_attempts WHERE key = ?", key,
 		).toArray()[0];
-		return { existing: row?.status ?? "started" };
+		if (!row) return undefined;
+		if (row.status === "submitted_needs_check") return { status: "submitted", cleanupFailed: true };
+		if (row.status === "submitted" || row.status === "rejected") return { status: row.status };
+		return { status: "unknown" };
 	}
 
-	async finishBulkForward(key: string, status: "submitted" | "rejected" | "unknown"): Promise<void> {
+	async claimBulkForward(key: string): Promise<ForwardResult | undefined> {
+		if (await this.claimInboxAutomation(key)) return undefined;
+		return await this.getBulkForwardResult(key) ?? { status: "unknown" };
+	}
+
+	async finishBulkForward(key: string, result: ForwardResult): Promise<void> {
+		const status = result.cleanupFailed ? "submitted_needs_check" : result.status;
 		this.ctx.storage.sql.exec(
-			"UPDATE inbox_automation_attempts SET status = ? WHERE key = ? AND status = 'started'", status, key,
+			"UPDATE inbox_automation_attempts SET status = ? WHERE key = ? AND status IN ('started', 'submitted_needs_check')", status, key,
 		);
 	}
 

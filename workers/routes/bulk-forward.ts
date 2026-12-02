@@ -4,7 +4,7 @@ import { Folders } from "../../shared/folders";
 import { attachmentLimitError, type OutboundAttachment } from "../../shared/outbound-attachments";
 import { forwardOnce } from "../bulk-forward";
 import { rejectedEmailCode, sendEmail } from "../email-sender";
-import { deleteStoredAttachments, storeAttachments } from "../lib/attachments";
+import { storeAttachments } from "../lib/attachments";
 import { providerMessageId, stripHtmlToText, textToHtml } from "../lib/email-helpers";
 import type { MailboxContext } from "../lib/mailbox";
 
@@ -27,6 +27,9 @@ export async function handleBulkForward(c: Context<MailboxContext>) {
 	const mailbox = c.req.param("mailboxId")!;
 	const id = c.req.param("id")!;
 	const stub = c.var.mailboxStub;
+	const key = "bulk-forward:" + JSON.stringify([id, to.toLowerCase()]);
+	const previous = await stub.getBulkForwardResult(key);
+	if (previous) return c.json({ ...previous, duplicate: true });
 	const original = await stub.getEmail(id);
 	if (!original) return c.json({ error: "Original email not found" }, 404);
 	if (original.folder_id === Folders.DRAFT) return c.json({ error: "Unsent drafts cannot be forwarded" }, 409);
@@ -49,7 +52,6 @@ export async function handleBulkForward(c: Context<MailboxContext>) {
 	const quoted = /<\/?[a-z][^>]*>/i.test(body) ? stripHtmlToText(body) : body;
 	const text = `Forwarded message\nFrom: ${header(original.sender)}\nDate: ${header(original.date)}\nSubject: ${originalSubject}\n\n${quoted}`;
 	const html = textToHtml(text);
-	const key = "bulk-forward:" + JSON.stringify([id, to.toLowerCase()]);
 	const sentId = crypto.randomUUID();
 	const result = await forwardOnce({
 		claim: () => stub.claimBulkForward(key),
@@ -61,18 +63,14 @@ export async function handleBulkForward(c: Context<MailboxContext>) {
 				return { status: rejectedEmailCode(error) ? "rejected" : "unknown" };
 			}
 		},
-		record: status => stub.finishBulkForward(key, status),
+		record: result => stub.finishBulkForward(key, result),
 		saveSent: async messageId => {
 			const stored = await storeAttachments(c.env.BUCKET, sentId, attachments);
-			try {
-				await stub.createEmail(Folders.SENT, {
-					id: sentId, sender: mailbox, recipient: to, subject, body: html,
-					date: new Date().toISOString(), thread_id: sentId, message_id: providerMessageId(messageId),
-				}, stored);
-			} catch (error) {
-				await deleteStoredAttachments(c.env.BUCKET, sentId, stored);
-				throw error;
-			}
+			// If the SQLite response is lost after commit, the saved message still needs its attachments.
+			await stub.createEmail(Folders.SENT, {
+				id: sentId, sender: mailbox, recipient: to, subject, body: html,
+				date: new Date().toISOString(), thread_id: sentId, message_id: providerMessageId(messageId),
+			}, stored);
 		},
 		trash: async () => {
 			if (!await stub.moveEmail(id, Folders.TRASH, true)) throw Error("Could not move original to Trash");

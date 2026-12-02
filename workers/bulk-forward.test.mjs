@@ -10,9 +10,8 @@ function fixture(status = "submitted", cleanupFails = false) {
 		stats: () => ({ calls, moved }),
 		steps: {
 			claim: async () => {
-				if (stored) return { existing: stored };
-				stored = "started";
-				return { existing: undefined };
+				if (stored) return stored;
+				stored = { status: "unknown" };
 			},
 			send: async () => { calls++; return { status }; },
 			record: async (outcome) => { stored = outcome; },
@@ -41,6 +40,6 @@ test("unknown and explicit rejection never move the original or silently send ag
 test("cleanup failure is reported as a submitted forward and cannot cause a resend", async () => {
 	const f = fixture("submitted", true);
 	assert.deepEqual(await forwardOnce(f.steps, true), { status: "submitted", cleanupFailed: true });
-	assert.deepEqual(await forwardOnce(f.steps, true), { status: "submitted", duplicate: true });
+	assert.deepEqual(await forwardOnce(f.steps, true), { status: "submitted", duplicate: true, cleanupFailed: true });
 	assert.equal(f.stats().calls, 1);
 });
