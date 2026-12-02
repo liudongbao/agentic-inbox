@@ -1,3 +1,4 @@
+import SignOutButton from "~/components/SignOutButton";
 import SelectHelp from "~/components/SelectHelp";
 import LanguageSwitch from "~/components/LanguageSwitch";
 import { Button, Dialog, Loader } from "@cloudflare/kumo";
@@ -331,7 +332,7 @@ export default function ContactsRoute() {
         <Link to="/" className="rounded p-2 underline">
           ← {t("Mailboxes", "邮箱")}
         </Link>
-        <LanguageSwitch />
+        <LanguageSwitch /><SignOutButton />
       </header>
       <main className="mx-auto max-w-7xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,3 +1,4 @@
+import SignOutButton from "~/components/SignOutButton";
 import SelectHelp from "~/components/SelectHelp";
 import LanguageSwitch from "~/components/LanguageSwitch";
 import { mailboxDisplayName } from "../../shared/mail-identity";
@@ -202,7 +203,7 @@ export default function HomeRoute() {
 							<RouterLink className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-kumo-link hover:bg-kumo-tint" to="/search">
 								<MagnifyingGlassIcon size={16} />{t("Search mailboxes", "搜索邮箱")}
 							</RouterLink>
-							<LanguageSwitch />
+							<LanguageSwitch /><SignOutButton />
 						</div>
 						{!isConfigured && (
 							<Button title={t("Create a mailbox on an already configured domain; does not buy a domain or change DNS.", "在已配置域名创建邮箱，不购买域名或修改 DNS。")}

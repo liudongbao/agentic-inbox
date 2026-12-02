@@ -84,16 +84,21 @@ export default function EmailPanelToolbar({
               <Popover.Close key={action.label} render={<Button onClick={action.run} />}>{action.label}</Popover.Close>
             ))}
             {moveToFolders.length > 0 && (
-              <label className="grid gap-1 text-sm">
-                {t("Move to folder", "移到文件夹")}
-                <select className="min-h-11 w-full rounded border border-kumo-line bg-kumo-base px-2"
-                  defaultValue=""
-                  title={t("Choosing a folder immediately moves this message.", "选择文件夹后立即移动这封邮件。")}
-                  onChange={event => { if (event.target.value) onMove(event.target.value); }}>
-                  <option value="" disabled>{t("Choose folder", "选择文件夹")}</option>
-                  {moveToFolders.map(folder => <option key={folder.id} value={folder.id}>{folderLabel(folder.id, folder.name)}</option>)}
-                </select>
-              </label>
+              <form className="grid gap-2" onSubmit={event => {
+                event.preventDefault();
+                const destination = new FormData(event.currentTarget).get("destination");
+                if (moveToFolders.some(folder => folder.id === destination) && typeof destination === "string") onMove(destination);
+              }}>
+                <label className="grid gap-1 text-sm">
+                  {t("Move to folder", "移到文件夹")}
+                  <select name="destination" required className="min-h-11 w-full rounded border border-kumo-line bg-kumo-base px-2"
+                    defaultValue="" title={t("Choose a folder, then select Move to apply.", "先选文件夹，再点击移动。")}>
+                    <option value="" disabled>{t("Choose folder", "选择文件夹")}</option>
+                    {moveToFolders.map(folder => <option key={folder.id} value={folder.id}>{folderLabel(folder.id, folder.name)}</option>)}
+                  </select>
+                </label>
+                <Button type="submit">{t("Move", "移动")}</Button>
+              </form>
             )}
             <Popover.Close render={<Button onClick={onDelete} title={t("Permanently deletes after confirmation. Cannot be restored.", "确认后永久删除，无法恢复。")} />}>
               {t("Permanently delete…", "永久删除…")}

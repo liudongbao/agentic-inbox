@@ -1,3 +1,4 @@
+import SignOutButton from "~/components/SignOutButton";
 import SelectHelp from "~/components/SelectHelp";
 import LanguageSwitch from "~/components/LanguageSwitch";
 import MailboxIdentityControl from "~/components/MailboxIdentityControl";
@@ -151,7 +152,7 @@ export default function Header() {
 						<div className="mt-5 flex justify-end"><Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
 					</Dialog>
 				</Dialog.Root>
-				<LanguageSwitch />
+				<LanguageSwitch /><SignOutButton disabled={isComposing || isComposeModalOpen} />
 				<Button title={t("Open cross-mailbox search while preserving the current mailbox context.", "打开跨邮箱搜索，保留当前邮箱上下文。")} variant="ghost" shape="square" size="sm"
 					icon={<GlobeIcon size={17} />}
 					aria-label={t("Search all mailboxes", "搜索所有邮箱")}
