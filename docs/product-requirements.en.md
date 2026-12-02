@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source is `a331ea106447521d3836f836488c6a1ae539408c`. Documentation-only commits preserve that runtime. Older guides describe dated snapshots.
+Current runtime source is `207305a3c13872b6db4b0dcf942d65684886acfd`. Documentation-only commits preserve that runtime. Older guides describe dated snapshots.
 
 ## 2. Requirements and current status
 
@@ -58,7 +58,7 @@ Current runtime source is `a331ea106447521d3836f836488c6a1ae539408c`. Documentat
 | BULK-02 | Multiple mailboxes plus support/search/label/reminder/rule-result batches | Live; compound identifiers, scope resets, retained failures, no implicit retries | Bulk guide |
 | BULK-03 | All mail covers every folder type | Live; 200-message bound and complete-load guard; generic moves skip editable drafts | All-mail receipt |
 | BULK-04 | Attachment ZIP and standard .eml export | Live; mailbox/message directories and 32 MiB bound; reconstructed MIME is not an original signed raw message | Bulk guide, pilot |
-| BULK-05 | Print preview and quick forwarding with optional original removal | Single-message tools live; removal means Trash after accepted submission; generic bulk forwarding is not provided yet | Operations, reader tools |
+| BULK-05 | Print preview, single and bulk forwarding with optional removal | Live. Review up to ten messages across mailboxes, including attachments. Originals can move to Trash after the Sent copy is recorded. | [Bulk guide](mail-bulk.en.md) |
 | BULK-06 | Batch management wherever multiple items share an action | Main mail results and contact lists covered; bulk rule/label definitions and templates are live; future management lists are not implicitly covered | Code audit / future batches |
 | ORDER-01 | Replace old-provider delivery, download links, ZIP replacement and operational notifications | Existing adapters and migration batches; actual per-site status/legacy retention belongs to private inventory | Integration, lessons |
 | ORDER-02 | Distinguish submitted/delivered/bounced/unknown and show replacement history | Unified projection and some adapters live; support-mail receipts do not prove a valid paid-order replacement | Order view, integration |
@@ -135,12 +135,12 @@ Address-book implementation status: C-01..08 core capabilities and C-09 CSV prev
 
 See [compact cards and real names](compact-mailboxes.en.md), [definition batch management and concurrency guards](definition-bulk.en.md), and [language, defaults, contextual help and mobile behavior](display-help.en.md). These record implementation decisions; release receipts determine live status. Each subsequent batch must update this register, relevant bilingual guides and its code/acceptance version. Public records are redacted; deployment configuration stays private. BULK-06 definition-management work is now released.
 
-Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, with independent review PASS, 34 regressions and build passing. Production readback covered 17 mailboxes, identity modes, translations, display settings and 390px help. Production label/rule lists were empty; none were created/deleted for acceptance. Mutation fault paths were tested with synthetic data. Generic bulk forwarding is still not provided.
+Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, with independent review PASS, 34 regressions and build passing. Production readback covered 17 mailboxes, identity modes, translations, display settings and 390px help. Production label/rule lists were empty; none were created/deleted for acceptance. Mutation fault paths were tested with synthetic data.
 
 ## 2026-12-02: revised contextual help and interface direction
 
 The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; that statement describes the initial phase; the current release result follows below.
 
-The first redesign batch is live on 2026-12-02. UI-11 replaces adjacent help buttons with direct hints; UI-05 fixes mobile Bottom split-reading without changing desktop preferences. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md). Remaining full-interface refinement and generic bulk forwarding are not complete.
+The first redesign batch is live on 2026-12-02. UI-11 replaces adjacent help buttons with direct hints; UI-05 fixes mobile Bottom split-reading without changing desktop preferences. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md). The remaining management pages still need interface refinement.
 
 The second batch is live from `1a1aba3e80b7ab305170fb03c07d395f67b47d35`. Production verified the sign-out entry, same-origin official link, session-scope disclosure and cancel path. An authenticated logout was not triggered. Both languages successfully submitted search at 320px. Reader moves require explicit submission and collapsed batch actions preserve the selection count.
