@@ -45,13 +45,13 @@ function McpMailboxAccess({ mailbox }: { mailbox: string }) {
 			<h2 className="text-sm font-medium">{t("MCP mailbox access", "MCP 邮箱授权")}</h2>
 			<p className="text-sm text-kumo-subtle">{t("Allow your MCP client to read and save drafts in this inbox for one hour. Authorizing a mailbox replaces the previous code.", "允许 MCP 客户端在一小时内读取此收件箱并保存回复草稿。授权此邮箱会使上一个授权码失效。")}</p>
 			<div>
-				<Button size="sm" loading={pending} disabled={pending} onClick={authorizeMailbox} title={t("Generate a one-hour code for this mailbox", "生成仅用于此邮箱的一小时授权码")}>{t("Authorize this mailbox", "授权此邮箱")}</Button>
+				<Button size="sm" className="min-h-11" loading={pending} disabled={pending} onClick={authorizeMailbox} title={t("Generate a one-hour code for this mailbox", "生成仅用于此邮箱的一小时授权码")}>{t("Authorize this mailbox", "授权此邮箱")}</Button>
 			</div>
 			{grant && (
 				<div className="grid min-w-0 gap-2">
 					<Input label={t("MCP mailbox code", "MCP 邮箱授权码")} readOnly value={grant.code} autoComplete="off" spellCheck={false} />
 					<div className="flex flex-wrap items-center gap-2">
-						<Button size="sm" onClick={() => copyCode(grant.code)} title={t("Copy the code for the X-Inbox-MCP-Mailbox-Code header", "复制用于 X-Inbox-MCP-Mailbox-Code 请求头的授权码")}>{t("Copy code", "复制授权码")}</Button>
+						<Button size="sm" className="min-h-11" onClick={() => copyCode(grant.code)} title={t("Copy the code for the X-Inbox-MCP-Mailbox-Code header", "复制用于 X-Inbox-MCP-Mailbox-Code 请求头的授权码")}>{t("Copy code", "复制授权码")}</Button>
 						<span className="text-sm text-kumo-subtle">{t("Expires", "到期时间")} {new Date(grant.expiresAt).toLocaleTimeString()}</span>
 					</div>
 				</div>
