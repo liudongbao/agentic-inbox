@@ -1,6 +1,8 @@
 // Local Workerd regression only; no remote bindings, sending or customer data.
 import assert from "node:assert/strict";
 import { MailboxDO } from "../workers/durableObject/index";
+import { saveClientReplyDraft } from "../workers/draft-pilot";
+import type { Env } from "../workers/types";
 export { MailboxDO };
 
 export default {
@@ -14,6 +16,30 @@ export default {
 		assert.equal(await stub.claimScopedAiDraft("ai-test:" + accepted, 5), "duplicate");
 		const rejected = claims.indexOf("limit");
 		assert.equal(await stub.claimScopedAiDraft("ai-test:" + rejected, 6), "ok");
+
+		const addresses = ["contact@draft.example", "admin@draft.example"];
+		for (const address of addresses) {
+			const draftStore = env.MAILBOX.get(env.MAILBOX.idFromName(address));
+			const sourceId = crypto.randomUUID();
+			const threadId = crypto.randomUUID();
+			await draftStore.createEmail("inbox", {
+				id: sourceId, subject: "Synthetic client-draft original", sender: "sender@example.net", recipient: address,
+				date: "2026-12-01T01:00:00Z", body: "Synthetic", thread_id: threadId, message_id: "original@example.net",
+			}, []);
+			const original = await draftStore.getEmail(sourceId);
+			assert.ok(original);
+			const noAi = { MAILBOX: env.MAILBOX, EMAIL_ADDRESSES: addresses } as Env;
+			const saved = await saveClientReplyDraft(noAi, address, original, "<script>reply</script>\n正文");
+			const draft = await draftStore.getEmail(saved.draftId);
+			assert.equal(draft?.recipient, "sender@example.net");
+			assert.equal(draft?.in_reply_to, sourceId);
+			assert.equal(draft?.thread_id, threadId);
+			assert.equal(draft?.folder_id, "draft");
+			assert.deepEqual(JSON.parse(draft?.email_references ?? "null"), ["original@example.net"]);
+			assert.match(draft?.body ?? "", /&lt;script&gt;/);
+			assert.equal(await draftStore.countEmails({ folder: "sent" }), 0);
+			await assert.rejects(saveClientReplyDraft(noAi, address, original, "Duplicate"), /duplicate/);
+		}
 
 		for (let index = 0; index < 100; index++) await stub.createEmail("inbox", {
 			id: `message-${index}`, subject: `Fixture ${index}`, sender: "sender@example.net", recipient: mailbox,

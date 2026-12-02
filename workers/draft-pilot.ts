@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Folders } from "../shared/folders";
 import { generateSupportDraft } from "./inbox-automation";
-import { buildReferencesChain, getMailboxStub } from "./lib/email-helpers";
+import { buildReferencesChain, getMailboxStub, textToHtml } from "./lib/email-helpers";
 import { isActiveMailbox } from "./lib/mailbox";
 import { createScopedMcp } from "./scoped-mcp";
 import type { Env } from "./types";
@@ -25,11 +25,21 @@ export class DraftUnavailable extends Error {
 }
 
 export async function saveAiReplyDraft(env: Env, mailbox: string, original: DraftSource, dailyCap?: number) {
+	const ai = env.AI;
+	if (!ai || !original.body) throw new DraftUnavailable("source");
+	const originalBody = original.body;
+	return saveReplyDraft(env, mailbox, original, () => generateSupportDraft(ai, original.subject ?? "", originalBody), dailyCap);
+}
+
+export function saveClientReplyDraft(env: Env, mailbox: string, original: DraftSource, plainText: string) {
+	return saveReplyDraft(env, mailbox, original, async () => textToHtml(plainText));
+}
+
+async function saveReplyDraft(env: Env, mailbox: string, original: DraftSource, createBody: () => Promise<string>, dailyCap?: number) {
 	const recipient = z.email().safeParse(original.sender);
 	const { originalMsgId, references, threadId } = buildReferencesChain(original);
-	const ai = env.AI;
-	if (!ai || !recipient.success || recipient.data.toLowerCase() === mailbox.toLowerCase() ||
-		original.folder_id !== Folders.INBOX || !original.body || !originalMsgId) {
+	if (!isActiveMailbox(env, mailbox) || !recipient.success || recipient.data.toLowerCase() === mailbox.toLowerCase() ||
+		original.folder_id !== Folders.INBOX || !originalMsgId) {
 		throw new DraftUnavailable("source");
 	}
 	const store = getMailboxStub(env, mailbox);
@@ -40,7 +50,7 @@ export async function saveAiReplyDraft(env: Env, mailbox: string, original: Draf
 	if (claim !== "ok") throw new DraftUnavailable(claim);
 	let saved = false;
 	try {
-		const body = await generateSupportDraft(ai, original.subject ?? "", original.body);
+		const body = await createBody();
 		const subject = (original.subject ?? "").replace(/[\r\n\u0000-\u001f]+/g, " ").slice(0, 200);
 		const draftId = crypto.randomUUID();
 		await store.createEmail(Folders.DRAFT, {

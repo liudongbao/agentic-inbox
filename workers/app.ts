@@ -7,7 +7,10 @@ import { Hono } from "hono";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import { createRequestHandler } from "react-router";
 import { app as apiApp, receiveEmail } from "./index";
-import { aiDraftMailbox, createDraftPilot } from "./draft-pilot";
+import { Folders } from "../shared/folders";
+import { saveClientReplyDraft } from "./draft-pilot";
+import { getMailboxStub } from "./lib/email-helpers";
+import { createScopedMcp } from "./scoped-mcp";
 import type { Env } from "./types";
 
 export { MailboxDO } from "./durableObject";
@@ -59,10 +62,9 @@ app.all("*", (c) => {
 export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext) {
 		if (new URL(request.url).pathname === "/mcp") {
-			const mailbox = aiDraftMailbox(env);
 			const audience = env.MCP_ACCESS_AUD;
 			const serviceId = env.MCP_ACCESS_SERVICE_ID;
-			if (!mailbox || !audience || audience === env.POLICY_AUD || !serviceId || !env.TEAM_DOMAIN) {
+			if (!audience || audience === env.POLICY_AUD || !serviceId || !env.TEAM_DOMAIN) {
 				return new Response(null, { status: 404 });
 			}
 			try {
@@ -76,7 +78,13 @@ export default {
 			} catch {
 				return new Response(null, { status: 403 });
 			}
-			return createDraftPilot(env, mailbox, undefined, () => true)(request);
+			const mailboxes = [...new Set((env.EMAIL_ADDRESSES ?? []).map(address => address.trim().toLowerCase()).filter(Boolean))];
+			return createScopedMcp({
+				mailboxes,
+				list: (mailbox, page) => getMailboxStub(env, mailbox).getEmails({ folder: Folders.INBOX, limit: 10, page }),
+				read: (mailbox, id) => getMailboxStub(env, mailbox).getEmail(id),
+				draft: (mailbox, original, body) => saveClientReplyDraft(env, mailbox, original, body),
+			}, () => true)(request);
 		}
 
 		if (!import.meta.env.DEV) {

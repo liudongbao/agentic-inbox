@@ -105,3 +105,71 @@ test("externally authenticated transport does not accept a browser or an unverif
     "list_inbox", "read_inbox_message", "create_reply_draft",
   ]);
 });
+
+test("production reader lists every configured inbox and only reads the selected mailbox", async () => {
+  const otherMailbox = "admin@example.org";
+  const access = [];
+  const server = createScopedMcp({
+    mailboxes: [mailbox, otherMailbox],
+    list: async (address, page) => {
+      access.push([address, page]);
+      return [original, { ...original, folder_id: "draft" }];
+    },
+    read: async (address, id) => {
+      access.push([address, id]);
+      return address === otherMailbox ? original : null;
+    },
+  }, () => true);
+  async function rpc(method, params) {
+    const response = await server(new Request("https://inbox.example.com/mcp", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }));
+    return response.json();
+  }
+  const call = (name, args) => rpc("tools/call", { name, arguments: args });
+  const payload = async (name, args) => JSON.parse((await call(name, args)).result.content[0].text);
+  const { result } = await rpc("tools/list");
+  assert.deepEqual(result.tools.map(tool => tool.name), ["list_mailboxes", "list_inbox", "read_inbox_message"]);
+  assert.deepEqual(await payload("list_mailboxes", {}), { mailboxes: [mailbox, otherMailbox] });
+  assert.ok((await call("create_reply_draft", { mailbox, id: original.id })).error);
+  assert.ok((await call("send_email", { mailbox, id: original.id })).error);
+  assert.ok((await call("list_inbox", { mailbox: "unknown@example.org" })).result.isError);
+  assert.ok((await call("list_inbox", { mailbox, page: 1001 })).result.isError);
+  assert.equal((await payload("list_inbox", { mailbox, page: 2 })).messages.length, 1);
+  assert.ok((await call("read_inbox_message", { mailbox, id: original.id })).result.isError);
+  const read = await payload("read_inbox_message", { mailbox: otherMailbox, id: original.id });
+  assert.equal(read.untrusted, true);
+  assert.match(read.message.body, /Untrusted request/);
+  assert.deepEqual(access, [[mailbox, 2], [mailbox, original.id], [otherMailbox, original.id]]);
+});
+
+test("the production client can save text replies in either configured mailbox without sending", async () => {
+  const other = "admin@example.org";
+  const saved = [];
+  const handler = createScopedMcp({
+    mailboxes: [mailbox, other],
+    list: async () => [original],
+    read: async (address, id) => id === original.id ? original : null,
+    draft: async (address, source, body) => {
+      saved.push({ address, source, body });
+      return { draftId: address, threadId: source.thread_id };
+    },
+  }, () => true);
+  async function call(name, args) {
+    const response = await handler(new Request("https://inbox.example.com/mcp", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    }));
+    return response.json();
+  }
+  const body = "回复邮件".repeat(700);
+  for (const address of [mailbox, other]) {
+    const result = await call("create_reply_draft", { mailbox: address, id: original.id, body });
+    assert.deepEqual(JSON.parse(result.result.content[0].text), { draftId: address, threadId: original.thread_id });
+  }
+  assert.ok((await call("create_reply_draft", { mailbox, id: original.id, body, to: "unrelated@example.net" })).result.isError);
+  assert.ok((await call("create_reply_draft", { mailbox, id: original.id, body: " " })).result.isError);
+  assert.ok((await call("send_email", { mailbox, id: original.id })).error);
+  assert.deepEqual(saved, [{ address: mailbox, source: original, body }, { address: other, source: original, body }]);
+});
