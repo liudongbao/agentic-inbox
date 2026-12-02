@@ -155,7 +155,6 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 			{isDraftFolder && <div className="px-4 pt-2"><ComposeSender address={currentMailbox?.email} recipient={email.recipient} /></div>}
 			<EmailPanelToolbar
 				email={email}
-				mailboxId={mailboxId}
 				isDraftFolder={isDraftFolder}
 				isSending={isSending}
 				moveToFolders={moveToFolders}

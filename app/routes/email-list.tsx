@@ -422,6 +422,12 @@ export default function EmailListRoute() {
 								<Button title={t("Mark selected mail read; this does not resolve follow-up.", "将所选邮件标为已读，不改变跟进是否完成。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("read")}>{t("Mark read", "标为已读")}</Button>
 								<Button title={t("Mark selected mail unread so it remains visible as unread work.", "将所选邮件标为未读，便于后续查看。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("unread")}>{t("Mark unread", "标为未读")}</Button>
 								{folder !== Folders.ARCHIVE && <Button title={t("Move this mail to Archive; keep it available for search.", "将邮件移到归档，之后仍可搜索。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.ARCHIVE)}>{t("Archive", "归档")}</Button>}
+                                <details className="w-full rounded-md border border-kumo-line bg-kumo-recessed px-3 py-1">
+                                    <summary className="cursor-pointer py-2 text-sm font-medium"
+                                        title={t("Show folder moves, Trash and downloads for the current selection.", "展开当前所选会话的移动、回收站和下载操作。")}>
+                                        {t("More batch actions", "更多批量操作")}
+                                    </summary>
+                                    <div className="flex flex-wrap items-center gap-2 pb-2">
 								{folder !== Folders.TRASH && <Button title={t("Move mail to Trash, where it can be restored.", "将邮件移到回收站，之后可恢复。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.TRASH)}>{t("Move to Trash", "移到回收站")}</Button>}
 
 								<Button title={t("Download the attachments associated with the selected mail.", "下载所选邮件关联的附件。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
@@ -436,6 +442,8 @@ export default function EmailListRoute() {
 								</select> </SelectHelp>
 								<Button title={t("Move selected mail directly to the chosen folder.", "将选中邮件直接移到指定文件夹。")} variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
 								</div>
+                                    </div>
+                                </details>
 							</>
 						)}
 					</div>
