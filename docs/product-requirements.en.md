@@ -36,7 +36,7 @@ Current runtime source is `a331ea106447521d3836f836488c6a1ae539408c`. Documentat
 | AUTO-03 | Forward everything to the operator's personal mailbox | Later removed as a prerequisite; first site keeps forwarding off; web inbox is primary | Pilot, latest user decision |
 | AUTO-04 | Put submission review and program notifications in the web inbox | Existing integrations; each caller needs configuration independent of MX | Integration, operations |
 | AI-01 | AI drafts within the original thread, with human sending approval | Enablement candidate with on-demand drafting and a shared daily limit. Production activation pending. | AI/MCP pilot section |
-| AI-02 | MCP inbox reading and original-thread draft storage for configured mailboxes, with human sending | Production gateway active. Signed-token, mailbox catalog and denial checks passed. A live operator-selected inbox read and draft are pending. | Pilot and scoped MCP tests |
+| AI-02 | MCP inbox reading and original-thread draft storage for configured mailboxes, with human sending | In production. Verified an operator-authorized live inbox read and original-thread draft, plus mailbox switching and rejection of the previous code. | Pilot and scoped MCP tests |
 | UI-01 | Unread-first colored mailbox overview | Live responsive cards/list with all mailbox entries; large sets and phones may scroll vertically | README, home |
 | UI-02 | Selectable Chinese/English including hidden labels and empty states | Live and repeatedly completed; original mail, custom names and search syntax are preserved | [locale receipt](locale-completion-2026-11-30.en.md) |
 | UI-03 | Chinese Access login guidance | Live bilingual free-plan guidance, not a full translation of native OTP controls | Operations, Access section |
