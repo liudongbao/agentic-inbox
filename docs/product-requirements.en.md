@@ -139,6 +139,6 @@ Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa
 
 ## 2026-12-02: revised contextual help and interface direction
 
-The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; production remains unchanged while the candidate awaits browser acceptance.
+The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; that statement describes the initial phase; the current release result follows below.
 
 The first redesign batch is live on 2026-12-02. UI-11 replaces adjacent help buttons with direct hints; UI-05 fixes mobile Bottom split-reading without changing desktop preferences. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md). Remaining full-interface refinement and generic bulk forwarding are not complete.
