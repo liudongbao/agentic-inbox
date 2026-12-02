@@ -1,4 +1,5 @@
 import SignOutButton from "~/components/SignOutButton";
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import LanguageSwitch from "~/components/LanguageSwitch";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
@@ -77,12 +78,11 @@ export default function AllMailSearch() {
 
 	return (
 		<main className="mx-auto max-w-5xl space-y-5 px-4 py-6 md:px-6 md:py-8">
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<LanguageSwitch /><SignOutButton /><h1 className="text-xl font-semibold">{t("Search all mailboxes", "搜索所有邮箱")}</h1>
-				<Link className="text-sm text-kumo-link underline" to={activeMailbox ? `/mailbox/${encodeURIComponent(activeMailbox)}/emails/inbox` : "/"}>
+			<MailWorkspaceHeading title={t("Search all mailboxes", "搜索所有邮箱")} actions={<><LanguageSwitch /><SignOutButton /></>}>
+				<Link className="inline-flex min-h-11 items-center text-sm text-kumo-link underline" to={activeMailbox ? `/mailbox/${encodeURIComponent(activeMailbox)}/emails/inbox` : "/"}>
 					{activeMailbox ? t("Back to current mailbox", "返回当前邮箱") : t("Back to mailboxes", "返回邮箱首页")}
 				</Link>
-			</div>
+			</MailWorkspaceHeading>
 			<form key={query} onSubmit={submit} className="space-y-4 rounded-lg border border-kumo-line bg-kumo-base p-4">
 				<Input name="keywords" label={t("Keywords", "关键词")} defaultValue={query.replace(/\b(?:from|after|before|has):(?:"[^"]*"|\S+)/gi, "").trim()} maxLength={200} />
 				<div className="grid gap-3 md:grid-cols-3">
@@ -91,11 +91,11 @@ export default function AllMailSearch() {
 					<Input name="before" type="date" label={t("Before date (UTC, exclusive)", "截止日期（UTC，不含当天）")} defaultValue={filters.date_end ? new Date(new Date(filters.date_end).getTime() + 1).toISOString().slice(0, 10) : undefined} />
 				</div>
 				<div className="flex flex-wrap items-center gap-3">
-					<label className="flex min-h-9 items-center gap-2 text-sm">
+					<label className="flex min-h-11 items-center gap-2 text-sm">
 						<input name="attachment" type="checkbox" defaultChecked={filters.has_attachment} />
 						{t("Has attachments", "有附件")}
 					</label>
-					<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")} type="submit" variant="primary">{t("Search", "搜索")}</Button>
+					<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")} className="min-h-11" type="submit" variant="primary">{t("Search", "搜索")}</Button>
 					{activeMailbox && query && <Link title={t("Search only the current mailbox, retaining its sender context.", "仅搜索当前邮箱，保留所属站点上下文。")} className="text-sm text-kumo-link underline" to={`/mailbox/${encodeURIComponent(activeMailbox)}/search?${new URLSearchParams({ q: query })}`}>
 						{t("Search current mailbox", "仅搜索当前邮箱")}
 					</Link>}

@@ -2,6 +2,7 @@ import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import MailPagination from "~/components/MailPagination";
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import { Button, Loader } from "@cloudflare/kumo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
@@ -29,15 +30,15 @@ export default function SupportQueueRoute() {
 
 	return (
 		<MailboxSplitView selectedEmailId={selectedEmailId} isComposing={isComposing}>
-			<div className="border-b border-kumo-line px-4 py-3">
-				<h1 className="text-lg font-semibold">{t("Customer follow-up", "客服跟进")}</h1>
-				<div role="group" aria-label={t("Follow-up status", "跟进状态")} className="mt-2 flex flex-wrap gap-1">
-					{entries.map(([value, label]) => <Button key={value} size="sm" variant={state === value ? "secondary" : "ghost"}
+			<MailWorkspaceHeading title={t("Customer follow-up", "客服跟进")}>
+				<div role="group" aria-label={t("Follow-up status", "跟进状态")} className="flex flex-wrap gap-1">
+					{entries.map(([value, label]) => <Button key={value} size="sm" className="min-h-11" variant={state === value ? "secondary" : "ghost"}
+						title={t(`Show conversations marked ${label.toLowerCase()}.`, `查看状态为「${label}」的会话。`)}
 						aria-pressed={state === value} onClick={() => { setState(value); setPage(1); closePanel(); }}>
 						{label}
 					</Button>)}
 				</div>
-			</div>
+			</MailWorkspaceHeading>
 			{batch.toolbar}
 			<div className="flex-1 overflow-y-auto">
 				{isPending ? <div className="p-4"><Loader size="sm" /></div>
@@ -49,7 +50,7 @@ export default function SupportQueueRoute() {
 							<span className="min-w-0 break-all">{correspondenceAddresses(email, mailboxId) || t("No recipients", "尚未填写收件人")}</span>
 							<time className="shrink-0 text-kumo-subtle" dateTime={email.date}>{formatListDate(email.date)}</time>
 						</span>
-						<strong className="truncate text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
+						<strong className="line-clamp-2 break-words text-sm">{email.subject || t("(No subject)", "（无主题）")}</strong>
 					</button></div>)}
 			</div>
 			{(data?.totalCount ?? 0) > 25 && <div className="border-t border-kumo-line p-2"><MailPagination page={page} setPage={setPage} perPage={25} totalCount={data!.totalCount} /></div>}

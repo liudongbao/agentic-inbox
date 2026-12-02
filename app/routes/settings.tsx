@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import ReplyTemplateSettings from "~/components/ReplyTemplateSettings";
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import { useMailbox, useUpdateMailbox } from "~/queries/mailboxes";
 import { queryKeys } from "~/queries/keys";
 import api from "~/services/api";
@@ -117,13 +118,12 @@ export default function SettingsRoute() {
 	}
 
 	return (
-		<div className="max-w-2xl px-4 py-4 md:px-8 md:py-6 h-full overflow-y-auto">
-			<h1 className="text-lg font-semibold text-kumo-default mb-6">{t("Settings", "设置")}</h1>
-
-			<div className="space-y-6">
+		<div className="h-full overflow-y-auto">
+			<MailWorkspaceHeading title={t("Settings", "设置")} />
+			<div className="mx-auto max-w-2xl space-y-4 px-4 py-4 md:px-6 md:py-6">
 				{/* Account */}
 				<div className="rounded-lg border border-kumo-line bg-kumo-base p-5">
-					<div className="text-sm font-medium text-kumo-default mb-4">{t("Account", "账号")}</div>
+					<h2 className="mb-4 text-sm font-medium text-kumo-default">{t("Account", "账号")}</h2>
 					<div className="space-y-3">
 						<Input
 							label={t("Display Name", "显示名称")}

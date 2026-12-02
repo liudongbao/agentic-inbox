@@ -48,7 +48,7 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
   return ok();
  }
  if(!path.startsWith("/api/v1"))return next();
- if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses,mcpEnabled:true});
+ if(path==="/api/v1/config")return json({domains:addresses.map(a=>a.split("@")[1]),emailAddresses:addresses,mcpEnabled:true,orderMailMailboxes:[addresses[0]]});
  if(path==="/api/v1/mcp-mailbox-access"&&method==="POST"){
   const {mailbox}=await body(req);
   if(!addresses.includes(mailbox))return json({},404);
@@ -59,6 +59,9 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  if(!match)return json({},404);
  const box=decodeURIComponent(match[1]),sub=match[2]??"",emails=mail.get(box);
  if(!emails)return json({},404);
+ if(sub==="order-mail"&&method==="GET"&&url.searchParams.get("orderId")==="fixture-order"){
+  return json({orderId:"fixture-order",orderState:"paid",original:{status:"bounced",submittedAt:1796086800000,observedAt:1796086820000},resend:null,canResend:true,replacementKind:"zip"});
+ }
  if(!sub){if(method==='PUT'){const {settings}=await body(req);mailboxSettings.set(box,settings);}return json({id:box,email:box,name:box,settings:mailboxSettings.get(box)});}
  if(sub.startsWith('contacts')){
   const store=contactStores.get(box);

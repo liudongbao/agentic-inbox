@@ -37,3 +37,8 @@ Desktop and mobile share a labeled reading toolbar with direct Reply and Forward
 Home, mail, contacts and cross-mailbox search provide Sign out. The confirmation delegates to the official Cloudflare Access endpoint and explains its team-wide session scope. The mail header disables sign-out while composing. The reader folder selector only chooses a destination; Move submits it.
 
 The second batch is live from `1a1aba3e80b7ab305170fb03c07d395f67b47d35`. Production verified the sign-out entry, same-origin official link, session-scope disclosure and cancel path. An authenticated logout was not triggered. Both languages successfully submitted search at 320px. Reader moves require explicit submission and collapsed batch actions preserve the selection count.
+## Management pages
+
+Follow-up, organization, settings, order email, contacts and both search views share a common heading layout. Primary actions have text labels and wrap on narrow screens. Existing lookup and resend confirmation behavior is retained.
+
+Synthetic data in Edge covered desktop keyboard switching for follow-up, the reminders view at 390 px, and contact form return, cross-mailbox search, order bounce lookup, resend cancellation and MCP settings at 320 px. The representative flows showed no horizontal overflow. Actual 200% and 400% browser zoom were excluded by the operator. This section records local evidence. The production release will be recorded separately.

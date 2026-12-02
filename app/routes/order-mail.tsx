@@ -1,4 +1,5 @@
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import { Badge, Button, Dialog, Input, Loader } from "@cloudflare/kumo";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -54,13 +55,13 @@ function OrderMailPanel({ mailboxId }: { mailboxId: string }) {
 	);
 	return (
 		<div className="h-full overflow-y-auto">
-			<div className="mx-auto max-w-2xl space-y-4 px-4 py-5 md:px-7">
-				<h1 className="text-lg font-semibold">{t("Order email", "订单邮件")}</h1>
-				<form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
+			<MailWorkspaceHeading title={t("Order email", "订单邮件")} />
+			<div className="mx-auto max-w-2xl space-y-4 px-4 py-4 md:px-6 md:py-6">
+				<form className="flex flex-wrap items-end gap-2 rounded-lg border border-kumo-line bg-kumo-base p-4" onSubmit={submit}>
 					<div className="min-w-0 flex-1">
 						<Input label={t("Order ID", "订单号")} value={input} onChange={(event) => setInput(event.target.value)} maxLength={128} required />
 					</div>
-					<Button title={t("Find the matching order or record using the entered reference.", "按输入的编号查找对应订单或记录。")} variant="primary" type="submit" disabled={resend.isPending || !/^[A-Za-z0-9_-]{1,128}$/.test(input.trim())}>{t("Look up", "查询")}</Button>
+					<Button title={t("Find the matching order or record using the entered reference.", "按输入的编号查找对应订单或记录。")} className="min-h-11" variant="primary" type="submit" disabled={resend.isPending || !/^[A-Za-z0-9_-]{1,128}$/.test(input.trim())}>{t("Look up", "查询")}</Button>
 				</form>
 				{order.isFetching && <div role="status"><Loader size="sm" /></div>}
 				{order.isError && <p role="alert">{order.error instanceof ApiError && order.error.status === 404 ?

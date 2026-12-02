@@ -1,4 +1,5 @@
 import SelectHelp from "~/components/SelectHelp";
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import {useDefinitionBatch} from "~/components/DefinitionBatch";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 import { useMailBatch } from "~/components/MailBatch";
@@ -88,13 +89,12 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 
 	return <MailboxSplitView selectedEmailId={selectedEmailId} isComposing={isComposing}>
 		<div className="min-h-0 flex-1 overflow-y-auto">
-			<header className="border-b border-kumo-line px-4 py-3">
-				<h1 className="text-lg font-semibold">{t("Organize mail", "整理邮件")}</h1>
-				<div className="mt-2 flex flex-wrap gap-2">
-					<Button title={t("Manage labels and incoming-mail rules for this mailbox.", "管理当前邮箱的标签和来信规则。")} size="sm" variant="secondary" aria-pressed={view.kind === "manage"} onClick={() => show({ kind: "manage" })}>{t("Labels and rules", "标签与规则")}</Button>
-					<Button title={t("Show mail with reminders and review when it is due.", "查看已设稍后提醒的邮件及到期时间。")} size="sm" variant="secondary" aria-pressed={view.kind === "reminders"} onClick={() => show({ kind: "reminders" })}>{t("Snoozed mail", "稍后提醒")}</Button>
+			<MailWorkspaceHeading title={t("Organize mail", "整理邮件")}>
+				<div className="flex flex-wrap gap-2">
+					<Button title={t("Manage labels and incoming-mail rules for this mailbox.", "管理当前邮箱的标签和来信规则。")} size="sm" className="min-h-11" variant={view.kind === "manage" ? "secondary" : "ghost"} aria-pressed={view.kind === "manage"} onClick={() => show({ kind: "manage" })}>{t("Labels and rules", "标签与规则")}</Button>
+					<Button title={t("Show mail with reminders and review when it is due.", "查看已设稍后提醒的邮件及到期时间。")} size="sm" className="min-h-11" variant={view.kind === "reminders" ? "secondary" : "ghost"} aria-pressed={view.kind === "reminders"} onClick={() => show({ kind: "reminders" })}>{t("Snoozed mail", "稍后提醒")}</Button>
 				</div>
-			</header>
+			</MailWorkspaceHeading>
 			{view.kind !== "manage" ? <section className="p-3">
 				<h2 className="mb-2 font-semibold">{selectedLabel?.name ?? (view.kind === "preview" ? t("Rule preview", "规则试运行") : t("Snoozed mail", "稍后提醒"))}</h2>
 				{view.kind === "preview" && <p className="mb-2 text-sm text-kumo-subtle">{t("Rule preview does not modify mail. Use the separate batch controls to explicitly process selected matches.", "规则试运行本身不修改邮件。需要处理匹配邮件时，可另行勾选并确认批量操作。")}</p>}

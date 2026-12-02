@@ -1,4 +1,5 @@
 import SignOutButton from "~/components/SignOutButton";
+import MailWorkspaceHeading from "~/components/MailWorkspaceHeading";
 import SelectHelp from "~/components/SelectHelp";
 import LanguageSwitch from "~/components/LanguageSwitch";
 import { Button, Dialog, Loader } from "@cloudflare/kumo";
@@ -328,26 +329,14 @@ export default function ContactsRoute() {
   );
   return (
     <div className="isolate min-h-screen bg-kumo-base text-kumo-default">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-kumo-line px-4 py-3">
-        <Link to="/" className="rounded p-2 underline">
+      <MailWorkspaceHeading title={t("Address book", "地址簿")} actions={<><LanguageSwitch /><SignOutButton /></>}>
+        <Link to="/" className="inline-flex min-h-11 items-center rounded text-sm underline">
           ← {t("Mailboxes", "邮箱")}
         </Link>
-        <LanguageSwitch /><SignOutButton />
-      </header>
+      </MailWorkspaceHeading>
       <main className="mx-auto max-w-7xl p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">
-              {t("Address book", "地址簿")}
-            </h1>
-            <p className="mt-1 text-sm text-kumo-subtle">
-              {t(
-                "Customer context and actual correspondence. Contact labels are separate from mail labels.",
-                "记录客户资料与实际往来；联系人标签独立于邮件标签。",
-              )}
-            </p>
-          </div>
-          <Button title={t("Create a contact record in a selected mailbox; no message is sent.", "在选定邮箱中新建联系人资料，不会发送邮件。")}
+          <Button className="min-h-11" title={t("Create a contact record in a selected mailbox; no message is sent.", "在选定邮箱中新建联系人资料，不会发送邮件。")}
             onClick={() => {
               setDetail(null);
               setEditing({
@@ -774,6 +763,7 @@ export default function ContactsRoute() {
             >
               <Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}
                 size="sm"
+                className="min-h-11"
                 onClick={() => {
                   setDetail(null);
                   setEditing(null);
