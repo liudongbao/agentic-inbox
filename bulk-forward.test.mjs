@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { forwardOnce } from "./bulk-forward.ts";
+import { forwardOnce } from "./workers/bulk-forward.ts";
 
 function fixture(status = "submitted", cleanupFails = false) {
 	let stored;
