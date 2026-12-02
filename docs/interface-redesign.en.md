@@ -23,3 +23,7 @@ All 34 existing regressions and TypeScript passed. Two browser-connection attemp
 Build passed. Existing Kumo Select does not forward arbitrary Root title props to its trigger, so the field group also provides an inherited native title and accessible description; native selects retain a direct title. Apple guide retrieval returned HTTP 429; only the readable search excerpt informed this draft, not a full Apple interface review.
 
 Behavior review found that existing individual message deletion in the ordinary list/reader permanently removes mail and attachments after confirmation; it is different from recoverable batch Trash actions. Candidate hints explicitly say irreversible. Ordinary-list batch moves execute directly, while the mobile search button expands the input. Hints now match those handlers; this draft does not change their behavior.
+
+## Continued acceptance on 2026-12-02
+
+Browser connection recovered. Local checks covered inherited direct hints, no extra help buttons, keyboard identity selection, Escape returning focus, reload persistence and a 390px settings dialog without horizontal overflow. A real defect was found: Bottom preference still split the mobile list and reader. Narrow screens now read full-page without overwriting desktop preferences. Mobile reading uses labeled Reply and More actions, with explicit secondary actions. Attachments, follow-up, move, print, source and permanent-delete entries remain; no delete/send was performed. Final return-to-list readback is still required; production is unchanged.

@@ -3,7 +3,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file or at:
 //     https://opensource.org/licenses/Apache-2.0
 
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useSyncExternalStore } from "react";
 import ComposePanel from "~/components/ComposePanel";
 import EmailPanel from "~/components/EmailPanel";
 import { Button } from "@cloudflare/kumo";
@@ -11,6 +11,9 @@ import { useInboxLocale } from "~/lib/inbox-locale";
 import { useUIStore } from "~/hooks/useUIStore";
 import { useMailDisplay } from "~/lib/mail-display";
 
+const narrowQuery = "(max-width: 767px)";
+const subscribeNarrow = (notify:()=>void) => {const query=window.matchMedia(narrowQuery);query.addEventListener('change',notify);return ()=>query.removeEventListener('change',notify);};
+const readNarrow = () => window.matchMedia(narrowQuery).matches;
 interface MailboxSplitViewProps {
 	selectedEmailId: string | null;
 	isComposing: boolean;
@@ -22,14 +25,15 @@ export default function MailboxSplitView({
 	isComposing,
 	children,
 }: MailboxSplitViewProps) {
+	const narrow=useSyncExternalStore(subscribeNarrow,readNarrow,()=>false);
 	const isPanelOpen = selectedEmailId !== null || isComposing;
 	const { readingPane } = useMailDisplay();
 	const { t } = useInboxLocale();
 	const closePanel = useUIStore((state) => state.closePanel);
 	const previousFocus = useRef<HTMLElement | null>(null);
 	const back = useRef<HTMLButtonElement>(null);
-	const readingBelow = readingPane === "bottom" && selectedEmailId !== null && !isComposing;
-	const fullReader = readingPane === "off" && selectedEmailId !== null && !isComposing;
+	const readingBelow = !narrow && readingPane === "bottom" && selectedEmailId !== null && !isComposing;
+	const fullReader = (narrow || readingPane === "off") && selectedEmailId !== null && !isComposing;
 	const wasFullReader = useRef(false);
 	useEffect(() => {
 		if (fullReader && !wasFullReader.current) back.current?.focus();
@@ -45,7 +49,7 @@ export default function MailboxSplitView({
 					readingBelow
 						? "h-[38%] w-full overflow-hidden border-b border-kumo-line md:h-[42%]"
 						: isPanelOpen
-						? readingPane === "right" ? "hidden md:flex md:w-[380px] md:border-r md:border-kumo-line" : "hidden"
+						? !narrow && readingPane === "right" ? "hidden md:flex md:w-[380px] md:border-r md:border-kumo-line" : "hidden"
 						: "w-full"
 				}`}
 			>

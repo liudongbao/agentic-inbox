@@ -5,7 +5,7 @@
 
 import { useMailDisplay } from "~/lib/mail-display";
 
-import { Button, Tooltip } from "@cloudflare/kumo";
+import { Button, Tooltip, Popover } from "@cloudflare/kumo";
 import { useEffect, useRef, useState } from "react";
 import {
 	ArrowBendUpLeftIcon,
@@ -66,10 +66,29 @@ export default function EmailPanelToolbar({
 	onPrint,
 	onDelete,
 }: EmailPanelToolbarProps) {
-	const { t } = useInboxLocale();
+	const { t, folderLabel } = useInboxLocale();
 	const { readingPane } = useMailDisplay();
-	return (
-		<div className="flex items-center gap-1 px-3 py-2 border-b border-kumo-line shrink-0 md:px-4">
+ return <>
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-kumo-line px-3 py-2 md:hidden">
+      {isDraftFolder ? <><Button variant="primary" loading={isSending} onClick={onSendDraft}>{t("Send","发送")}</Button><Button onClick={onEditDraft}>{t("Edit draft","编辑草稿")}</Button></> : <Button variant="primary" onClick={onReply} title={t("Draft a reply in the original conversation.","在原会话中起草回复。")}>{t("Reply","回复")}</Button>}
+      <Popover>
+        <Popover.Trigger render={<Button variant="secondary" title={t("Show reply, filing, print and deletion actions.","展开回复、整理、打印及删除操作。")} />}>{t("More actions","更多操作")}</Popover.Trigger>
+        <Popover.Content align="end" className="z-50 max-h-[70dvh] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto p-3">
+          <Popover.Title className="mb-2 font-semibold">{t("Message actions","邮件操作")}</Popover.Title>
+          <div className="grid gap-2">
+          {!isDraftFolder && <><Popover.Close render={<Button onClick={onReplyAll}/>}>{t("Reply All","回复全部")}</Popover.Close><Popover.Close render={<Button onClick={onForward}/>}>{t("Forward","转发")}</Popover.Close></>}
+          <Popover.Close render={<Button onClick={onToggleStar}/>}>{email.starred?t("Unstar","取消星标"):t("Star","加星标")}</Popover.Close>
+          <Popover.Close render={<Button onClick={onToggleRead}/>}>{email.read?t("Mark unread","标为未读"):t("Mark read","标为已读")}</Popover.Close>
+          <label className="grid gap-1 text-sm">{t("Move to folder","移到文件夹")}<select className="min-h-11 w-full rounded border border-kumo-line bg-kumo-base px-2" defaultValue="" title={t("Choosing a folder immediately moves this message.","选择文件夹后立即移动这封邮件。") } onChange={e=>{if(e.target.value)onMove(e.target.value);}}><option value="" disabled>{t("Choose folder","选择文件夹")}</option>{moveToFolders.map(f=><option key={f.id} value={f.id}>{folderLabel(f.id,f.name)}</option>)}</select></label>
+          <Popover.Close render={<Button onClick={onPrint}/>}>{t("Print preview","打印预览")}</Popover.Close>
+          <Popover.Close render={<Button onClick={onViewSource}/>}>{t("View source","查看原始邮件")}</Popover.Close>
+          <Popover.Close render={<Button onClick={onDelete} title={t("Permanently deletes after confirmation; cannot be restored.","确认后永久删除，无法恢复。")}/>}>{t("Permanently delete…","永久删除…")}</Popover.Close>
+          </div>
+        </Popover.Content>
+      </Popover>
+    </div>
+
+		<div className="hidden items-center gap-1 px-3 py-2 border-b border-kumo-line shrink-0 md:flex md:px-4">
 			<Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}
 				variant="ghost"
 				shape="square"
@@ -202,7 +221,7 @@ export default function EmailPanelToolbar({
 				</Tooltip>
 			</div>
 		</div>
-	);
+	</>;
 }
 
 function MoveToFolderMenu({ folders, onMove }: { folders: Folder[]; onMove: (id: string) => void }) {
