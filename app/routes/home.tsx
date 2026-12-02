@@ -32,6 +32,7 @@ import {
 	useMailboxes,
 } from "~/queries/mailboxes";
 import { queryKeys } from "~/queries/keys";
+import { supportFoldersQuery } from "~/queries/folders";
 import { Folders } from "../../shared/folders";
 
 function AddressText({address}:{address:string}){const at=address.lastIndexOf('@');return at>0?<>{address.slice(0,at+1)}<wbr/>{address.slice(at+1)}</>:<>{address}</>;}
@@ -168,12 +169,7 @@ export default function HomeRoute() {
 
 	const existingIds = new Set(mailboxes.map((mailbox) => mailbox.id));
 	const inboxQueries = useQueries({
-		queries: accounts.map((account) => ({
-			queryKey: [...queryKeys.folders.list(account.id), "support"],
-			queryFn: () => api.listFolders(account.id, true),
-			enabled: existingIds.has(account.id),
-			refetchInterval: 60_000,
-		})),
+		queries: accounts.map((account) => supportFoldersQuery(account.id, existingIds.has(account.id))),
 	});
 	const rankedAccounts = accounts.map((account, index) => ({
 		...account,
@@ -181,7 +177,9 @@ export default function HomeRoute() {
 		unread: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.unreadCount,
 		countFailed: inboxQueries[index]?.isError,
 		pending: inboxQueries[index]?.data?.find((item) => item.id === Folders.INBOX)?.pendingCount,
-	})).sort((a, b) => (b.unread ?? 0) - (a.unread ?? 0) || a.index - b.index);
+	})).sort((a, b) => (b.unread ?? 0) - (a.unread ?? 0)
+		|| Number((b.pending ?? 0) > 0) - Number((a.pending ?? 0) > 0)
+		|| a.index - b.index);
 	const isLoading = !configData;
 	const selectable = accounts.filter(account => existingIds.has(account.id));
 	const selectedIds = selectable.filter(account => selectedMailboxes.has(account.id)).map(account => account.id).sort();
@@ -194,7 +192,7 @@ export default function HomeRoute() {
 						<h1 className="text-2xl font-bold text-kumo-default">{t("Mailboxes", "邮箱")}</h1>
 						<div className="flex flex-wrap items-center gap-2">
 							<div role="group" aria-label={t("Mailbox layout", "邮箱显示方式")} className="flex items-center gap-1 rounded-md border border-kumo-line p-0.5">
-								<Button title={t("Show compact mailbox cards, with unread mailboxes first.", "以紧凑卡片展示邮箱，未读邮箱优先。")} variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
+								<Button title={t("Show compact mailbox cards, with unread first, then mailboxes that need a reply.", "以紧凑卡片展示邮箱，未读优先，其次是待回复。")} variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
 								<Button title={t("Show mailboxes as a vertical list; keep the current selection.", "将邮箱改为纵向列表，保留当前勾选。")} variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
 
@@ -265,7 +263,7 @@ export default function HomeRoute() {
                                             {account.nameUnavailable && <span>{t("Name unavailable", "名称读取失败")}</span>}
                                             {hasUnread && <Badge variant="primary">{t(`${account.unread} unread`, `${account.unread} 封未读`)}</Badge>}
                                             {typeof account.unread !== 'number' && <span>{account.countFailed ? t("Unread unavailable", "未读数不可用") : t("Checking unread", "正在读取未读数")}</span>}
-                                            {(account.pending ?? 0) > 0 && <span className="font-medium text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>}
+                                            {(account.pending ?? 0) > 0 && <span className="rounded-full bg-kumo-warning/35 px-2 py-0.5 font-medium tabular-nums text-kumo-default">{t(`${account.pending} need reply`, `${account.pending} 待回复`)}</span>}
                                         </div> : <span className="sr-only">{t('0 unread','0 封未读')}</span>}
 
 									</RouterLink>

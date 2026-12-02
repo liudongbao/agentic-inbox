@@ -50,7 +50,7 @@ Current runtime source is `ec46f0244e29c0c2fc2b88db123de84d4b0d99ec`. Documentat
 | UI-11 | Explain ambiguous dropdowns and controls | Live; direct control hints without extra help buttons; visible mobile labels and critical constraints | [Final interaction decisions](display-help.en.md) |
 | UI-12 | Target-language switch labels, localized themes and consistent controls | Live; both language directions and desktop/narrow production readback passed | [Final interaction decisions](display-help.en.md) |
 | FIND-01 | Current/all-mailbox search, sender/date/attachment filters | Live; cross-mailbox results use bounded previews with full-result links and explicit failures | Search views |
-| FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Live; read is separate from resolved; new inbound reopens follow-up | Support view, operations |
+| FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Home cards and list use a muted amber count and rank pending-only mailboxes behind unread. The mailbox sidebar shows the same pending total and hides it at zero; reading does not resolve follow-up. | Support view, operations |
 | ORG-01 | Mailbox-scoped labels, sender-domain/subject rules and business/personal classification | Live; custom labels and rules do not cross mailbox boundaries | Organization, pilot |
 | ORG-02 | Read-only historical rule previews | Live; enabled rules apply to future arrivals, preview does not edit history | Organization |
 | ORG-03 | Snooze, cancel snooze and release on new inbound | Live, with clear single-message fallback and timezone | Operations |

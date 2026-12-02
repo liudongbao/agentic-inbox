@@ -51,6 +51,8 @@ interface FolderLinkProps {
 	icon: React.ReactNode;
 	label: string;
 	unreadCount?: number;
+	pendingReplyCount?: number;
+	pendingReplyLabel?: string;
 	onClick?: () => void;
 }
 
@@ -59,6 +61,8 @@ function FolderLink({
 	icon,
 	label,
 	unreadCount,
+	pendingReplyCount,
+	pendingReplyLabel,
 	onClick,
 }: FolderLinkProps) {
 	return (
@@ -78,6 +82,12 @@ function FolderLink({
 			{unreadCount != null && unreadCount > 0 && (
 				<Badge variant="secondary">{unreadCount}</Badge>
 			)}
+			{pendingReplyCount != null && pendingReplyCount > 0 && (
+				<span title={pendingReplyLabel} className="shrink-0 rounded-full bg-kumo-warning/35 px-2 py-0.5 text-xs font-medium tabular-nums text-kumo-default">
+					<span aria-hidden="true">{pendingReplyCount}</span>
+					<span className="sr-only">{pendingReplyLabel}</span>
+				</span>
+			)}
 		</NavLink>
 	);
 }
@@ -91,6 +101,7 @@ export default function Sidebar() {
 	const { data: config } = useQuery({ queryKey: queryKeys.config, queryFn: () => api.getConfig(), staleTime: 60_000 });
 	const { data: folders = [] } = useFolders(mailboxId);
 	const { t, folderLabel } = useInboxLocale();
+	const pendingReplyCount = folders.find((folder) => folder.id === Folders.INBOX)?.pendingCount ?? 0;
 	const createFolderMutation = useCreateFolder();
 	const { startCompose, closeSidebar } = useUIStore();
 	const { data: currentMailbox } = useMailbox(mailboxId);
@@ -181,6 +192,8 @@ export default function Sidebar() {
 					to={`/mailbox/${mailboxId}/support`}
 					icon={<ChatCircleDotsIcon size={18} />}
 					label={t("Customer follow-up", "客服跟进")}
+					pendingReplyCount={pendingReplyCount}
+					pendingReplyLabel={t(`${pendingReplyCount} need reply`, `${pendingReplyCount} 待回复`)}
 					onClick={handleNavClick}
 				/>
 				<FolderLink to={`/contacts?mailbox=${encodeURIComponent(mailboxId??'')}`} icon={<ChatCircleDotsIcon size={18} />} label={t("Address book", "地址簿")} onClick={handleNavClick} />

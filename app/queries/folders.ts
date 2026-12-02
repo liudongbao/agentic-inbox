@@ -4,17 +4,19 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "~/services/api";
-import type { Folder } from "~/types";
 import { queryKeys } from "./keys";
 
 export function useFolders(mailboxId: string | undefined) {
-	return useQuery<Folder[]>({
-		queryKey: mailboxId
-			? queryKeys.folders.list(mailboxId)
-			: ["folders", "_disabled"],
-		queryFn: () => api.listFolders(mailboxId!) as Promise<Folder[]>,
-		enabled: !!mailboxId,
-	});
+	return useQuery(supportFoldersQuery(mailboxId ?? ""));
+}
+
+export function supportFoldersQuery(mailboxId: string, enabled = true) {
+	return {
+		queryKey: [...queryKeys.folders.list(mailboxId), "support"],
+		queryFn: () => api.listFolders(mailboxId, true),
+		enabled: enabled && Boolean(mailboxId),
+		refetchInterval: 60_000,
+	};
 }
 
 export function useCreateFolder() {

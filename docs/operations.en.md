@@ -25,7 +25,7 @@ This guide describes organization release f0cea1194228d5068ea2ae6623a07b06a9bd20
 
 ## Daily use
 
-Start with unread mailboxes and reply counts. Use follow-up status to keep track of work after reading a message. Save templates in the current mailbox settings. Review the mailbox identity, recipients, body and attachments before sending an inserted template. After submission, check the external inbox or provider activity for delivery. Print preview renders plain text. Bulk operations use selected conversations on the current page and messages in the relevant folder. Review partial-failure feedback before continuing.
+The home cards and list show unread mailboxes first, followed by mailboxes with conversations that need a reply. A muted amber badge shows the count. Customer follow-up in the mailbox sidebar shows the same total, and the badge is hidden at zero. Use follow-up status to keep track of work after reading a message. Save templates in the current mailbox settings. Review the mailbox identity, recipients, body and attachments before sending an inserted template. After submission, check the external inbox or provider activity for delivery. Print preview renders plain text. Bulk operations use selected conversations on the current page and messages in the relevant folder. Review partial-failure feedback before continuing.
 
 ## Labels, rules and reminders
 
