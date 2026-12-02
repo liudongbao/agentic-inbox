@@ -66,7 +66,7 @@ export default function Header() {
 	const isSettingsActive = location.pathname.includes("/settings");
 
 	return (
-		<header className="flex items-center gap-2 px-3 py-2.5 bg-kumo-base border-b border-kumo-line sticky top-0 z-10 md:px-5 md:gap-4">
+		<header className="flex flex-wrap items-center gap-2 px-3 py-2.5 md:flex-nowrap bg-kumo-base border-b border-kumo-line sticky top-0 z-10 md:px-5 md:gap-4">
 			{/* Hamburger menu - mobile only */}
 			<Button title={t("Show or hide mailbox navigation without leaving this page.", "显示或隐藏邮箱导航，不离开当前页面。")}
 				variant="ghost"
@@ -81,10 +81,10 @@ export default function Header() {
 			{/* Search - full on desktop, collapsible on mobile */}
 			<div
 				className={`flex-1 max-w-lg transition-all flex items-center gap-1 ${
-					isSearchExpanded ? "flex" : "hidden md:flex"
+					isSearchExpanded ? "order-last flex w-full max-w-none flex-none md:order-none md:w-auto md:max-w-lg md:flex-1" : "hidden md:flex"
 				}`}
 			>
-				<div className="flex-1 relative flex items-center">
+				<div className="min-w-0 flex-1 relative flex items-center">
 					<Input
 						className="w-full"
 						aria-label={t("Search emails", "搜索邮件")}
