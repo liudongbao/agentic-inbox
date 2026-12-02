@@ -37,8 +37,8 @@ export default function EmailPrintPreview({ email, onClose }: { email: Email; on
 				<Dialog.Title className="mb-4 text-lg font-semibold">{title}</Dialog.Title>
 				<iframe ref={frame} className="h-[58vh] w-full rounded border border-kumo-line bg-white" title={title} sandbox="allow-same-origin allow-modals" srcDoc={content} />
 				<div className="mt-4 flex justify-end gap-2">
-					<Button variant="secondary" onClick={onClose}>{t("Close", "关闭")}</Button>
-					<Button variant="primary" onClick={() => frame.current?.contentWindow?.print()}>{t("Print", "打印")}</Button>
+					<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="secondary" onClick={onClose}>{t("Close", "关闭")}</Button>
+					<Button title={t("Open the browser print dialog for this preview.", "为当前预览打开浏览器打印窗口。")} variant="primary" onClick={() => frame.current?.contentWindow?.print()}>{t("Print", "打印")}</Button>
 				</div>
 			</Dialog>
 		</Dialog.Root>

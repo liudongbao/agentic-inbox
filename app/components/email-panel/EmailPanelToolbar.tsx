@@ -70,7 +70,7 @@ export default function EmailPanelToolbar({
 	const { readingPane } = useMailDisplay();
 	return (
 		<div className="flex items-center gap-1 px-3 py-2 border-b border-kumo-line shrink-0 md:px-4">
-			<Button
+			<Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}
 				variant="ghost"
 				shape="square"
 				size="sm"
@@ -91,7 +91,7 @@ export default function EmailPanelToolbar({
 					>
 						{isSending ? t("Sending...", "正在发送…") : t("Send", "发送")}
 					</Button>
-					<Button
+					<Button title={t("Load this item into its editor so you can change and save it.", "将此项载入编辑框，修改后再保存。")}
 						variant="secondary"
 						size="sm"
 						icon={<PencilSimpleIcon size={16} />}
@@ -101,7 +101,7 @@ export default function EmailPanelToolbar({
 			) : (
 				<>
 					<Tooltip content={t("Reply", "回复")} side="bottom" asChild>
-						<Button
+						<Button title={t("Draft a reply in this conversation to the sender.", "在原会话中起草给发件人的回复。")}
 							variant="ghost"
 							shape="square"
 							size="sm"
@@ -111,7 +111,7 @@ export default function EmailPanelToolbar({
 						/>
 					</Tooltip>
 					<Tooltip content={t("Reply All", "回复全部")} side="bottom" asChild>
-						<Button
+						<Button title={t("Draft a reply to all applicable participants; check recipients before sending.", "向会话中适用的参与者起草回复，发送前核对收件人。")}
 							variant="ghost"
 							shape="square"
 							size="sm"
@@ -121,7 +121,7 @@ export default function EmailPanelToolbar({
 						/>
 					</Tooltip>
 					<Tooltip content={t("Forward", "转发")} side="bottom" asChild>
-						<Button
+						<Button title={t("Prepare a new forwarded message with original attachments; review recipients before sending.", "准备转发邮件并保留原附件，发送前核对收件人。")}
 							variant="ghost"
 							shape="square"
 							size="sm"
@@ -167,10 +167,10 @@ export default function EmailPanelToolbar({
 
 			<div className="ml-auto flex items-center gap-0.5">
 				<Tooltip content={t("Print preview", "打印预览")} side="bottom" asChild>
-					<Button variant="ghost" shape="square" size="sm" icon={<PrinterIcon size={18} />} onClick={onPrint} aria-label={t("Print preview", "打印预览")} />
+					<Button title={t("Preview a printable version before printing or saving as PDF.", "先查看打印版，再打印或通过浏览器保存为 PDF。")} variant="ghost" shape="square" size="sm" icon={<PrinterIcon size={18} />} onClick={onPrint} aria-label={t("Print preview", "打印预览")} />
 				</Tooltip>
 				<Tooltip content={t("View source", "查看原始邮件")} side="bottom" asChild>
-					<Button
+					<Button title={t("Inspect the message source and headers.", "查看邮件源码和邮件头。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -180,7 +180,7 @@ export default function EmailPanelToolbar({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Delete", "删除")} side="bottom" asChild>
-					<Button
+					<Button title={t("Review what will be removed before confirming.", "确认前查看将要删除的内容。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -190,7 +190,7 @@ export default function EmailPanelToolbar({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Close", "关闭")} side="bottom" asChild>
-					<Button
+					<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -222,7 +222,7 @@ function MoveToFolderMenu({ folders, onMove }: { folders: Folder[]; onMove: (id:
 	return (
 		<div ref={ref} className="relative">
 			<Tooltip content={t("Move to folder", "移到文件夹")} side="bottom" asChild>
-				<Button
+				<Button title={t("Choose a destination folder in this mailbox.", "选择当前邮箱内的目标文件夹。")}
 					variant="ghost"
 					shape="square"
 					size="sm"

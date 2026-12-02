@@ -156,7 +156,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
 				title={status === 404 ? t("404 — Page not found", "404 找不到页面") : title}
 				description={description}
 				contents={
-					<Button
+					<Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}
 						variant="primary"
 						onClick={() => {
 							window.location.href = "/";

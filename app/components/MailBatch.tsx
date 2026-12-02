@@ -152,7 +152,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 					{actions.filter(([value]) => ["read", "unread", "done", "archive"].includes(value)).map(([value, label]) => <Button key={value} size="sm" variant="secondary" disabled={busy || !!preview} onClick={() => void prepare(value)}>{label}</Button>)}
 				</div>
 				<Button size="sm" variant={advancedOpen ? "secondary" : "ghost"} disabled={busy || !!preview} aria-expanded={advancedOpen} aria-controls={advancedOpen ? advancedId : undefined} onClick={() => setAdvancedOpen(open => !open)}>{t("More actions", "更多操作")}{advancedOpen ? " ▴" : " ▾"}</Button>
-				<Button size="sm" variant="ghost" disabled={busy || !!preview} onClick={() => { setSelected(new Set()); setFeedback(""); }}>{t("Clear selection", "取消选择")}</Button>
+				<Button title={t("Remove checkmarks without changing any messages or records.", "取消勾选，不修改邮件或资料。")} size="sm" variant="ghost" disabled={busy || !!preview} onClick={() => { setSelected(new Set()); setFeedback(""); }}>{t("Clear selection", "取消选择")}</Button>
 			</>}
 			</div>
 			{rows.length > 0 && advancedOpen && <div id={advancedId} role="group" aria-label={t("Additional batch actions", "更多批量操作")} className="mt-3 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
@@ -180,7 +180,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 				{preview?.due && <p className="mb-2 text-sm">{new Date(preview.due).toLocaleString()}</p>}
 				<ul className="mb-4 max-h-64 overflow-y-auto divide-y divide-kumo-line">{preview?.rows.map(row => <li className="break-words py-2 text-sm" key={batchKey(row)}><strong className="break-all">{row.mailboxId}</strong><br />{row.subject || t("(No subject)", "（无主题）")}{row.folder_id && <span className="ml-2 text-kumo-subtle">· {folderLabel(row.folder_id, row.folder_name ?? row.folder_id)}</span>}</li>)}</ul>
 				{!!preview?.latest.length && <section className="mb-4 rounded-md border border-kumo-line p-3 text-sm"><h3 className="font-semibold">{t("These latest incoming messages are also covered by the conversation status", "以下最新来信也受本次会话状态变更影响")}</h3><p>{t("Review these messages before confirming. Newer arrivals still block the change.", "请查看这些来信后再确认；之后的新来信仍会阻止本次修改。")}</p><ul className="max-h-56 overflow-y-auto">{preview.latest.map(row => <li key={batchKey(row)} className="break-words py-2"><strong className="break-all">{row.mailboxId}</strong><br />{row.sender}<br />{row.subject || t("(No subject)", "（无主题）")}{row.folder_id && <span className="ml-2 text-kumo-subtle">· {folderLabel(row.folder_id, row.folder_name ?? row.folder_id)}</span>}</li>)}</ul></section>}
-				<div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" disabled={busy} onClick={() => setPreview(null)}>{t("Cancel", "取消")}</Button><Button variant="primary" loading={busy} onClick={() => void apply()}>{t("Confirm: ", "确认：")}{actions.find(([value]) => value === preview?.action)?.[1]}</Button></div>
+				<div className="flex flex-wrap justify-end gap-2"><Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="secondary" disabled={busy} onClick={() => setPreview(null)}>{t("Cancel", "取消")}</Button><Button variant="primary" loading={busy} onClick={() => void apply()}>{t("Confirm: ", "确认：")}{actions.find(([value]) => value === preview?.action)?.[1]}</Button></div>
 			</Dialog>
 		</Dialog.Root>
 	</>;

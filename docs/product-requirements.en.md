@@ -136,3 +136,7 @@ Address-book implementation status: C-01..08 core capabilities and C-09 CSV prev
 See [compact cards and real names](compact-mailboxes.en.md), [definition batch management and concurrency guards](definition-bulk.en.md), and [language, defaults, contextual help and mobile behavior](display-help.en.md). These record implementation decisions; release receipts determine live status. Each subsequent batch must update this register, relevant bilingual guides and its code/acceptance version. Public records are redacted; deployment configuration stays private. BULK-06 definition-management work is now released.
 
 Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, with independent review PASS, 34 regressions and build passing. Production readback covered 17 mailboxes, identity modes, translations, display settings and 390px help. Production label/rule lists were empty; none were created/deleted for acceptance. Mutation fault paths were tested with synthetic data. Generic bulk forwarding is still not provided.
+
+## 2026-12-02: revised contextual help and interface direction
+
+The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; production remains unchanged while the candidate awaits browser acceptance.

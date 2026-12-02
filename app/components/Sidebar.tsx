@@ -151,7 +151,7 @@ export default function Sidebar() {
 
 			{/* Compose */}
 			<div className="px-3 py-3">
-				<Button
+				<Button title={t("Start a draft from the current mailbox; review recipients before sending.", "从当前邮箱开始写信，发送前可核对收件人。")}
 					variant="primary"
 					icon={<PencilSimpleIcon size={16} />}
 					onClick={() => {
@@ -198,7 +198,7 @@ export default function Sidebar() {
 								{t("Folders", "文件夹")}
 							</span>
 							<Tooltip content={t("New folder", "新建文件夹")} asChild>
-								<Button
+								<Button title={t("Create the item described in the current form.", "创建当前表单所描述的项目。")}
 									variant="ghost"
 									shape="square"
 									size="sm"
@@ -229,7 +229,7 @@ export default function Sidebar() {
 								{t("Folders", "文件夹")}
 							</span>
 							<Tooltip content={t("New folder", "新建文件夹")} asChild>
-								<Button
+								<Button title={t("Create the item described in the current form.", "创建当前表单所描述的项目。")}
 									variant="ghost"
 									shape="square"
 									size="sm"
@@ -261,10 +261,10 @@ export default function Sidebar() {
 						<div className="flex justify-end gap-2">
 							<Dialog.Close
 								render={(props) => (
-									<Button {...props} variant="secondary">{t("Cancel", "取消")}</Button>
+									<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} {...props} variant="secondary">{t("Cancel", "取消")}</Button>
 								)}
 							/>
-							<Button
+							<Button title={t("Create the item described in the current form.", "创建当前表单所描述的项目。")}
 								type="submit"
 								variant="primary"
 								disabled={!newFolderName.trim()}

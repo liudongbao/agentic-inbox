@@ -67,7 +67,7 @@ export default function Header() {
 	return (
 		<header className="flex items-center gap-2 px-3 py-2.5 bg-kumo-base border-b border-kumo-line sticky top-0 z-10 md:px-5 md:gap-4">
 			{/* Hamburger menu - mobile only */}
-			<Button
+			<Button title={t("Show or hide mailbox navigation without leaving this page.", "显示或隐藏邮箱导航，不离开当前页面。")}
 				variant="ghost"
 				shape="square"
 				size="sm"
@@ -93,7 +93,7 @@ export default function Header() {
 						onKeyDown={handleKeyDown}
 					/>
 					{searchQuery && (
-						<button
+						<button title={t("Clear the query and return from filtered search.", "清除搜索条件，退出当前筛选。")}
 							type="button"
 							onClick={clearSearch}
 							className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-kumo-subtle hover:text-kumo-default hover:bg-kumo-tint transition-colors"
@@ -104,7 +104,7 @@ export default function Header() {
 					)}
 				</div>
 				<Tooltip content={t("Search", "搜索")} side="bottom" asChild>
-					<Button
+					<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")}
 						variant="ghost"
 						shape="square"
 						icon={<MagnifyingGlassIcon size={20} />}
@@ -116,7 +116,7 @@ export default function Header() {
 
 			{/* Search toggle button - mobile only, hidden when search is expanded */}
 			{!isSearchExpanded && (
-				<Button
+				<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")}
 					variant="ghost"
 					shape="square"
 					size="sm"
@@ -129,7 +129,7 @@ export default function Header() {
 
 			<div className="flex items-center gap-1 ml-auto shrink-0">
 				<Dialog.Root open={showDisplay} onOpenChange={setShowDisplay}>
-					<Dialog.Trigger render={(props) => <Button
+					<Dialog.Trigger render={(props) => <Button title={t("Choose mailbox identity, message spacing and reading pane position.", "选择邮箱身份显示、邮件间距和阅读窗位置。")}
 						{...props}
 						variant="ghost"
 						shape="square"
@@ -148,18 +148,18 @@ export default function Header() {
                                 <Select.Option value="right">{t('Right','右侧')}</Select.Option><Select.Option value="bottom">{t('Below','下方')}</Select.Option><Select.Option value="off">{t('Off','关闭')}</Select.Option>
                             </Select> </SelectHelp>
 						</div>
-						<div className="mt-5 flex justify-end"><Button variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
+						<div className="mt-5 flex justify-end"><Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="secondary" onClick={() => setShowDisplay(false)}>{t("Done", "完成")}</Button></div>
 					</Dialog>
 				</Dialog.Root>
 				<LanguageSwitch />
-				<Button variant="ghost" shape="square" size="sm"
+				<Button title={t("Open cross-mailbox search while preserving the current mailbox context.", "打开跨邮箱搜索，保留当前邮箱上下文。")} variant="ghost" shape="square" size="sm"
 					icon={<GlobeIcon size={17} />}
 					aria-label={t("Search all mailboxes", "搜索所有邮箱")}
 					disabled={isComposing || isComposeModalOpen}
 					onClick={() => navigate(`/search?${new URLSearchParams({ fromMailbox: mailboxId ?? "", q: searchQuery.trim() })}`)}
 				/>
 				<Tooltip content={t("Settings", "设置")} side="bottom" asChild>
-					<Button
+					<Button title={t("Open settings for the current mailbox.", "打开当前邮箱的设置。")}
 						variant={isSettingsActive ? "secondary" : "ghost"}
 						shape="square"
 						icon={<GearSixIcon size={20} />}

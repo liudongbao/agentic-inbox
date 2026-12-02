@@ -19,7 +19,7 @@ export default function NotFoundRoute() {
 				title={t("404 — Page not found", "404 找不到页面")}
 				description={t("The page you're looking for doesn't exist.", "这个页面不存在。")}
 				contents={
-					<Button variant="primary" size="sm" onClick={() => navigate("/")}>
+					<Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")} variant="primary" size="sm" onClick={() => navigate("/")}>
 						{t("Go Home", "返回首页")}
 					</Button>
 				}

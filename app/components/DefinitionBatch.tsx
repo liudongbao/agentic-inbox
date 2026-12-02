@@ -127,7 +127,7 @@ export function useDefinitionBatch(
           </span>
           {kind === "rules" && (
             <>
-              <Button
+              <Button title={t("Enable selected rules for future incoming mail, after review.", "预览确认后，对后续新来信启用选中规则。")}
                 size="sm"
                 disabled={
                   !selected.size || busy || externalBusy || requiresRefresh
@@ -136,7 +136,7 @@ export function useDefinitionBatch(
               >
                 {t("Enable selected", "启用选中规则")}
               </Button>
-              <Button
+              <Button title={t("Stop selected rules from processing future incoming mail, after review.", "预览确认后，停止选中规则处理后续新来信。")}
                 size="sm"
                 disabled={
                   !selected.size || busy || externalBusy || requiresRefresh
@@ -147,21 +147,21 @@ export function useDefinitionBatch(
               </Button>
             </>
           )}
-          <Button
+          <Button title={t("Review the selected items before confirming deletion.", "先查看选中项目，确认后才删除。")}
             size="sm"
             disabled={!selected.size || busy || externalBusy || requiresRefresh}
             onClick={() => choose("delete")}
           >
             {t("Delete selected", "删除选中项")}
           </Button>
-          <Button
+          <Button title={t("Remove checkmarks without changing any messages or records.", "取消勾选，不修改邮件或资料。")}
             size="sm"
             disabled={!selected.size || busy}
             onClick={() => setSelected(new Map())}
           >
             {t("Clear selection", "取消选择")}
           </Button>
-          <Button
+          <Button title={t("Read the latest list again; this does not repeat previous changes.", "重新读取最新列表，不会重新执行之前的变更。")}
             size="sm"
             disabled={busy || externalBusy}
             onClick={() => void refreshList()}
@@ -176,7 +176,7 @@ export function useDefinitionBatch(
         </p>
       )}
       {requiresRefresh && items.length === 0 && (
-        <Button
+        <Button title={t("Read the latest list again; this does not repeat previous changes.", "重新读取最新列表，不会重新执行之前的变更。")}
           size="sm"
           disabled={busy || externalBusy}
           onClick={() => void refreshList()}
@@ -253,10 +253,10 @@ export function useDefinitionBatch(
             ))}
           </ul>
           <div className="flex justify-end gap-2">
-            <Button disabled={busy} onClick={() => setPreview(null)}>
+            <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} disabled={busy} onClick={() => setPreview(null)}>
               {t("Cancel", "取消")}
             </Button>
-            <Button
+            <Button title={t("Apply only the changes listed in this confirmation.", "仅执行当前确认页列明的变更。")}
               disabled={
                 busy || !preview?.items.length || preview.items.length > 200
               }

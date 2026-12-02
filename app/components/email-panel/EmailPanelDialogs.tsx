@@ -106,7 +106,7 @@ export default function EmailPanelDialogs({
 					)}
 					<div className="flex justify-end mt-4">
 						<Dialog.Close>
-							<Button variant="secondary" size="sm">{t("Close", "关闭")}</Button>
+							<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="secondary" size="sm">{t("Close", "关闭")}</Button>
 						</Dialog.Close>
 					</div>
 				</Dialog>
@@ -130,7 +130,7 @@ export default function EmailPanelDialogs({
 						</div>
 					)}
 					<div className="flex justify-between items-center mt-4">
-						<Button
+						<Button title={t("Download this attachment in its original file format.", "按原文件格式下载此附件。")}
 							variant="secondary"
 							size="sm"
 							onClick={() => {
@@ -140,7 +140,7 @@ export default function EmailPanelDialogs({
 							}}
 						>{t("Download Original", "下载原件")}</Button>
 						<Dialog.Close>
-							<Button variant="primary" size="sm">{t("Close", "关闭")}</Button>
+							<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} variant="primary" size="sm">{t("Close", "关闭")}</Button>
 						</Dialog.Close>
 					</div>
 				</Dialog>

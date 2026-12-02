@@ -137,7 +137,7 @@ function FolderEmptyState({
 				{t(...config.description)}
 			</p>
 			{"showCompose" in config && config.showCompose && (
-				<Button
+				<Button title={t("Start a draft from the current mailbox; review recipients before sending.", "从当前邮箱开始写信，发送前可核对收件人。")}
 					variant="primary"
 					size="sm"
 					icon={<PencilSimpleIcon size={16} />}
@@ -384,7 +384,7 @@ export default function EmailListRoute() {
 							side="bottom"
 							asChild
 						>
-							<Button
+							<Button title={t("Read the latest data without changing messages.", "重新读取最新数据，不修改邮件。")}
 								variant="ghost"
 								shape="square"
 								size="sm"
@@ -419,13 +419,13 @@ export default function EmailListRoute() {
 								<span role="status" className="text-sm text-kumo-subtle">
 									{t(`${selectedRows.length} selected`, `已选 ${selectedRows.length} 项`)}
 								</span>
-								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("read")}>{t("Mark read", "标为已读")}</Button>
-								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("unread")}>{t("Mark unread", "标为未读")}</Button>
-								{folder !== Folders.ARCHIVE && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.ARCHIVE)}>{t("Archive", "归档")}</Button>}
-								{folder !== Folders.TRASH && <Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.TRASH)}>{t("Move to Trash", "移到回收站")}</Button>}
+								<Button title={t("Mark selected mail read; this does not resolve follow-up.", "将所选邮件标为已读，不改变跟进是否完成。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("read")}>{t("Mark read", "标为已读")}</Button>
+								<Button title={t("Mark selected mail unread so it remains visible as unread work.", "将所选邮件标为未读，便于后续查看。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("unread")}>{t("Mark unread", "标为未读")}</Button>
+								{folder !== Folders.ARCHIVE && <Button title={t("Move this mail to Archive; keep it available for search.", "将邮件移到归档，之后仍可搜索。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.ARCHIVE)}>{t("Archive", "归档")}</Button>}
+								{folder !== Folders.TRASH && <Button title={t("Move mail to Trash, where it can be restored.", "将邮件移到回收站，之后可恢复。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("move", Folders.TRASH)}>{t("Move to Trash", "移到回收站")}</Button>}
 
-								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
-								<Button variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
+								<Button title={t("Download the attachments associated with the selected mail.", "下载所选邮件关联的附件。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
+								<Button title={t("Download a standard reconstructed email file with its attachments.", "下载包含附件的标准重建邮件文件。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
 								<div role="group" aria-label={t("Move selected conversations", "移动所选会话")} className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
 									<span className="text-sm">{t("Destination folder", "目标文件夹")}</span>
 								<SelectHelp className="min-w-0 flex-1 sm:max-w-80" text={t("Move to a folder in this mailbox. Sent and Drafts cannot be destinations; review selected messages before moving.","移到此邮箱的文件夹；已发送和草稿不能作为目标，移动前会预览选中邮件。")}> <select className="min-h-10 min-w-0 flex-1 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm sm:max-w-72" aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onChange={event => setMoveTo(event.target.value)} disabled={batchBusy}>
@@ -434,7 +434,7 @@ export default function EmailListRoute() {
 										<option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</option>
 									))}
 								</select> </SelectHelp>
-								<Button variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
+								<Button title={t("Move selected mail to the chosen folder after review.", "核对后把选中邮件移到目标文件夹。")} variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
 								</div>
 							</>
 						)}
@@ -569,7 +569,7 @@ export default function EmailListRoute() {
 												/>
 											</Tooltip>
 											<Tooltip content={t("Delete", "删除")} asChild>
-												<Button
+												<Button title={t("Review what will be removed before confirming.", "确认前查看将要删除的内容。")}
 													variant="ghost"
 													shape="square"
 													size="sm"

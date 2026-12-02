@@ -80,7 +80,7 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 							{suggestions.options}
 						</div>
 						{!showCcBcc && (
-							<button
+							<button title={t("Show copy recipients; Bcc hides their addresses from other recipients.", "展开抄送和密送；密送地址不会展示给其他收件人。")}
 								type="button"
 								onClick={() => setShowCcBcc(true)}
 								className="shrink-0 text-xs text-kumo-link hover:text-kumo-link-hover font-medium mt-5"
@@ -136,7 +136,7 @@ export default function ComposeEmail() {	const { t } = useInboxLocale();
 						</label>
 					)}
 					<div className="flex flex-wrap justify-between items-center gap-2 pt-2">
-						<Button
+						<Button title={t("Close this editing view without sending; check any unsaved content first.", "关闭编辑界面且不发送，请先核对未保存内容。")}
 							type="button"
 							variant="ghost"
 							size="sm"

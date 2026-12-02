@@ -24,7 +24,7 @@ export default function InsertReplyTemplate({ mailboxId, onInsert }: {
 					{templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
 				</select>
 			</label> </SelectHelp>
-			<Button type="button" size="sm" variant="secondary" disabled={!selected} onClick={() => {
+			<Button title={t("Insert the chosen reply template at the start of the draft; does not send.", "将所选回复模板插入草稿开头，不会发送。")} type="button" size="sm" variant="secondary" disabled={!selected} onClick={() => {
 				if (!selected) return;
 				const html = "<p>" + escapeHtml(selected.body).replace(/\r?\n/g, "<br>") + "</p>";
 				onInsert(html);

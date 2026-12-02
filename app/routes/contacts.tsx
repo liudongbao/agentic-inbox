@@ -346,7 +346,7 @@ export default function ContactsRoute() {
               )}
             </p>
           </div>
-          <Button
+          <Button title={t("Create a contact record in a selected mailbox; no message is sent.", "在选定邮箱中新建联系人资料，不会发送邮件。")}
             onClick={() => {
               setDetail(null);
               setEditing({
@@ -454,10 +454,10 @@ export default function ContactsRoute() {
                 </select>
               </label> </SelectHelp>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={reload} disabled={busy}>
+                <Button title={t("Read the latest data without changing messages.", "重新读取最新数据，不修改邮件。")} size="sm" onClick={reload} disabled={busy}>
                   {t("Refresh", "刷新")}
                 </Button>
-                <Button
+                <Button title={t("Export selected contact rows, or all loaded rows if none are selected.", "导出选中联系人；未勾选时导出已加载的资料。")}
                   size="sm"
                   onClick={() =>
                     download(
@@ -470,7 +470,7 @@ export default function ContactsRoute() {
                 >
                   {t("Export CSV", "导出 CSV")}
                 </Button>
-                <Button
+                <Button title={t("Export selected contacts as vCard, or all loaded contacts if none are selected.", "将选中联系人导出为 vCard；未勾选时导出已加载的联系人。")}
                   size="sm"
                   onClick={() =>
                     download(
@@ -575,7 +575,7 @@ export default function ContactsRoute() {
                       {t("Selected", "已选")} {chosen.length}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Button
+                      <Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")}
                         size="sm"
                         onClick={() =>
                           batch(
@@ -586,7 +586,7 @@ export default function ContactsRoute() {
                       >
                         {t("Save", "保存")}
                       </Button>
-                      <Button
+                      <Button title={t("Change the favorite flag used for sorting; does not delete mail.", "调整用于排序的收藏标记，不删除邮件。")}
                         size="sm"
                         onClick={() =>
                           batch(
@@ -597,7 +597,7 @@ export default function ContactsRoute() {
                       >
                         {t("Favorite", "收藏")}
                       </Button>
-                      <Button
+                      <Button title={t("Change the favorite flag used for sorting; does not delete mail.", "调整用于排序的收藏标记，不删除邮件。")}
                         size="sm"
                         onClick={() =>
                           batch(t("Remove favorites", "取消收藏"), (c) => ({
@@ -639,7 +639,7 @@ export default function ContactsRoute() {
                         onChange={(e) => setBatchTag(e.target.value)}
                       />
                     </label>
-                    <Button
+                    <Button title={t("Add or remove the chosen tag on selected records.", "为选中资料添加或移除所选标签。")}
                       size="sm"
                       disabled={!batchTag.trim()}
                       onClick={() =>
@@ -657,7 +657,7 @@ export default function ContactsRoute() {
                     >
                       {t("Apply tag", "应用标签")}
                     </Button>
-                    <Button
+                    <Button title={t("Add or remove the chosen tag on selected records.", "为选中资料添加或移除所选标签。")}
                       size="sm"
                       disabled={!batchTag.trim()}
                       onClick={() =>
@@ -679,7 +679,7 @@ export default function ContactsRoute() {
                     >
                       {t("Remove tag", "移除标签")}
                     </Button>
-                    <Button
+                    <Button title={t("Explicitly group addresses for one customer in this mailbox; this does not send group mail.", "明确关联当前邮箱内同一客户的多个地址，不会群发邮件。")}
                       size="sm"
                       disabled={
                         chosen.length < 2 ||
@@ -711,7 +711,7 @@ export default function ContactsRoute() {
                         "关联地址（同一邮箱内）",
                       )}
                     </Button>
-                    <Button size="sm" onClick={() => setSelected(new Set())}>
+                    <Button title={t("Remove checkmarks without changing any messages or records.", "取消勾选，不修改邮件或资料。")} size="sm" onClick={() => setSelected(new Set())}>
                       {t("Clear selection", "取消选择")}
                     </Button>
                   </div>
@@ -771,7 +771,7 @@ export default function ContactsRoute() {
               className="min-w-0 rounded-lg border border-kumo-line p-4"
               aria-label={t("Contact details", "联系人详情")}
             >
-              <Button
+              <Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")}
                 size="sm"
                 onClick={() => {
                   setDetail(null);
@@ -853,7 +853,7 @@ export default function ContactsRoute() {
                       }
                     />
                   </label>
-                  <Button type="submit" disabled={busy || !editMailbox}>
+                  <Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")} type="submit" disabled={busy || !editMailbox}>
                     {t("Save contact", "保存联系人")}
                   </Button>
                 </form>
@@ -907,7 +907,7 @@ export default function ContactsRoute() {
                   {historyError && (
                     <p role="alert">
                       {historyError}
-                      <Button
+                      <Button title={t("Repeat the failed read or view operation; check uncertain send results before any resend.", "重试失败的加载或查看操作；发信结果不明时先核对，勿盲目补发。")}
                         size="sm"
                         onClick={() => setRefresh((v) => v + 1)}
                       >
@@ -941,7 +941,7 @@ export default function ContactsRoute() {
                     </p>
                   )}
                   {history.length < historyCount && !historyBusy && (
-                    <Button onClick={() => setHistoryPage((v) => v + 1)}>
+                    <Button title={t("Load the next page of this contact's correspondence.", "加载此联系人的下一页往来历史。")} onClick={() => setHistoryPage((v) => v + 1)}>
                       {t("Load more history", "加载更多历史")}
                     </Button>
                   )}
@@ -982,10 +982,10 @@ export default function ContactsRoute() {
             </ul>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button disabled={busy} onClick={() => setPreview(null)}>
+            <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} disabled={busy} onClick={() => setPreview(null)}>
               {t("Cancel", "取消")}
             </Button>
-            <Button
+            <Button title={t("Apply the action described in this confirmation.", "执行当前确认页说明的操作。")}
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -1050,10 +1050,10 @@ export default function ContactsRoute() {
             ))}
           </ul>
           <div className="flex justify-end gap-2">
-            <Button disabled={busy} onClick={() => setImports(null)}>
+            <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} disabled={busy} onClick={() => setImports(null)}>
               {t("Cancel", "取消")}
             </Button>
-            <Button
+            <Button title={t("Apply the contact import shown in the preview.", "执行预览中列明的联系人导入。")}
               disabled={busy || !importBox || !imports?.length}
               onClick={async () => {
                 setBusy(true);

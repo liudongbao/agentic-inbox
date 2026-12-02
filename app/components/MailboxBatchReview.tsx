@@ -66,7 +66,7 @@ export default function MailboxBatchReview({ mailboxes, onBusyChange }: { mailbo
 					<option value="pending">{t("Needs reply", "待回复会话中的当前邮件")}</option><option value="waiting">{t("Waiting for customer", "等对方会话中的当前邮件")}</option><option value="done">{t("Resolved", "已处理会话中的当前邮件")}</option>
 				</select>
 			</label> </SelectHelp>
-			<Button variant="secondary" loading={loading} disabled={loading || batch.busy} onClick={() => void load()}>{t("Refresh", "刷新")}</Button>
+			<Button title={t("Read the latest data without changing messages.", "重新读取最新数据，不修改邮件。")} variant="secondary" loading={loading} disabled={loading || batch.busy} onClick={() => void load()}>{t("Refresh", "刷新")}</Button>
 		</div>
 		<p className="my-2 text-sm text-kumo-subtle">{t("Messages load automatically. Select messages and an action below. Maximum 200 per batch; sent mail and drafts are excluded from inbox scope.", "邮件自动加载，勾选后选择操作即可。每批最多 200 封，收件箱范围不含已发送和草稿。")}</p>
 		{loading && <p role="status" className="text-sm">{t("Loading messages…", "正在加载邮件…")}</p>}

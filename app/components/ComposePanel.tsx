@@ -59,7 +59,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 					{formTitle}
 				</h2>
 				<div className="flex items-center gap-1">
-					<Button
+					<Button title={t("Close the compose panel; this does not send the message.", "关闭写信面板，不会发送邮件。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -95,7 +95,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 								/>
 							{suggestions.options}
 								{!showCcBcc && (
-									<button
+									<button title={t("Show copy recipients; Bcc hides their addresses from other recipients.", "展开抄送和密送；密送地址不会展示给其他收件人。")}
 										type="button"
 										onClick={() => setShowCcBcc(true)}
 										className="shrink-0 text-xs text-kumo-link hover:text-kumo-link-hover font-medium"
@@ -180,7 +180,7 @@ export default function ComposePanel() {	const { t } = useInboxLocale();
 				{/* Footer actions */}
 				<div className="mt-auto px-4 py-3 border-t border-kumo-line bg-kumo-fill/30 shrink-0 md:px-6">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<Button type="button" variant="ghost" size="sm" onClick={closeCompose} disabled={isSending || isSavingDraft}>
+						<Button title={t("Close this editing view without sending; check any unsaved content first.", "关闭编辑界面且不发送，请先核对未保存内容。")} type="button" variant="ghost" size="sm" onClick={closeCompose} disabled={isSending || isSavingDraft}>
 							{t("Discard", "放弃")}
 						</Button>
 						<div className="flex items-center gap-2">

@@ -107,7 +107,7 @@ export default function ThreadMessage({
 			<div className="px-4 py-4 md:px-6">
 				<div className="flex items-center justify-between gap-3 mb-3">
 					<div className="flex items-center gap-2.5 min-w-0">
-						<button
+						<button title={t("Collapse this message body while retaining the conversation.", "收起此封邮件正文，保留会话。")}
 							type="button"
 							onClick={onToggleExpand}
 							className="shrink-0"
@@ -133,7 +133,7 @@ export default function ThreadMessage({
 						</span>
 						{onViewSource && (
 							<Tooltip content={t("View source", "查看原始邮件")} side="bottom" asChild>
-								<Button
+								<Button title={t("Inspect the message source and headers.", "查看邮件源码和邮件头。")}
 									variant="ghost"
 									shape="square"
 									size="sm"
@@ -144,7 +144,7 @@ export default function ThreadMessage({
 								/>
 							</Tooltip>
 						)}
-						<button
+						<button title={t("Collapse this message body while retaining the conversation.", "收起此封邮件正文，保留会话。")}
 							type="button"
 							onClick={onToggleExpand}
 							className="ml-1"
@@ -185,7 +185,7 @@ export default function ThreadMessage({
 							</Button>
 						)}
 						{onEditDraft && (
-							<Button
+							<Button title={t("Load this item into its editor so you can change and save it.", "将此项载入编辑框，修改后再保存。")}
 								variant="secondary"
 								size="sm"
 								icon={<PencilSimpleIcon size={14} />}
@@ -194,7 +194,7 @@ export default function ThreadMessage({
 							>{t("Edit", "编辑")}</Button>
 						)}
 						{onDeleteDraft && (
-							<Button
+							<Button title={t("Close this editing view without sending; check any unsaved content first.", "关闭编辑界面且不发送，请先核对未保存内容。")}
 								variant="ghost"
 								size="sm"
 								icon={<TrashIcon size={14} />}

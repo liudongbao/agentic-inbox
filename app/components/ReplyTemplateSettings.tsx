@@ -96,7 +96,7 @@ export default function ReplyTemplateSettings({
               <span className="min-w-0 flex-1 break-words text-sm">
                 {item.name}
               </span>
-              <Button
+              <Button title={t("Load this item into its editor so you can change and save it.", "将此项载入编辑框，修改后再保存。")}
                 type="button"
                 size="sm"
                 disabled={mutation.isPending || batch.locked}
@@ -140,7 +140,7 @@ export default function ReplyTemplateSettings({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button
+            <Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")}
               type="submit"
               size="sm"
               variant="primary"
@@ -151,7 +151,7 @@ export default function ReplyTemplateSettings({
             </Button>
             {id && (
               <>
-                <Button
+                <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")}
                   type="button"
                   size="sm"
                   variant="secondary"
@@ -160,7 +160,7 @@ export default function ReplyTemplateSettings({
                 >
                   {t("Cancel edit", "取消编辑")}
                 </Button>
-                <Button
+                <Button title={t("Remove this saved template; existing messages and drafts remain.", "删除此模板，已有邮件和草稿保留。")}
                   type="button"
                   size="sm"
                   variant="secondary"

@@ -60,7 +60,7 @@ function OrderMailPanel({ mailboxId }: { mailboxId: string }) {
 					<div className="min-w-0 flex-1">
 						<Input label={t("Order ID", "订单号")} value={input} onChange={(event) => setInput(event.target.value)} maxLength={128} required />
 					</div>
-					<Button variant="primary" type="submit" disabled={resend.isPending || !/^[A-Za-z0-9_-]{1,128}$/.test(input.trim())}>{t("Look up", "查询")}</Button>
+					<Button title={t("Find the matching order or record using the entered reference.", "按输入的编号查找对应订单或记录。")} variant="primary" type="submit" disabled={resend.isPending || !/^[A-Za-z0-9_-]{1,128}$/.test(input.trim())}>{t("Look up", "查询")}</Button>
 				</form>
 				{order.isFetching && <div role="status"><Loader size="sm" /></div>}
 				{order.isError && <p role="alert">{order.error instanceof ApiError && order.error.status === 404 ?
@@ -80,8 +80,8 @@ function OrderMailPanel({ mailboxId }: { mailboxId: string }) {
 							<Dialog.Title>{t("Resend this order email?", "确认补发订单邮件？")}</Dialog.Title>
 							<Dialog.Description>{current.replacementKind === "download_link" ? t("Send the private download link once to the existing order recipient.", "向原订单收件人补发一次私有下载链接。") : t("Send one ZIP to the existing order recipient.", "向原订单收件人补发一次 ZIP。")}</Dialog.Description>
 							<div className="flex flex-wrap justify-end gap-2">
-								<Dialog.Close render={(props) => <Button {...props} variant="secondary">{t("Cancel", "取消")}</Button>} />
-								<Button variant="primary" onClick={() => { setAsk(false); resend.mutate(current.orderId); }}>{t("Confirm resend", "确认补发")}</Button>
+								<Dialog.Close render={(props) => <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} {...props} variant="secondary">{t("Cancel", "取消")}</Button>} />
+								<Button title={t("Request a guarded replacement delivery for this order after review.", "核对后请求此订单的补发，服务端仍会校验防重和订单权限。")} variant="primary" onClick={() => { setAsk(false); resend.mutate(current.orderId); }}>{t("Confirm resend", "确认补发")}</Button>
 							</div>
 						</Dialog>
 					</Dialog.Root>}

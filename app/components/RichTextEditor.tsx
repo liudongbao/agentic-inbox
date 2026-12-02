@@ -95,7 +95,7 @@ export default function RichTextEditor({
 			<div className="flex flex-wrap items-center gap-0.5 bg-kumo-recessed px-2 py-1.5 border-b border-kumo-line shrink-0">
 				{/* Text formatting */}
 				<Tooltip content={t("Bold", "加粗")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply bold in the message editor; this does not send mail.", "在邮件编辑器中执行“粗体”，不会发送邮件。")}
 						variant={editor.isActive("bold") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -105,7 +105,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Italic", "斜体")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply italic in the message editor; this does not send mail.", "在邮件编辑器中执行“斜体”，不会发送邮件。")}
 						variant={editor.isActive("italic") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -115,7 +115,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Underline", "下划线")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply underline in the message editor; this does not send mail.", "在邮件编辑器中执行“下划线”，不会发送邮件。")}
 						variant={editor.isActive("underline") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -125,7 +125,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Strikethrough", "删除线")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply strikethrough in the message editor; this does not send mail.", "在邮件编辑器中执行“删除线”，不会发送邮件。")}
 						variant={editor.isActive("strike") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -139,7 +139,7 @@ export default function RichTextEditor({
 
 				{/* Lists */}
 				<Tooltip content={t("Bullet list", "项目符号列表")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply bullet list in the message editor; this does not send mail.", "在邮件编辑器中执行“无序列表”，不会发送邮件。")}
 						variant={editor.isActive("bulletList") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -149,7 +149,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Numbered list", "编号列表")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply numbered list in the message editor; this does not send mail.", "在邮件编辑器中执行“有序列表”，不会发送邮件。")}
 						variant={editor.isActive("orderedList") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -163,7 +163,7 @@ export default function RichTextEditor({
 
 				{/* Block formatting */}
 				<Tooltip content={t("Blockquote", "引用")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply blockquote in the message editor; this does not send mail.", "在邮件编辑器中执行“引用”，不会发送邮件。")}
 						variant={editor.isActive("blockquote") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -173,7 +173,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Link", "链接")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply link in the message editor; this does not send mail.", "在邮件编辑器中执行“链接”，不会发送邮件。")}
 						variant={editor.isActive("link") ? "secondary" : "ghost"}
 						shape="square"
 						size="sm"
@@ -184,7 +184,7 @@ export default function RichTextEditor({
 				</Tooltip>
 				{editor.isActive("link") && (
 					<Tooltip content={t("Remove link", "移除链接")} side="bottom" asChild>
-						<Button
+						<Button title={t("Apply remove link in the message editor; this does not send mail.", "在邮件编辑器中执行“移除链接”，不会发送邮件。")}
 							variant="ghost"
 							shape="square"
 							size="sm"
@@ -195,7 +195,7 @@ export default function RichTextEditor({
 					</Tooltip>
 				)}
 				<Tooltip content={t("Horizontal rule", "分隔线")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply horizontal rule in the message editor; this does not send mail.", "在邮件编辑器中执行“分隔线”，不会发送邮件。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -209,7 +209,7 @@ export default function RichTextEditor({
 
 				{/* Undo/Redo */}
 				<Tooltip content={t("Undo", "撤销")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply undo in the message editor; this does not send mail.", "在邮件编辑器中执行“撤销”，不会发送邮件。")}
 						variant="ghost"
 						shape="square"
 						size="sm"
@@ -220,7 +220,7 @@ export default function RichTextEditor({
 					/>
 				</Tooltip>
 				<Tooltip content={t("Redo", "重做")} side="bottom" asChild>
-					<Button
+					<Button title={t("Apply redo in the message editor; this does not send mail.", "在邮件编辑器中执行“重做”，不会发送邮件。")}
 						variant="ghost"
 						shape="square"
 						size="sm"

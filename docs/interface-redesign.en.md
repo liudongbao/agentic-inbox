@@ -1,0 +1,21 @@
+# Inbox interface redesign: decisions and acceptance
+
+[简体中文](interface-redesign.zh-CN.md) · 2026-12-02 · Status: representative-page candidate, not released.
+
+The goal is efficient, understandable multi-site email work on desktop and mobile, preserving existing functions and preferences. The latest decision supersedes adjacent question-mark buttons and click-help popovers: explanations belong on the controls themselves.
+
+References: [Apple Mail](https://support.apple.com/en-ke/guide/mail/mlhle2e8ce37/16.0/mac/26), [Gmail quick settings](https://support.google.com/mail/answer/9259769), and [Outlook's simplified ribbon](https://support.microsoft.com/en-us/outlook/use-the-simplified-ribbon). These inform navigation, grouped preferences and frequently used actions, rather than dictate a clone. Avoid unexplained icon-only actions, hiding sender/scope/failure states, shrinking text to fit, and replacing our multi-site overview with a single-account inbox.
+
+Decisions:
+
+- Keep compact cards/list and unread-first sorting. Search and contacts stay directly accessible; identity and theme move into one labeled Display settings dialog. Language switching remains visible.
+- Preserve navigation, message list and reader hierarchy with selectable right/below/off reading panes. Prefer common actions, group secondary commands, and show batch commands in context.
+- Provide localized native title hints directly on controls and persistent aria-describedby field explanations. No extra question-mark buttons or click interception. Mobile retains clear labels and visible critical confirmation text; native title delay is browser-controlled and touch display is not guaranteed.
+- Preserve sending identity, selected scope and confirmations. Submission is not delivery, and unknown is not failure. No provider, DNS, order, authentication or billing changes.
+- Keep the existing Kumo design system; avoid new frameworks and external assets.
+
+Implemented candidate: shared SelectHelp loses its adjacent button/popover, original selects receive descriptions, home preferences are grouped, and cards/list receive purpose hints. Additional controls in compose, attachments, CC/BCC, reply/forward, print/export, moves, follow-up, rules/labels, contacts, order lookup and batch confirmation have localized hints without handler changes.
+
+This is not a completed full-interface redesign. Dynamic buttons, editor controls, disabled states and cross-page visual hierarchy still need task-based review. Adding title attributes alone does not establish usability.
+
+All 34 existing regressions and TypeScript passed. Two browser-connection attempts timed out, leaving real hover, menus, keyboard and mobile visuals unverified. Production remains on its previous release; do not upload this candidate before browser acceptance. Build and independent-review results are recorded separately. Narrow viewports do not replace real 200%/400% zoom. Acceptance must verify direct hover targets, no extra help icons, unchanged clicks, preference persistence, list/reader navigation, batch cancellation and failure recovery.

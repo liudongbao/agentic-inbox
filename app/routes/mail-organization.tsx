@@ -91,8 +91,8 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 			<header className="border-b border-kumo-line px-4 py-3">
 				<h1 className="text-lg font-semibold">{t("Organize mail", "整理邮件")}</h1>
 				<div className="mt-2 flex flex-wrap gap-2">
-					<Button size="sm" variant="secondary" aria-pressed={view.kind === "manage"} onClick={() => show({ kind: "manage" })}>{t("Labels and rules", "标签与规则")}</Button>
-					<Button size="sm" variant="secondary" aria-pressed={view.kind === "reminders"} onClick={() => show({ kind: "reminders" })}>{t("Snoozed mail", "稍后提醒")}</Button>
+					<Button title={t("Manage labels and incoming-mail rules for this mailbox.", "管理当前邮箱的标签和来信规则。")} size="sm" variant="secondary" aria-pressed={view.kind === "manage"} onClick={() => show({ kind: "manage" })}>{t("Labels and rules", "标签与规则")}</Button>
+					<Button title={t("Show mail with reminders and review when it is due.", "查看已设稍后提醒的邮件及到期时间。")} size="sm" variant="secondary" aria-pressed={view.kind === "reminders"} onClick={() => show({ kind: "reminders" })}>{t("Snoozed mail", "稍后提醒")}</Button>
 				</div>
 			</header>
 			{view.kind !== "manage" ? <section className="p-3">
@@ -126,8 +126,8 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 						{labelBatch.toolbar}
 						{labels.map((item) => <div key={item.id} className="flex flex-wrap items-center gap-2 border-b border-kumo-line pb-1">
 							{labelBatch.checkbox(item)}<Button size="sm" variant="ghost" onClick={() => show({ kind: "label", id: item.id })}>{item.name}</Button>
-							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingLabelId(item.id);setLabel(item);}}>{t("Rename", "重命名")}</Button>
-							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
+							<Button title={t("Load this item into its editor so you can change and save it.", "将此项载入编辑框，修改后再保存。")} size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingLabelId(item.id);setLabel(item);}}>{t("Rename", "重命名")}</Button>
+							<Button title={t("Remove this label and its assignments, not the messages; referenced labels are protected.", "删除标签及其关联，不删除邮件；被规则引用的标签受保护。")} size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (!window.confirm(t(`Delete “${item.name}” from this mailbox?`, `从此邮箱删除「${item.name}」标签？`))) return;
 								update.mutate(() => api.deleteMailLabel(mailbox, item.id), { onSuccess: () => { if (label.id === item.id) setLabel(freshLabel()); } });
 							}}>{t("Delete label", "删除标签")}</Button>
@@ -173,9 +173,9 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 							</label>
 							<p className="text-sm text-kumo-subtle">{t("Enter a sender domain or subject, then choose a label or category.", "填写域名或主题条件，并选择标签或客户分类。")}</p>
 							<div className="flex flex-wrap gap-2">
-								<Button type="button" size="sm" variant="secondary" disabled={!parsed.success} onClick={() => { if (parsed.success) show({ kind: "preview", rule: parsed.data }); }}>{t("Preview matches", "试运行")}</Button>
-								<Button type="submit" size="sm" variant="primary" disabled={!parsed.success || update.isPending}>{t("Save rule", "保存规则")}</Button>
-								{rules.some(({ id }) => id === rule.id) && <Button type="button" size="sm" variant="ghost" onClick={() => setRule(freshRule())}>{t("Cancel edit", "取消编辑")}</Button>}
+								<Button title={t("Read-only preview of messages matching this rule; no mail is changed.", "只读查看规则命中的邮件，不修改邮件。")} type="button" size="sm" variant="secondary" disabled={!parsed.success} onClick={() => { if (parsed.success) show({ kind: "preview", rule: parsed.data }); }}>{t("Preview matches", "试运行")}</Button>
+								<Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")} type="submit" size="sm" variant="primary" disabled={!parsed.success || update.isPending}>{t("Save rule", "保存规则")}</Button>
+								{rules.some(({ id }) => id === rule.id) && <Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} type="button" size="sm" variant="ghost" onClick={() => setRule(freshRule())}>{t("Cancel edit", "取消编辑")}</Button>}
 							</div>
 						</fieldset></form>
 						{ruleBatch.toolbar}
@@ -183,8 +183,8 @@ function MailOrganization({ mailbox }: { mailbox: string }) {
 							{ruleBatch.checkbox(item)}<span className="min-w-0 flex-1 break-words text-sm">{[item.domain, item.subject, labels.find(({ id }) => id === item.labelId)?.name,
 								item.segment === "business" ? t("Business", "企业") : item.segment === "personal" ? t("Personal", "个人") : null].filter(Boolean).join(" · ")}</span>
 							<span className="text-sm text-kumo-subtle">{item.enabled ? t("Enabled", "已启用") : t("Disabled", "未启用")}</span>
-							<Button size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingRuleId(item.id);setRule(item);}}>{t("Edit rule", "编辑规则")}</Button>
-							<Button size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
+							<Button title={t("Load this item into its editor so you can change and save it.", "将此项载入编辑框，修改后再保存。")} size="sm" variant="secondary" disabled={definitionsLocked} onClick={() => {setEditingRuleId(item.id);setRule(item);}}>{t("Edit rule", "编辑规则")}</Button>
+							<Button title={t("Remove this rule; previously labeled messages remain unchanged.", "删除此规则，已添加到旧邮件的标签不变。")} size="sm" variant="ghost" disabled={update.isPending||definitionsLocked} onClick={() => {
 								if (window.confirm(t("Delete this mail rule?", "删除这条来信规则？"))) {
 									update.mutate(() => api.deleteMailRule(mailbox, item.id), { onSuccess: () => { if (rule.id === item.id) setRule(freshRule()); } });
 								}
@@ -212,8 +212,8 @@ function CustomerDomainSettings({ domains, customized, busy, onSave }: {
 			<label className="grid gap-1 text-sm">{t("Personal domains", "个人域名")}<input className={field} maxLength={10000} value={personal} onChange={(event) => setPersonal(event.target.value)} /></label>
 			{!parsed.success && <p role="alert" className="text-sm">{t("Check the domain format and remove domains present in both lists.", "请检查域名格式，同一个域名只能出现在一组。")}</p>}
 			<div className="flex flex-wrap gap-2">
-				<Button type="submit" size="sm" variant="secondary" disabled={busy || !parsed.success}>{t("Save customer categories", "保存默认分类")}</Button>
-				{customized && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onSave(null)}>{t("Restore deployment defaults", "还原部署时的配置")}</Button>}
+				<Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")} type="submit" size="sm" variant="secondary" disabled={busy || !parsed.success}>{t("Save customer categories", "保存默认分类")}</Button>
+				{customized && <Button title={t("Restore customer-category domain lists from deployment defaults.", "将客户分类的域名列表恢复为部署默认值。")} type="button" size="sm" variant="ghost" disabled={busy} onClick={() => onSave(null)}>{t("Restore deployment defaults", "还原部署时的配置")}</Button>}
 			</div>
 		</form>
 	</details>;

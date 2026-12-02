@@ -30,7 +30,7 @@ export default function ComposeAttachments({ attachments, addAttachments, remove
 					if (files.length) addAttachments(files);
 				}}
 			/>
-			<Button
+			<Button title={t("Choose files to attach before sending; check the size limit shown.", "选择要随信发送的文件，注意界面显示的大小限制。")}
 				type="button"
 				variant="secondary"
 				size="sm"

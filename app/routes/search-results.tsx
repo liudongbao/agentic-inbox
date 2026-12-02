@@ -97,7 +97,7 @@ export default function SearchResultsRoute() {
 		>
 			<>
 				<div className="flex items-center gap-2 px-4 py-3.5 border-b border-kumo-line shrink-0 md:px-5">
-					<Tooltip content={t("Back to inbox", "返回收件箱")} side="bottom" asChild><Button variant="ghost" shape="square" size="sm" icon={<ArrowLeftIcon size={18} />} onClick={() => navigate(`/mailbox/${mailboxId}/emails/inbox`)} aria-label={t("Back to inbox", "返回收件箱")} /></Tooltip>
+					<Tooltip content={t("Back to inbox", "返回收件箱")} side="bottom" asChild><Button title={t("Return to the named view without sending or deleting mail.", "返回所示页面，不发送或删除邮件。")} variant="ghost" shape="square" size="sm" icon={<ArrowLeftIcon size={18} />} onClick={() => navigate(`/mailbox/${mailboxId}/emails/inbox`)} aria-label={t("Back to inbox", "返回收件箱")} /></Tooltip>
 					<div className="min-w-0 flex-1"><h1 className="text-lg font-semibold text-kumo-default truncate">{t("Search Results", "搜索结果")}</h1>{!isLoading && <span className="text-sm text-kumo-subtle">{t(`${totalCount} result${totalCount === 1 ? "" : "s"}${urlQuery ? ` for “${urlQuery}”` : ""}`, `${urlQuery ? `“${urlQuery}” · ` : ""}${totalCount} 条结果`)}</span>}</div>
 				</div>
 				{(openFailed || (requestedEmail && requestedEmail.id !== openEmailId)) && <p role="alert" className="px-4 py-2 text-sm text-kumo-danger">{t("The selected message could not be opened.", "无法打开选中的邮件。")}</p>}

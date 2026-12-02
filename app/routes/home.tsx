@@ -72,6 +72,7 @@ export default function HomeRoute() {
 	};
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
+ const [displayOpen,setDisplayOpen]=useState(false);
 	const [newPrefix, setNewPrefix] = useState("");
 	const [selectedDomain, setSelectedDomain] = useState("");
 	const [newName, setNewName] = useState("");
@@ -187,27 +188,24 @@ export default function HomeRoute() {
 	return (
 		<div className="isolate min-h-screen bg-kumo-recessed">
 			<div className="mx-auto max-w-[1600px] px-3 py-4 md:px-5 md:py-5">
-				<div className="mb-3">
+				<div className="mb-4 border-b border-kumo-line pb-4">
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<h1 className="text-2xl font-bold text-kumo-default">{t("Mailboxes", "邮箱")}</h1>
 						<div className="flex flex-wrap items-center gap-2">
 							<div role="group" aria-label={t("Mailbox layout", "邮箱显示方式")} className="flex items-center gap-1 rounded-md border border-kumo-line p-0.5">
-								<Button variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
-								<Button variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
+								<Button title={t("Show compact mailbox cards, with unread mailboxes first.", "以紧凑卡片展示邮箱，未读邮箱优先。")} variant={layout === "cards" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "cards"} onClick={() => changeLayout("cards")}>{t("Cards", "卡片")}</Button>
+								<Button title={t("Show mailboxes as a vertical list; keep the current selection.", "将邮箱改为纵向列表，保留当前勾选。")} variant={layout === "list" ? "secondary" : "ghost"} size="sm" aria-pressed={layout === "list"} onClick={() => changeLayout("list")}>{t("List", "列表")}</Button>
 							</div>
 
-							<MailboxIdentityControl compact />
-							<SelectHelp text={t('Follow system uses the device color scheme. Light and dark override it in this browser only.','跟随系统采用设备的外观；浅色和深色在当前浏览器单独保存。')}> <Select size="sm" aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance} renderValue={value=>value==='dark'?t('Dark','深色'):value==='light'?t('Light','浅色'):t('System theme','跟随系统')}>
-                                <Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option><Select.Option value="light">{t("Light", "浅色")}</Select.Option><Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
-                            </Select> </SelectHelp>
-                            <RouterLink to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
+                            <Button size="sm" variant="secondary" title={t("Choose how mailbox names, addresses and appearance are displayed.","设置邮箱名称、地址的展示方式及界面外观。")} onClick={()=>setDisplayOpen(true)}>{t("Display settings","显示设置")}</Button>
+                            <RouterLink title={t("Manage correspondents, tags and notes, and find their mail history.", "管理往来联系人、标签和备注，查找历史邮件。")} to="/contacts" className="rounded-md px-2 py-2 text-sm hover:bg-kumo-tint">{t("Address book", "地址簿")}</RouterLink>
 							<RouterLink className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-sm text-kumo-link hover:bg-kumo-tint" to="/search">
 								<MagnifyingGlassIcon size={16} />{t("Search mailboxes", "搜索邮箱")}
 							</RouterLink>
 							<LanguageSwitch />
 						</div>
 						{!isConfigured && (
-							<Button
+							<Button title={t("Create a mailbox on an already configured domain; does not buy a domain or change DNS.", "在已配置域名创建邮箱，不购买域名或修改 DNS。")}
 								variant="primary"
 								icon={<PlusIcon size={16} />}
 								onClick={() => setIsCreateOpen(true)}
@@ -217,12 +215,25 @@ export default function HomeRoute() {
 
 				</div>
 
+                <Dialog.Root open={displayOpen} onOpenChange={setDisplayOpen}>
+                  <Dialog size="sm" className="p-5">
+                    <Dialog.Title className="mb-4 text-lg font-semibold">{t("Display settings","显示设置")}</Dialog.Title>
+                    <div className="space-y-4">							<MailboxIdentityControl />
+							<SelectHelp text={t('Follow system uses the device color scheme. Light and dark override it in this browser only.','跟随系统采用设备的外观；浅色和深色在当前浏览器单独保存。')}> <Select className="w-full" label={t("Appearance","外观")} aria-label={t("Appearance", "外观")} value={appearance} onValueChange={saveAppearance} renderValue={value=>value==='dark'?t('Dark','深色'):value==='light'?t('Light','浅色'):t('System theme','跟随系统')}>
+                                <Select.Option value="system">{t("System theme", "跟随系统")}</Select.Option><Select.Option value="light">{t("Light", "浅色")}</Select.Option><Select.Option value="dark">{t("Dark", "深色")}</Select.Option>
+                            </Select> </SelectHelp>
+</div>
+                    <p className="mt-4 text-sm text-kumo-subtle">{t("Saved in this browser. These choices do not change email addresses or sender identity.","偏好保存在当前浏览器，不改变邮箱地址或实际发件身份。")}</p>
+                    <div className="mt-5 flex justify-end"><Button onClick={()=>setDisplayOpen(false)}>{t("Done","完成")}</Button></div>
+                  </Dialog>
+                </Dialog.Root>
+
 				{(mailboxesFailed || accounts.some(account=>account.nameUnavailable)) && <p role="alert" className="mb-3 text-sm">{t("Some mailbox names could not be read. Addresses remain available; refresh to retry names.","部分邮箱名称读取失败，仍可使用完整地址；刷新可重试读取名称。")}</p>}
                 {mailboxIdentity !== 'address' && accounts.length>0 && accounts.every(account=>account.name===account.email) && !accounts.some(account=>account.nameUnavailable) && <p className="mb-2 text-sm text-kumo-subtle">{t("No separate names are set. Add a display name in each mailbox's Settings; until then its address is shown.","尚未设置独立名称。可在各邮箱设置中填写显示名称，未设置时显示完整地址。")}</p>}
                 {!isLoading && selectable.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-3">
 					<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={batchExecuting} checked={selectedIds.length === selectable.length} ref={node => { if (node) node.indeterminate = selectedIds.length > 0 && selectedIds.length < selectable.length; }} onChange={event => setSelectedMailboxes(event.target.checked ? new Set(selectable.map(account => account.id)) : new Set())} />{t("Select all mailboxes", "全选邮箱")}</label>
 					{selectedIds.length > 0 && <Button size="sm" variant="primary" disabled={batchExecuting} onClick={() => { batchPanelRef.current?.focus({ preventScroll: true }); batchPanelRef.current?.scrollIntoView({ block: "start" }); }}>{t(`View mail in ${selectedIds.length} mailboxes`, `查看 ${selectedIds.length} 个邮箱的邮件`)}</Button>}
-					{selectedIds.length > 0 && <Button size="sm" variant="ghost" disabled={batchExecuting} onClick={() => setSelectedMailboxes(new Set())}>{t("Clear selection", "取消选择")}</Button>}
+					{selectedIds.length > 0 && <Button title={t("Remove checkmarks without changing any messages or records.", "取消勾选，不修改邮件或资料。")} size="sm" variant="ghost" disabled={batchExecuting} onClick={() => setSelectedMailboxes(new Set())}>{t("Clear selection", "取消选择")}</Button>}
 				</div>}
 				{isLoading ? (
 					<div className="flex justify-center py-20">
@@ -293,7 +304,7 @@ export default function HomeRoute() {
 									: t("Create a mailbox to start sending and receiving emails with your domain.", "创建邮箱后即可使用你的域名收发邮件。")}
 							</p>
 							{!isConfigured && (
-								<Button
+								<Button title={t("Create a mailbox on an already configured domain; does not buy a domain or change DNS.", "在已配置域名创建邮箱，不购买域名或修改 DNS。")}
 									variant="primary"
 									icon={<PlusIcon size={16} />}
 									onClick={() => setIsCreateOpen(true)}
@@ -362,10 +373,10 @@ export default function HomeRoute() {
 						<div className="flex justify-end gap-2 pt-2">
 							<Dialog.Close
 								render={(props) => (
-									<Button {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
+									<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
 								)}
 							/>
-							<Button
+							<Button title={t("Create the item described in the current form.", "创建当前表单所描述的项目。")}
 								type="submit"
 								variant="primary"
 								size="sm"
@@ -396,10 +407,10 @@ export default function HomeRoute() {
 					<div className="flex justify-end gap-2">
 						<Dialog.Close
 							render={(props) => (
-								<Button {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
+								<Button title={t("Close this dialog or edit without confirming a new action.", "关闭当前弹窗或编辑，不确认新的操作。")} {...props} variant="secondary" size="sm">{t("Cancel", "取消")}</Button>
 							)}
 						/>
-						<Button
+						<Button title={t("Review what will be removed before confirming.", "确认前查看将要删除的内容。")}
 							variant="destructive"
 							size="sm"
 							loading={isDeleting}

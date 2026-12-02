@@ -94,8 +94,8 @@ export default function AllMailSearch() {
 						<input name="attachment" type="checkbox" defaultChecked={filters.has_attachment} />
 						{t("Has attachments", "有附件")}
 					</label>
-					<Button type="submit" variant="primary">{t("Search", "搜索")}</Button>
-					{activeMailbox && query && <Link className="text-sm text-kumo-link underline" to={`/mailbox/${encodeURIComponent(activeMailbox)}/search?${new URLSearchParams({ q: query })}`}>
+					<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")} type="submit" variant="primary">{t("Search", "搜索")}</Button>
+					{activeMailbox && query && <Link title={t("Search only the current mailbox, retaining its sender context.", "仅搜索当前邮箱，保留所属站点上下文。")} className="text-sm text-kumo-link underline" to={`/mailbox/${encodeURIComponent(activeMailbox)}/search?${new URLSearchParams({ q: query })}`}>
 						{t("Search current mailbox", "仅搜索当前邮箱")}
 					</Link>}
 				</div>

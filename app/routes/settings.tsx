@@ -98,7 +98,7 @@ export default function SettingsRoute() {
 
 				{/* Save account settings */}
 				<div className="flex justify-end">
-					<Button variant="primary" onClick={handleSave} loading={isSaving}>{t("Save Changes", "保存设置")}</Button>
+					<Button title={t("Save the current edits in this mailbox; this does not send mail.", "保存当前邮箱的编辑内容，不发送邮件。")} variant="primary" onClick={handleSave} loading={isSaving}>{t("Save Changes", "保存设置")}</Button>
 				</div>
 			</div>
 		</div>

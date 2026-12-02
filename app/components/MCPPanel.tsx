@@ -29,7 +29,7 @@ function CopyButton({ text }: { text: string }) {
 
 	return (
 		<Tooltip content={copied ? t("Copied!", "已复制") : t("Copy", "复制")} asChild>
-			<Button
+			<Button title={t("Copy the displayed content to the clipboard.", "将显示的内容复制到剪贴板。")}
 				variant="ghost"
 				shape="square"
 				size="sm"
