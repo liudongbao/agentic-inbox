@@ -85,10 +85,15 @@ export async function sendFromInbox(binding: SendEmail, params: SendEmailParams)
 		return await sendEmail(binding, params);
 	} catch (error) {
 		if (error instanceof PartialEmailDelivery) return { error: error.message };
-		const code = (error as { code?: unknown } | null)?.code;
-		if (typeof code === "string" && /^E_[A-Z0-9_]+$/.test(code) && code !== "E_INTERNAL_SERVER_ERROR") {
+		const code = rejectedEmailCode(error);
+		if (code) {
 			return { error: `Cloudflare Email Sending rejected this message (${code}).` };
 		}
 		return { error: "Cloudflare Email Sending could not confirm the result. Check Email Sending Activity before retrying." };
 	}
+}
+
+export function rejectedEmailCode(error: unknown) {
+	const code = (error as { code?: unknown } | null)?.code;
+	return typeof code === "string" && /^E_[A-Z0-9_]+$/.test(code) && code !== "E_INTERNAL_SERVER_ERROR" ? code : null;
 }

@@ -1102,6 +1102,20 @@ export class MailboxDO extends DurableObject<Env> {
 		return rows.toArray().length === 1;
 	}
 
+	async claimBulkForward(key: string): Promise<{ existing?: "submitted" | "rejected" | "unknown" | "started" }> {
+		if (await this.claimInboxAutomation(key)) return {};
+		const row = this.ctx.storage.sql.exec<{ status: "submitted" | "rejected" | "unknown" | "started" }>(
+			"SELECT status FROM inbox_automation_attempts WHERE key = ?", key,
+		).toArray()[0];
+		return { existing: row?.status ?? "started" };
+	}
+
+	async finishBulkForward(key: string, status: "submitted" | "rejected" | "unknown"): Promise<void> {
+		this.ctx.storage.sql.exec(
+			"UPDATE inbox_automation_attempts SET status = ? WHERE key = ? AND status = 'started'", status, key,
+		);
+	}
+
 	async issueMcpGrant(grant: { mailbox: string; digest: string; expiresAt: number }): Promise<void> {
 		await this.ctx.storage.put("operator-mcp-grant", grant);
 	}

@@ -29,3 +29,8 @@ Common read/unread/resolved/archive buttons open the final review directly. Othe
 “All mail” includes Inbox, Sent, Drafts, Archive, Trash, Spam and custom folders, with source folder badges in the list and confirmation. Drafts support read-state changes and export; generic moves skip drafts to preserve editing, and skipped items are not reported as completed. Advanced actions use a separate full-width panel with stacked mobile fields. Folder-list move controls and individual label/reminder dialogs also fit narrow screens.
 
 [All mail and layout release receipt](mail-all-mail-layout-release.en.md)
+## Bulk forwarding
+
+Open **Forward selected mail** under more actions in a folder or the cross-mailbox selection panel. Review the originals and enter one recipient before confirming. Folder selections expand conversations within the current folder. A batch supports up to ten originals and skips unsent drafts. Each original is submitted from its own mailbox, with a plain-text quotation and the original attachments. An unavailable or oversized attachment blocks that message.
+
+The originals are retained by default. Optional Trash moves follow provider acceptance and successful Sent-copy storage. The result shows submitted, rejected and unknown outcomes per message. A repeated bulk submission for the same original and recipient is blocked. Use Email Sending Activity to reconcile an unknown outcome.

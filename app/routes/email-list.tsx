@@ -1,4 +1,5 @@
 import SelectHelp from "~/components/SelectHelp";
+import BulkForwardDialog from "~/components/BulkForwardDialog";
 import { correspondenceAddresses } from "../../shared/mail-identity";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
@@ -201,10 +202,12 @@ export default function EmailListRoute() {
 	const selectedRows = emails.filter((email) => selection.has(conversationKey(email)));
 	const batchScope = `${mailboxId}/${folder}/${page}`;
 	const scopeRef = useRef(batchScope);
+	const [forward, setForward] = useState<{ scope: string; rows: (Email & { mailboxId: string })[] }>();
 	useEffect(() => {
 		scopeRef.current = batchScope;
 		setSelection(new Set());
 		setMoveTo("");
+		setForward(undefined);
 	}, [batchScope]);
 
 	const toggleSelection = (emailId: string, checked: boolean) => {
@@ -215,6 +218,27 @@ export default function EmailListRoute() {
 			return next;
 		});
 	};
+
+	async function openForwardPreview() {
+		if (!mailboxId || !selectedRows.length || batchPending.current) return;
+		batchPending.current = true;
+		setBatchBusy(true);
+		try {
+			const groups = await Promise.all(selectedRows.map(async row => {
+				const messages = row.thread_id ? await api.getThread(mailboxId, row.thread_id) : [row];
+				const expected = folder ?? row.folder_id ?? Folders.INBOX;
+				const visible = messages.filter(message => (message.folder_id ?? Folders.INBOX) === expected);
+				if (!visible.length) throw Error("Conversation changed");
+				return visible.map(message => ({ ...message, mailboxId }));
+			}));
+			if (scopeRef.current === batchScope) setForward({ scope: batchScope, rows: groups.flat() });
+		} catch {
+			toast.add({ title: t("Could not load the selected conversations. Refresh and try again.", "无法加载所选会话，请刷新后重试。"), variant: "error" });
+		} finally {
+			batchPending.current = false;
+			setBatchBusy(false);
+		}
+	}
 
 	const runBatch = async (action: BatchAction, destination?: string) => {
 		if (!mailboxId || !selectedRows.length || batchPending.current) return;
@@ -432,6 +456,8 @@ export default function EmailListRoute() {
 
 								<Button title={t("Download the attachments associated with the selected mail.", "下载所选邮件关联的附件。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("attachments")}>{t("Download attachments", "下载附件")}</Button>
 								<Button title={t("Download a standard reconstructed email file with its attachments.", "下载包含附件的标准重建邮件文件。")} variant="secondary" size="sm" disabled={batchBusy} onClick={() => void runBatch("export")}>{t("Export .eml", "导出 .eml")}</Button>
+								{folder !== Folders.DRAFT && <Button title={t("Review the original messages and recipient before forwarding.", "转发前确认每封原件和收件人。")} variant="secondary" size="sm" disabled={batchBusy}
+									onClick={() => void openForwardPreview()}>{t("Forward selected mail", "批量转发邮件")}</Button>}
 								<div role="group" aria-label={t("Move selected conversations", "移动所选会话")} className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
 									<span className="text-sm">{t("Destination folder", "目标文件夹")}</span>
 								<SelectHelp className="min-w-0 flex-1 sm:max-w-80" text={t("Choose a folder in this mailbox, then Move immediately moves the selected messages. Sent and Drafts cannot be destinations.","选择此邮箱的目标文件夹后，点击移动将立即执行；已发送和草稿不能作为目标。")}> <select className="min-h-10 min-w-0 flex-1 rounded-md border border-kumo-line bg-kumo-base px-2 text-sm sm:max-w-72" aria-label={t("Destination folder", "目标文件夹")} value={moveTo} onChange={event => setMoveTo(event.target.value)} disabled={batchBusy}>
@@ -448,6 +474,7 @@ export default function EmailListRoute() {
 						)}
 					</div>
 				)}
+				{forward?.scope === batchScope && <BulkForwardDialog rows={forward.rows} onClose={() => setForward(undefined)} />}
 				{/* Email rows */}
 				<div className="flex-1 overflow-y-auto">
 				{isRefreshing && emails.length === 0 ? (

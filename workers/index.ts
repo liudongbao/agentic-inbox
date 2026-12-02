@@ -20,6 +20,7 @@ import {
 } from "./lib/email-helpers";
 import { OutboundAttachmentsSchema, SendEmailRequestSchema } from "./lib/schemas";
 import { handleReplyEmail, handleForwardEmail } from "./routes/reply-forward";
+import { handleBulkForward } from "./routes/bulk-forward";
 import { Folders } from "../shared/folders";
 import type { Env } from "./types";
 import { isActiveMailbox, requireActiveMailbox, requireMailbox, type MailboxContext } from "./lib/mailbox";
@@ -368,6 +369,7 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/ai-draft", async (c) => {
 
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/reply", requireActiveMailbox, handleReplyEmail);
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", requireActiveMailbox, handleForwardEmail);
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/bulk-forward", requireActiveMailbox, handleBulkForward);
 
 // -- Contacts (existing mailbox authorization) ---------------------
 const contactsPath = "/api/v1/mailboxes/:mailboxId/contacts";

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { MailboxDO } from "../workers/durableObject/index";
 import { saveClientReplyDraft } from "../workers/draft-pilot";
 import { hasMcpGrant, issueMcpGrant } from "../workers/mcp-access";
+import { Hono } from "hono";
+import { requireActiveMailbox, type MailboxContext } from "../workers/lib/mailbox";
+import { handleBulkForward } from "../workers/routes/bulk-forward";
 import type { Env } from "../workers/types";
 export { MailboxDO };
 
@@ -27,6 +30,43 @@ export default {
 		const secondGrant = await issueMcpGrant(noAi, addresses[1]);
 		assert.equal(await hasMcpGrant(noAi, addresses[0], firstGrant.code), false);
 		assert.equal(await hasMcpGrant(noAi, addresses[1], secondGrant.code), true);
+		const forwardStore = env.MAILBOX.get(env.MAILBOX.idFromName(crypto.randomUUID()));
+		const forwardId = crypto.randomUUID();
+		const attachmentId = crypto.randomUUID();
+		const bytes = new Uint8Array([0, 35, 150, 255]);
+		await forwardStore.createEmail("inbox", { id: forwardId, subject: "Binary fixture", sender: "sender@example.net", recipient: mailbox, date: "2026-12-01T01:00:00Z", body: "Sample" }, [{
+			id: attachmentId, email_id: forwardId, filename: "sample.pdf", mimetype: "application/pdf", disposition: "attachment", content_id: null, size: 4,
+		}]);
+		const sent = { calls: 0 };
+		const storage = new Map<string, Uint8Array>([[`attachments/${forwardId}/${attachmentId}/sample.pdf`, bytes]]);
+		const transport = new Hono<MailboxContext>();
+		transport.use("*", async (c, next) => { c.set("mailboxStub", forwardStore); await next(); });
+		transport.post("/forward/:mailboxId/:id", requireActiveMailbox, handleBulkForward);
+		const forwardEnv = {
+			...noAi, EMAIL_ADDRESSES: [mailbox],
+			BUCKET: {
+				get: async (key: string) => { const value = storage.get(key); return value ? { size: value.length, arrayBuffer: async () => value.slice().buffer } : null; },
+				put: async (key: string, value: Uint8Array) => storage.set(key, value.slice()),
+			},
+			EMAIL: { send: async (request: { from: string; to: string; attachments: { content: Uint8Array }[] }) => {
+				sent.calls++;
+				assert.equal(request.from, mailbox);
+				assert.equal(request.to, "owner@example.net");
+				assert.deepEqual(request.attachments[0].content, bytes);
+				return { messageId: "submitted@example.com" };
+			} },
+		} as unknown as Env;
+		const submit = (origin = "https://inbox.example") => transport.request(
+			`https://inbox.example/forward/${encodeURIComponent(mailbox)}/${forwardId}`,
+			{ method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ to: "owner@example.net", trashOriginal: true }) },
+			forwardEnv,
+		);
+		assert.equal((await submit("https://other.example")).status, 403);
+		assert.deepEqual(await (await submit()).json(), { status: "submitted" });
+		assert.deepEqual(await (await submit()).json(), { status: "submitted", duplicate: true });
+		assert.equal(sent.calls, 1);
+		assert.equal((await forwardStore.getEmail(forwardId))?.folder_id, "trash");
+		assert.equal(await forwardStore.countEmails({ folder: "sent" }), 1);
 		for (const address of addresses) {
 			const draftStore = env.MAILBOX.get(env.MAILBOX.idFromName(address));
 			const sourceId = crypto.randomUUID();

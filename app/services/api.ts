@@ -164,6 +164,9 @@ const api = {
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails/${emailId}/reply`, email),
 	forwardEmail: (mailboxId: string, emailId: string, email: unknown) =>
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails/${emailId}/forward`, email),
+	bulkForwardEmail: (mailboxId: string, emailId: string, to: string, trashOriginal: boolean) =>
+		post<{ status: "submitted" | "rejected" | "unknown"; duplicate?: boolean; cleanupFailed?: boolean }>(
+			`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(emailId)}/bulk-forward`, { to, trashOriginal }),
 
 	// Folders
 	listFolders: (mailboxId: string, includeSupport = false) =>

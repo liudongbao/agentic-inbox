@@ -102,6 +102,13 @@ const fixture={name:"synthetic-bulk-mail",configureServer(server){server.middlew
  if(sub.startsWith("threads/"))return json(emails.filter(e=>e.thread_id===sub.split("/")[1]));
  const parts=sub.split("/"),email=emails.find(e=>e.id===decodeURIComponent(parts[1]??""));
  if(parts[0]!=="emails"||!email)return json({},404);
+ if(parts[2]==="bulk-forward"&&method==="POST"){
+  const {to,trashOriginal}=await body(req);
+  if(email.folder_id==="draft"||typeof to!=="string")return json({error:"Invalid request"},409);
+  if(email.id==="beta")return json({status:"unknown"});
+  if(trashOriginal)email.folder_id="trash";
+  return json({status:"submitted"});
+ }
  const identity=key(box,email.id);
  if(parts[2]==="support"){
   const revision=revisions.get(identity)??email.id;

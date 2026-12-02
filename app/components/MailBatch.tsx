@@ -7,6 +7,7 @@ import { useInboxLocale } from "~/lib/inbox-locale";
 import { applyFollowupSnapshot, batchKey, runBatchItems } from "~/lib/mail-bulk-core";
 import { downloadAcrossMailboxes } from "~/lib/mailbox-batch";
 import api from "~/services/api";
+import BulkForwardDialog from "./BulkForwardDialog";
 
 export type BatchMessage = { mailboxId: string; id: string; subject: string; sender?: string; recipient?: string; direction?: string|null; support_revision?: string | null; folder_id?: string | null; folder_name?: string };
 type Action = "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "inbox" |
@@ -26,6 +27,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 	const lock = useRef(false);
 	const [feedback, setFeedback] = useState("");
 	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const [forward, setForward] = useState<{ scope: string; rows: BatchMessage[] }>();
 	const advancedId = useId();
 	const [action, setAction] = useState<Action>("read");
 	const [target, setTarget] = useState("");
@@ -33,7 +35,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 	const [preview, setPreview] = useState<{ scope: string; rows: BatchMessage[]; latest: BatchMessage[]; action: Action; target: string; due: number | null; revisions: Map<string, Snapshot> } | null>(null);
 	const scopeRef = useRef(scope); scopeRef.current = scope;
 	const snapshots = useRef(new Map<string, Promise<Snapshot>>());
-	useEffect(() => { setSelected(new Set()); setPreview(null); setAdvancedOpen(false); setFeedback(""); snapshots.current = new Map(); }, [scope]);
+	useEffect(() => { setSelected(new Set()); setPreview(null); setForward(undefined); setAdvancedOpen(false); setFeedback(""); snapshots.current = new Map(); }, [scope]);
 	const rows = entries.filter(row => selected.has(batchKey(row)));
 	const mailboxIds = [...new Set(rows.map(row => row.mailboxId))];
 	const single = mailboxIds.length === 1 ? mailboxIds[0] : "";
@@ -167,10 +169,14 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 				</select></label> </SelectHelp>}
 				{action === "snooze" && <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-72">{t("Reminder time (device timezone)", "提醒时间（设备时区）")}<input className={field} type="datetime-local" value={due} disabled={busy || !!preview} onInput={event => setDue(event.currentTarget.value)} onChange={event => setDue(event.target.value)} /></label>}
 				<Button size="sm" variant="primary" disabled={busy || !!preview || !actions.some(([value]) => value === action) || (needsTarget && (!single || !validTarget)) || (action === "snooze" && !(new Date(due).getTime() > Date.now()))} onClick={() => void prepare()}>{t("Review: ", "预览：")}{actions.find(([value]) => value === action)?.[1]}</Button>
+				<Button size="sm" variant="secondary" title={t("Review selected original messages and attachments before forwarding.", "转发前确认所选原件和附件范围。")}
+					disabled={busy || !!preview || rows.every(row => row.folder_id === "draft")} onClick={() => setForward({ scope, rows })}>
+					{t("Forward selected mail", "批量转发邮件")}</Button>
 				</div>
 			</div>}
 		</div>}
 		{feedback && <p role="status" className="break-words border-b border-kumo-line p-3 text-sm">{feedback}</p>}
+		{forward?.scope === scope && <BulkForwardDialog rows={forward.rows} onClose={() => setForward(undefined)} />}
 		<Dialog.Root open={!!preview} onOpenChange={open => { if (!open && !lock.current) setPreview(null); }}>
 			<Dialog size="lg" style={{ minWidth: 0, width: "min(42rem, calc(100vw - 2rem))" }} className="max-h-[85dvh] overflow-y-auto p-5">
 				<Dialog.Title className="mb-2 text-lg font-semibold">{t("Review batch", "预览批量操作")}</Dialog.Title>
