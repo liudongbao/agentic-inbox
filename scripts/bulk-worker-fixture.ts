@@ -7,6 +7,14 @@ export default {
 	async fetch(_request: Request, env: { MAILBOX: DurableObjectNamespace<MailboxDO> }) {
 		const mailbox = "contact@bulk.example";
 		const stub = env.MAILBOX.get(env.MAILBOX.idFromName(crypto.randomUUID()));
+		const claims = await Promise.all(Array.from({ length: 8 }, (_, index) => stub.claimScopedAiDraft("ai-test:" + index, 5)));
+		assert.equal(claims.filter(claim => claim === "ok").length, 5);
+		assert.equal(claims.filter(claim => claim === "limit").length, 3);
+		const accepted = claims.indexOf("ok");
+		assert.equal(await stub.claimScopedAiDraft("ai-test:" + accepted, 5), "duplicate");
+		const rejected = claims.indexOf("limit");
+		assert.equal(await stub.claimScopedAiDraft("ai-test:" + rejected, 6), "ok");
+
 		for (let index = 0; index < 100; index++) await stub.createEmail("inbox", {
 			id: `message-${index}`, subject: `Fixture ${index}`, sender: "sender@example.net", recipient: mailbox,
 			date: "2026-12-01T01:00:00Z", body: "Synthetic", thread_id: `thread-${index}`,

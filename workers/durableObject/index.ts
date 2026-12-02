@@ -1102,6 +1102,25 @@ export class MailboxDO extends DurableObject<Env> {
 		return rows.toArray().length === 1;
 	}
 
+	async claimScopedAiDraft(key: string, maximum: number): Promise<"ok" | "duplicate" | "limit"> {
+		const day = new Date().toISOString().slice(0, 10);
+		const start = "ai-draft-usage:" + day + ":";
+		const end = "ai-draft-usage:" + day + ";";
+		return this.ctx.storage.transactionSync(() => {
+			const sql = this.ctx.storage.sql;
+			if (sql.exec("SELECT 1 FROM inbox_automation_attempts WHERE key = ?", key).toArray().length) return "duplicate";
+			const { used } = sql.exec<{ used: number }>(
+				"SELECT COUNT(*) AS used FROM inbox_automation_attempts WHERE key >= ? AND key < ?", start, end,
+			).one();
+			if (used >= maximum) return "limit";
+			const now = Date.now();
+			sql.exec("INSERT INTO inbox_automation_attempts (key, started_at, status) VALUES (?, ?, 'started'), (?, ?, 'started')",
+				key, now, start + crypto.randomUUID(), now,
+			);
+			return "ok";
+		});
+	}
+
 	async finishInboxAutomation(key: string, success: boolean): Promise<void> {
 		this.ctx.storage.sql.exec(
 			"UPDATE inbox_automation_attempts SET status = ? WHERE key = ? AND status = 'started'",

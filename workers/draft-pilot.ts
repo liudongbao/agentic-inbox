@@ -6,35 +6,65 @@ import { isActiveMailbox } from "./lib/mailbox";
 import { createScopedMcp } from "./scoped-mcp";
 import type { Env } from "./types";
 
-export function createDraftPilot(env: Env, mailbox: string, token: string) {
-	if (!isActiveMailbox(env, mailbox)) throw new Error("Pilot mailbox is not configured");
+type DraftSource = Parameters<typeof buildReferencesChain>[0] & {
+	folder_id: string | null;
+	sender: string | null;
+	body: string | null;
+	subject: string | null;
+};
+
+export function aiDraftMailbox(env: Env) {
+	const mailbox = env.AI_DRAFT_MAILBOX;
+	return env.AI && mailbox && isActiveMailbox(env, mailbox) ? mailbox : undefined;
+}
+
+export class DraftUnavailable extends Error {
+	constructor(readonly reason: "source" | "duplicate" | "limit") {
+		super(reason);
+	}
+}
+
+export async function saveAiReplyDraft(env: Env, mailbox: string, original: DraftSource, dailyCap?: number) {
+	const recipient = z.email().safeParse(original.sender);
+	const { originalMsgId, references, threadId } = buildReferencesChain(original);
+	const ai = env.AI;
+	if (!ai || !recipient.success || recipient.data.toLowerCase() === mailbox.toLowerCase() ||
+		original.folder_id !== Folders.INBOX || !original.body || !originalMsgId) {
+		throw new DraftUnavailable("source");
+	}
+	const store = getMailboxStub(env, mailbox);
+	const key = "mcp-draft:" + original.id;
+	const claim = dailyCap === undefined
+		? await store.claimInboxAutomation(key) ? "ok" : "duplicate"
+		: await store.claimScopedAiDraft(key, dailyCap);
+	if (claim !== "ok") throw new DraftUnavailable(claim);
+	let saved = false;
+	try {
+		const body = await generateSupportDraft(ai, original.subject ?? "", original.body);
+		const subject = (original.subject ?? "").replace(/[\r\n\u0000-\u001f]+/g, " ").slice(0, 200);
+		const draftId = crypto.randomUUID();
+		await store.createEmail(Folders.DRAFT, {
+			id: draftId, subject: /^re:/i.test(subject) ? subject : "Re: " + subject,
+			sender: mailbox, recipient: recipient.data, date: new Date().toISOString(), body,
+			thread_id: threadId, in_reply_to: original.id, email_references: JSON.stringify(references),
+		}, []);
+		saved = true;
+		return { draftId, threadId };
+	} finally {
+		await store.finishInboxAutomation(key, saved);
+	}
+}
+
+export const productionDraftsPerDay = 5;
+
+export function createDraftPilot(env: Env, mailbox: string, token?: string, authorization?: (request: Request) => boolean) {
+	if (!isActiveMailbox(env, mailbox)) throw new Error("Draft mailbox is not configured");
 	const store = getMailboxStub(env, mailbox);
 	return createScopedMcp({
 		mailbox,
 		token,
 		list: () => store.getEmails({ folder: Folders.INBOX, limit: 10 }),
 		read: (id) => store.getEmail(id),
-		draft: async (original) => {
-			const recipient = z.email().parse(original.sender);
-			const { originalMsgId, references, threadId } = buildReferencesChain(original);
-			if (!env.AI || !original.body || !originalMsgId) throw new Error("Draft source unavailable");
-			const key = "mcp-draft:" + original.id;
-			if (!await store.claimInboxAutomation(key)) throw new Error("Draft already attempted");
-			let saved = false;
-			try {
-				const body = await generateSupportDraft(env.AI, original.subject ?? "", original.body);
-				const subject = (original.subject ?? "").replace(/[\r\n\u0000-\u001f]+/g, " ").slice(0, 200);
-				const draftId = crypto.randomUUID();
-				await store.createEmail(Folders.DRAFT, {
-					id: draftId, subject: /^re:/i.test(subject) ? subject : "Re: " + subject,
-					sender: mailbox, recipient, date: new Date().toISOString(), body,
-					thread_id: threadId, in_reply_to: original.id, email_references: JSON.stringify(references),
-				}, []);
-				saved = true;
-				return { draftId, threadId };
-			} finally {
-				await store.finishInboxAutomation(key, saved);
-			}
-		},
-	});
+		draft: (original) => saveAiReplyDraft(env, mailbox, original, authorization ? productionDraftsPerDay : undefined),
+	}, authorization);
 }

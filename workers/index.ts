@@ -1,3 +1,4 @@
+import { aiDraftMailbox, DraftUnavailable, productionDraftsPerDay, saveAiReplyDraft } from "./draft-pilot";
 import { orderMailServices } from "./lib/order-mail-services";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 // Copyright (c) 2026 Cloudflare, Inc.
@@ -100,7 +101,7 @@ app.get("/api/v1/config", (c) => {
 	const domains = domainsRaw.split(",").map((d) => d.trim()).filter(Boolean);
 	const emailAddresses = c.env.EMAIL_ADDRESSES ?? [];
 	const orderMailMailbox = c.env.ORDER_MAIL_OPERATIONS ? c.env.ORDER_MAIL_MAILBOX : undefined;
-	return c.json({ domains, emailAddresses, orderMailMailbox, orderMailMailboxes: [...orderMailServices(c.env).keys()].filter((mailbox) => isActiveMailbox(c.env, mailbox)) });
+	return c.json({ domains, emailAddresses, aiDraftMailbox: aiDraftMailbox(c.env), orderMailMailbox, orderMailMailboxes: [...orderMailServices(c.env).keys()].filter((mailbox) => isActiveMailbox(c.env, mailbox)) });
 });
 
 const OrderMailAttempt = z.object({
@@ -333,6 +334,26 @@ app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppCon
 });
 
 // -- Reply / Forward ------------------------------------------------
+
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/ai-draft", async (c) => {
+	const mailbox = c.req.param("mailboxId");
+	if (mailbox !== aiDraftMailbox(c.env)) return c.notFound();
+	if (c.req.header("Origin") !== new URL(c.req.url).origin) return c.json({ error: "draft_origin_denied" }, 403);
+	const id = z.uuid().safeParse(c.req.param("id"));
+	if (!id.success) return c.json({ error: "draft_source_unavailable" }, 404);
+	const original = await c.var.mailboxStub.getEmail(id.data);
+	if (!original) return c.notFound();
+	try {
+		const draft = await saveAiReplyDraft(c.env, mailbox, original, productionDraftsPerDay);
+		return c.json(draft, 201);
+	} catch (error) {
+		if (error instanceof DraftUnavailable) {
+			if (error.reason === "limit") return c.json({ error: "draft_daily_limit" }, 429);
+			if (error.reason === "duplicate") return c.json({ error: "draft_already_attempted" }, 409);
+		}
+		return c.json({ error: "draft_unavailable" }, 422);
+	}
+});
 
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/reply", requireActiveMailbox, handleReplyEmail);
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/forward", requireActiveMailbox, handleForwardEmail);

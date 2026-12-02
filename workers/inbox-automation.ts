@@ -178,7 +178,8 @@ export async function runInboxAutomation(
 	}
 	if (shouldAutoReply(arrival)) {
 		if (isBusinessTime(receivedAt, policy)) {
-			if (policy.workdayDraft && env.AI && arrival.plain) {
+			// The production scoped roll-out uses a single capped, operator-requested path.
+			if (!env.AI_DRAFT_MAILBOX && policy.workdayDraft && env.AI && arrival.plain) {
 				const ai = env.AI;
 				jobs.push(() => runOnce(store, `draft:${key}`, async () => {
 					const body = await generateSupportDraft(ai, subject, arrival.plain);

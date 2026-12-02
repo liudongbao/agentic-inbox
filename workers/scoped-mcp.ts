@@ -15,7 +15,7 @@ type InboxMessage = InboxMetadata & {
 
 type ScopedMailbox = {
 	mailbox: string;
-	token: string;
+	token?: string;
 	list: () => Promise<InboxMetadata[]>;
 	read: (id: string) => Promise<InboxMessage | null>;
 	draft: (original: InboxMessage) => Promise<{ draftId: string; threadId: string }>;
@@ -89,23 +89,27 @@ async function requestJson(request: Request): Promise<unknown> {
 	}
 }
 
-export function createScopedMcp(scope: ScopedMailbox) {
-	if (!/^[^\s@]+@[^\s@]+$/.test(scope.mailbox) || scope.token.length < 32) {
+export function createScopedMcp(scope: ScopedMailbox, authorize?: (request: Request) => boolean | Promise<boolean>) {
+	if (!/^[^\s@]+@[^\s@]+$/.test(scope.mailbox) || (!authorize && (scope.token?.length ?? 0) < 32)) {
 		throw new Error("MCP requires one mailbox and a dedicated token of at least 32 characters");
 	}
-	const expectedDigest = digest(scope.token);
+	const expectedDigest = scope.token ? digest(scope.token) : undefined;
 	return async (request: Request): Promise<Response> => {
 		const origin = request.headers.get("Origin");
 		if (origin !== null && origin !== new URL(request.url).origin) {
 			return new Response(null, { status: 403, headers });
 		}
-		const auth = request.headers.get("Authorization")?.match(/^Bearer ([^\s]{32,512})$/i);
-		if (!auth) return new Response(null, { status: 401, headers });
-		const actual = await digest(auth[1]);
-		const expected = await expectedDigest;
-		let difference = 0;
-		for (let index = 0; index < actual.length; index++) difference |= actual[index] ^ expected[index];
-		if (difference) return new Response(null, { status: 401, headers });
+		if (authorize) {
+			if (!await authorize(request)) return new Response(null, { status: 401, headers });
+		} else {
+			const auth = request.headers.get("Authorization")?.match(/^Bearer ([^\s]{32,512})$/i);
+			if (!auth || !expectedDigest) return new Response(null, { status: 401, headers });
+			const actual = await digest(auth[1]);
+			const expected = await expectedDigest;
+			let difference = 0;
+			for (let index = 0; index < actual.length; index++) difference |= actual[index] ^ expected[index];
+			if (difference) return new Response(null, { status: 401, headers });
+		}
 		if (request.method !== "POST") return new Response(null, { status: 405, headers: { ...headers, Allow: "POST" } });
 		if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") {
 			return new Response(null, { status: 415, headers });

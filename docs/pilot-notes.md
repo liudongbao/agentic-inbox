@@ -94,3 +94,10 @@ The organization release source is `f0cea1194228d5068ea2ae6623a07b06a9bd2048`. I
 An application integration subsequently routed Site A submission review notices directly into its support mailbox. The operator completed the production form security check and confirmed receipt there with no QQ copy. That integration is maintained in the site repository. Other sites need their own integration. The original order lookup connection used Site A. On 2026-11-30 two additional business adapters were deployed: one for private-link tracking and guarded replacement, and one for read-only tracking until live order authority is connected. See the multi-site integration record; a deployed adapter is not proof of a hosted paid-order replacement.
 
 See [operations and lessons](operations.en.md) for feature coverage, deployment, validation and rollback.
+
+
+### Production enablement candidate
+
+The normal Access operator can request a reply draft from the configured inbox. MCP uses a separate Access application for the exact /mcp path, with a dedicated Service Auth identity and audience. The Worker checks the signed service identity and audience before routing to MCP; its human routes still require the original operator identity and audience. The service exposes list, read and draft only. The mailbox is fixed server-side. The model receives bounded text as untrusted input, with no tools. The existing manual draft review and send flow handles outgoing mail.
+
+Manual web and MCP requests share five inference attempts per UTC day for one configured mailbox. Attempts count on reservation, including provider errors or unknown results. Selecting production scoped drafting suppresses legacy automatic inbound drafting. The spending limit is application-level; Workers AI usage is billed per account. Deployment requires verified budget headroom and a path-specific Access application. Current status: candidate, production activation pending.

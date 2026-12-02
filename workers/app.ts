@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { jwtVerify, createRemoteJWKSet } from "jose";
 import { createRequestHandler } from "react-router";
 import { app as apiApp, receiveEmail } from "./index";
+import { aiDraftMailbox, createDraftPilot } from "./draft-pilot";
 import type { Env } from "./types";
 
 export { MailboxDO } from "./durableObject";
@@ -57,6 +58,27 @@ app.all("*", (c) => {
 // Export the Hono app as the default export with an email handler
 export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+		if (new URL(request.url).pathname === "/mcp") {
+			const mailbox = aiDraftMailbox(env);
+			const audience = env.MCP_ACCESS_AUD;
+			const serviceId = env.MCP_ACCESS_SERVICE_ID;
+			if (!mailbox || !audience || audience === env.POLICY_AUD || !serviceId || !env.TEAM_DOMAIN) {
+				return new Response(null, { status: 404 });
+			}
+			try {
+				const token = request.headers.get("cf-access-jwt-assertion");
+				if (!token) return new Response(null, { status: 403 });
+				const { issuer, certsUrl } = getAccessUrls(env.TEAM_DOMAIN);
+				const { payload } = await jwtVerify(token, createRemoteJWKSet(certsUrl), {
+					issuer, audience, requiredClaims: ["exp", "common_name"],
+				});
+				if (payload.type !== "app" || payload.common_name !== serviceId || payload.email) return new Response(null, { status: 403 });
+			} catch {
+				return new Response(null, { status: 403 });
+			}
+			return createDraftPilot(env, mailbox, undefined, () => true)(request);
+		}
+
 		if (!import.meta.env.DEV) {
 			const { POLICY_AUD, TEAM_DOMAIN, ACCESS_OPERATOR_EMAIL } = env;
 			const token = request.headers.get("cf-access-jwt-assertion");

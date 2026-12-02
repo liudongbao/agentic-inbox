@@ -13,6 +13,9 @@ export interface Env extends Cloudflare.Env {
 	FEISHU_INBOX_APP_SECRET?: string;
 	FEISHU_INBOX_OWNER_OPEN_ID?: string;
 	AI?: Ai;
+	AI_DRAFT_MAILBOX?: string;
+	MCP_ACCESS_AUD?: string;
+	MCP_ACCESS_SERVICE_ID?: string;
 	ORDER_MAIL_MAILBOX?: string;
 	ORDER_MAIL_SITES?: unknown;
 	ORDER_MAIL_OPERATIONS?: {

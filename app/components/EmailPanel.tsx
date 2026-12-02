@@ -5,7 +5,9 @@
 
 import EmailOrganization from "~/components/EmailOrganization";
 import { mailSendError, useInboxLocale } from "~/lib/inbox-locale";
-import { useKumoToastManager } from "@cloudflare/kumo";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "~/queries/keys";
+import { Button, useKumoToastManager } from "@cloudflare/kumo";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { Folders } from "shared/folders";
@@ -19,7 +21,7 @@ import SingleMessageView from "~/components/email-panel/SingleMessageView";
 import ThreadMessage from "~/components/email-panel/ThreadMessage";
 import { splitEmailList, toEmailListValue } from "~/lib/utils";
 import { prepareComposeAttachments, storedComposeAttachments } from "~/lib/compose-attachments";
-import api from "~/services/api";
+import api, { ApiError } from "~/services/api";
 import { useDeleteEmail, useEmail, useMoveEmail, useReplyToEmail, useSendEmail, useThreadReplies, useUpdateEmail } from "~/queries/emails";
 import { useFolders } from "~/queries/folders";
 import { useMailbox } from "~/queries/mailboxes";
@@ -39,6 +41,16 @@ function EmailPanelSkeleton() {
 export default function EmailPanel({ emailId }: { emailId: string }) {
 	const { locale, t } = useInboxLocale();
 	const { mailboxId, folder } = useParams<{ mailboxId: string; folder: string }>();
+	const queryClient = useQueryClient();
+	const config = useQuery({ queryKey: queryKeys.config, queryFn: api.getConfig });
+	const draft = useMutation({
+		mutationFn: ({ mailbox, id }: { mailbox: string; id: string }) => api.requestAiDraft(mailbox, id),
+		onSuccess: async (_, { mailbox }) => {
+			await queryClient.invalidateQueries({ queryKey: ["emails", mailbox] });
+			await queryClient.invalidateQueries({ queryKey: ["folders", mailbox] });
+		},
+	});
+
 	const { data: email } = useEmail(mailboxId, emailId) as { data?: Email };
 	const { data: threadRepliesRaw } = useThreadReplies(mailboxId, email?.thread_id) as {
 		data?: Email[];
@@ -186,6 +198,23 @@ export default function EmailPanel({ emailId }: { emailId: string }) {
 				onPrint={() => setPrintEmailId(email.id)}
 				onDelete={handleDelete}
 			/>
+
+			{mailboxId && config.data?.aiDraftMailbox === mailboxId && email.folder_id === Folders.INBOX && !isDraftFolder && (
+				<div className="flex flex-wrap items-center gap-2 border-b border-kumo-line px-4 py-2">
+					<Button size="sm" variant="secondary" loading={draft.isPending} disabled={draft.isPending}
+						onClick={() => draft.mutate({ mailbox: mailboxId, id: email.id })}>
+						{t("Generate AI reply draft", "生成 AI 回复草稿")}
+					</Button>
+					{draft.variables?.id === email.id && draft.isSuccess && <span role="status" className="text-sm">{t("Saved in Drafts. Review before sending.", "已保存到草稿箱，发送前请审核。")}</span>}
+					{draft.variables?.id === email.id && draft.isError && <span role="alert" className="text-sm">
+						{draft.error instanceof ApiError && draft.error.status === 429
+							? t("Today's draft limit was reached.", "今日 AI 草稿用量已达上限。")
+							: draft.error instanceof ApiError && draft.error.status === 409
+								? t("AI drafting was already attempted. Check Drafts or reply manually.", "此信已尝试生成，请检查草稿箱或手动回复。")
+								: t("AI could not prepare a draft. You can reply manually.", "无法生成 AI 草稿，你仍可手动回复。")}
+					</span>}
+				</div>
+			)}
 
 			{mailboxId && !isDraftFolder && email.folder_id !== Folders.DRAFT && email.folder_id !== Folders.TRASH && email.folder_id !== "spam" && (
 				<SupportStatePicker key={`${mailboxId}:${email.id}`} mailboxId={mailboxId} emailId={email.id} loadedIds={allMessages.map((message) => message.id)} />

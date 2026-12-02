@@ -89,3 +89,19 @@ test("reads one original as data and saves a draft with no caller-selected recip
   assert.deepEqual(JSON.parse(saved.result.content[0].text), { draftId: "draft", threadId: original.thread_id });
   assert.deepEqual(drafts, [original.id]);
 });
+
+test("externally authenticated transport does not accept a browser or an unverified service request", async () => {
+  const options = { mailbox, list: async () => [], read: async () => null, draft: async () => { throw new Error("unexpected draft"); } };
+  const verifiedRequest = new Request("https://inbox.example.com/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  const service = createScopedMcp(options, request => request === verifiedRequest);
+  assert.equal((await service(verifiedRequest.clone())).status, 401);
+  const allowed = await service(verifiedRequest);
+  assert.equal(allowed.status, 200);
+  assert.deepEqual((await allowed.json()).result.tools.map(tool => tool.name), [
+    "list_inbox", "read_inbox_message", "create_reply_draft",
+  ]);
+});
