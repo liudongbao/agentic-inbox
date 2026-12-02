@@ -96,8 +96,8 @@ An application integration subsequently routed Site A submission review notices 
 See [operations and lessons](operations.en.md) for feature coverage, deployment, validation and rollback.
 
 
-### Production enablement candidate
+### Production MCP
 
 MCP uses a separate Access application for the exact `/mcp` path, with a dedicated Service Auth identity and audience. The operator opens the desired mailbox’s Settings and chooses **Authorize this mailbox**. Configure its one-hour code as the MCP client’s `X-Inbox-MCP-Mailbox-Code` HTTP header, separately from the Access service credentials. Authorizing another mailbox replaces the previous code. The client can list configured mailbox addresses, read the selected inbox and save client-written replies as plain-text drafts. The server validates the selected mailbox on every read and draft, then derives the recipient and thread from the original. Sending requires the operator to open, review and send the draft in the web inbox.
 
-MCP uses no Workers AI inference. The optional web-only Workers AI path keeps its single-mailbox limit and five attempts per UTC day. Leave its binding and setting disabled when strict zero model overage is required, since Workers AI usage is billed per account. Current status: candidate, pending production Access and signed-token acceptance.
+MCP uses no Workers AI inference. The optional web-only Workers AI path keeps its single-mailbox limit and five attempts per UTC day. Leave its binding and setting disabled when strict zero model overage is required, since Workers AI usage is billed per account. The production MCP gateway passed signed service authentication, directory listing and denial tests on 2026-12-02. The real operator mailbox selection and draft exercise is tracked in the private operations receipt.
