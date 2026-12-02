@@ -2,7 +2,7 @@
 
 [简体中文](product-requirements.zh-CN.md) · English
 
-Updated 2026-12-01, Asia/Shanghai. This is the shared requirements and product-decision entry point. Release receipts remain the evidence for each delivery. Production domains, accounts, entry points, DNS, orders and deployment identifiers stay in the private operations repository.
+Updated 2026-12-02, Asia/Shanghai. This is the shared requirements and product-decision entry point. Release receipts remain the evidence for each delivery. Production domains, accounts, entry points, DNS, orders and deployment identifiers stay in the private operations repository.
 
 ## 1. Purpose and decisions
 
@@ -12,7 +12,7 @@ The user's latest direction is outcome-based: choose suitable implementation det
 
 Status meanings: **Live** has implementation and release evidence; **Partial** has remaining integration or real-world acceptance gaps; **Isolated** is not production-enabled; **Planned** is not yet usable; **Out of scope** names an explicit tradeoff. Reused functionality is listed as existing work, not a new delivery.
 
-Current runtime source: `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
+Current runtime source: `71a55bec8c9293bb9401b3b1e87375ec8a1adcc5`; the preceding all-mail/layout version is `99debe9`. Documentation-only commits do not change that runtime. Older guides describe dated snapshots; current status and newer receipts take precedence.
 
 ## 2. Requirements and current status
 
@@ -47,7 +47,7 @@ Current runtime source: `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`; the precedin
 | UI-08 | Background checkboxes never cover a dialog | Fixed using page stacking isolation; production 132-message confirmation opened and cancelled | [modal receipt](mail-modal-stacking-release.en.md) |
 | UI-09 | Choose address/name/both; default to the complete address | Live; home cards/list and sidebar share a browser preference; missing names fall back to complete addresses | [Guide and acceptance](mail-identity.en.md) |
 | UI-10 | Identify correspondents by complete addresses throughout mail lists | Live; incoming senders and outgoing/draft recipients, including search, follow-up, organization and batch previews | [Guide and acceptance](mail-identity.en.md) |
-| UI-11 | Explain ambiguous dropdowns and controls | Live; hover/focus/touch help, with critical constraints still visible | [Final interaction decisions](display-help.en.md) |
+| UI-11 | Explain ambiguous dropdowns and controls | Live; direct control hints without extra help buttons; visible mobile labels and critical constraints | [Final interaction decisions](display-help.en.md) |
 | UI-12 | Target-language switch labels, localized themes and consistent controls | Live; both language directions and desktop/narrow production readback passed | [Final interaction decisions](display-help.en.md) |
 | FIND-01 | Current/all-mailbox search, sender/date/attachment filters | Live; cross-mailbox results use bounded previews with full-result links and explicit failures | Search views |
 | FOLLOW-01 | Needs reply / waiting / resolved with overview counts | Live; read is separate from resolved; new inbound reopens follow-up | Support view, operations |
@@ -140,3 +140,5 @@ Released 2026-12-01 23:08 Asia/Shanghai from fixed source `4e0c02a5ca9742cfb09fa
 ## 2026-12-02: revised contextual help and interface direction
 
 The user replaces adjacent help buttons with direct control hints, and requests independent, verified design judgment informed by established email products. See [design and acceptance](interface-redesign.en.md). This supersedes the future direction of UI-11/12; production remains unchanged while the candidate awaits browser acceptance.
+
+The first redesign batch is live on 2026-12-02. UI-11 replaces adjacent help buttons with direct hints; UI-05 fixes mobile Bottom split-reading without changing desktop preferences. See [current display/help](display-help.en.md) and [design/phased acceptance](interface-redesign.en.md). Remaining full-interface refinement and generic bulk forwarding are not complete.

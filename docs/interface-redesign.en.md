@@ -1,6 +1,6 @@
 # Inbox interface redesign: decisions and acceptance
 
-[简体中文](interface-redesign.zh-CN.md) · 2026-12-02 · Status: representative-page candidate, not released.
+[简体中文](interface-redesign.zh-CN.md) · 2026-12-02 · Status: first batch live; full-interface refinement continues.
 
 The goal is efficient, understandable multi-site email work on desktop and mobile, preserving existing functions and preferences. The latest decision supersedes adjacent question-mark buttons and click-help popovers: explanations belong on the controls themselves.
 
@@ -29,3 +29,5 @@ Behavior review found that existing individual message deletion in the ordinary 
 Browser connection recovered. Local checks covered inherited direct hints, no extra help buttons, keyboard identity selection, Escape returning focus, reload persistence and a 390px settings dialog without horizontal overflow. A real defect was found: Bottom preference still split the mobile list and reader. Narrow screens now read full-page without overwriting desktop preferences. Mobile reading uses labeled Reply and More actions, with explicit secondary actions. Attachments, follow-up, move, print, source and permanent-delete entries remain; no delete/send was performed. Final return-to-list readback is still required; production is unchanged.
 
 Final local checks: return to the visible list works; opening More and switching to 1100px unmounts its portal without hidden focus; switching back to 390px preserves a usable return action. Shared responsive detection uses the same 48rem boundary as Tailwind md. Corrected the misleading ordinary-list batch-move preview hint. Narrow full-reader screenshot and labeled menu passed; production data was not modified. Earlier connection failures describe the previous phase, now resolved. Fixed-source review/build are still required before release.
+
+Latest result: the first batch shipped 2026-12-02 14:03 Asia/Shanghai from `71a55bec8c9293bb9401b3b1e87375ec8a1adcc5`. Production settings, full-page reading of an existing owned test message, More actions, responsive cleanup and return passed. Earlier pending statements are dated phase history; this latest result takes precedence. Remaining full-interface refinement is not claimed complete.

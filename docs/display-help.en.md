@@ -1,27 +1,15 @@
-# Language, display preferences and contextual help
+# Display preferences and direct control hints
 
-[简体中文](display-help.zh-CN.md) · Status: live, with local and production browser readback.
+[简体中文](display-help.zh-CN.md) · 2026-12-02 · First batch live, fixed runtime `71a55bec8c9293bb9401b3b1e87375ec8a1adcc5`.
 
-## Final product decisions
+Mailbox identity defaults to the complete address, with name/both alternatives, address fallback and explicit read-failure warnings. Home keeps compact cards/list and unread-first ordering; identity/theme move into Display settings. Language, contacts and search remain direct. Independent preferences are browser-local and do not change sender identity or promise cross-device sync.
 
-- Mailbox identity defaults to Address only, with Name only and Name and address options. Names come from mailbox Settings; absent names use the full address, while read failures receive a separate warning. This does not change sender identity.
-- Home cards favor compact spacing and automatic columns. Full addresses wrap, zero-unread badges do not take a visible row, and unread/pending work stays prominent. Cards/list remain selectable. Arbitrary mailbox counts cannot all fit one mobile screen.
-- Identity, appearance, list density and reading pane use existing Kumo controls. Light/Dark/System theme labels follow the UI language; stored enum values are not displayed directly.
-- Language buttons show the destination language's own name: **English** in Chinese UI and **简体中文** in English UI. Hover and accessible names explain the switch. Home, mailbox pages, contacts and all-mailbox search share the button.
-- Layout, identity, density, pane, language and appearance are independent browser preferences. Cross-device synchronization is not promised.
+Language buttons show the target language, English/简体中文. Theme labels are localized. Hints appear on the original controls, without adjacent question marks or intercepted clicks. Kumo Button title becomes its Tooltip; native selects use title and Kumo selects inherit title from the field group. Accessible descriptions remain.
 
-## Explaining ambiguous controls
+Mobile does not rely on hover: labels, sender identity, scope and confirmation text stay visible. Below 48rem, messages read full-page with a direct Reply action. More actions contains reply-all, forward, star/read, move, print, source and permanent deletion. Its portal unmounts on desktop, retaining desktop reading preferences. Attachments and follow-up remain in their own content areas.
 
-Question-mark buttons support hover/focus help and click-to-open explanations on touch screens. Close or Escape returns to the field. Fields reference persistent descriptions through aria-describedby; help buttons sit outside field labels and do not change selections or save data. Localized text explains effects, rather than repeating names.
+Individual permanent deletion differs from recoverable batch Trash, and ordinary-list batch moves execute directly. Hints match existing handlers rather than promising nonexistent confirmations or recovery. Sending, orders and backend deletion behavior are unchanged.
 
-Coverage includes identity/theme/density/pane, new-mailbox domain, mail scope, batch action/destination, single-mailbox folder moves, follow-up state, reply templates, rule labels/category, and contact scope/view/tags/sort/ownership/import destination. Explanations distinguish read from resolved, preview from historical changes, contact tags from mail labels, and template insertion from sending.
+Local checks covered desktop/390px settings, keyboard selection, Escape focus return, reload persistence, full reading, attachments and menu transitions across 390/1100/390. Production readback covered settings, an existing owned test message, responsive menu cleanup and return to list. No production messages were sent/deleted. All 34 regressions, types, build and same-version review passed. Full cross-page visual redesign and dynamic/disabled hints remain follow-up work; viewport checks do not represent all physical devices.
 
-Critical deletion, sending, scope and uncertain-result constraints remain in visible text or final review; they are never hover-only. Help does not send messages, modify rules or create jobs.
-
-## Verification and boundaries
-
-Local Edge covered both language directions and target-language labels, three identity modes, Chinese theme labels, 390px open/close help, and continued filtering plus described-by associations on native contact selects. Desktop cards were measured at five columns. All 34 existing data/isolation/snapshot tests and TypeScript passed. Release receipts describe exact page coverage.
-
-This batch does not change routing, authentication, providers, DNS, orders or paid services. Narrow viewports are not claimed as physical-device or actual 200%/400% zoom verification. See the fixed release source below; older guides retain their dated evidence.
-
-Released 2026-12-01 23:08 Asia/Shanghai, fixed source `4e0c02a5ca9742cfb09fa7192797b4708d2ca988`, independent same-version review PASS. Production identity modes, reload persistence, translation, display settings and 390px help were read back; 17 mailboxes used five columns at 1528px. Production label/rule lists were empty; no real definitions were created or deleted for acceptance. Deployment identifiers and rollback stay private. DNS, sending providers and orders were not changed.
+This decision supersedes the adjacent question-mark/click-help design from 2026-12-01. Older dated receipts remain historical evidence.
