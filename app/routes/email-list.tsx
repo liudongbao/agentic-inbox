@@ -434,7 +434,7 @@ export default function EmailListRoute() {
 										<option key={item.id} value={item.id}>{folderLabel(item.id, item.name)}</option>
 									))}
 								</select> </SelectHelp>
-								<Button title={t("Move selected mail to the chosen folder after review.", "核对后把选中邮件移到目标文件夹。")} variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
+								<Button title={t("Move selected mail directly to the chosen folder.", "将选中邮件直接移到指定文件夹。")} variant="secondary" size="sm" disabled={batchBusy || !moveTo} onClick={() => void runBatch("move", moveTo)}>{t("Move", "移动")}</Button>
 								</div>
 							</>
 						)}
@@ -569,7 +569,7 @@ export default function EmailListRoute() {
 												/>
 											</Tooltip>
 											<Tooltip content={t("Delete", "删除")} asChild>
-												<Button title={t("Move this mail to Trash; it can be restored from there.", "将邮件移到回收站，之后可从回收站恢复。")}
+												<Button title={t("Permanently delete this message after confirmation; it cannot be restored.", "确认后永久删除这封邮件，无法恢复。")}
 													variant="ghost"
 													shape="square"
 													size="sm"

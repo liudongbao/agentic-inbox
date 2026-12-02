@@ -116,7 +116,7 @@ export default function Header() {
 
 			{/* Search toggle button - mobile only, hidden when search is expanded */}
 			{!isSearchExpanded && (
-				<Button title={t("Search mail using the entered query and filters.", "按输入的条件和筛选项搜索邮件。")}
+				<Button title={t("Expand the search field so you can enter a query.", "展开搜索输入框，填写条件后再搜索。")}
 					variant="ghost"
 					shape="square"
 					size="sm"
