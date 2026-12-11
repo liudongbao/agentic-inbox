@@ -90,9 +90,8 @@ export async function handleReplyEmail(c: AppContext) {
 			]),
 		},
 		attachmentData,
+		{ mailboxId, originalId: originalEmail.id },
 	);
-
-	await stub.markThreadRead(thread_id);
 
 	return c.json({ id: messageId, status: "sent", delivery_status: "submitted" }, 202);
 }

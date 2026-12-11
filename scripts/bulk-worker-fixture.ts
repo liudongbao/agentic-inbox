@@ -6,6 +6,7 @@ import { hasMcpGrant, issueMcpGrant } from "../workers/mcp-access";
 import { Hono } from "hono";
 import { requireActiveMailbox, type MailboxContext } from "../workers/lib/mailbox";
 import { handleBulkForward } from "../workers/routes/bulk-forward";
+import { handleReplyEmail, handleForwardEmail } from "../workers/routes/reply-forward";
 import type { Env } from "../workers/types";
 export { MailboxDO };
 
@@ -21,7 +22,8 @@ export default {
 		const rejected = claims.indexOf("limit");
 		assert.equal(await stub.claimScopedAiDraft("ai-test:" + rejected, 6), "ok");
 
-		const addresses = ["contact@draft.example", "admin@draft.example"];
+		const draftDomain = crypto.randomUUID() + ".example";
+		const addresses = ["contact@" + draftDomain, "admin@" + draftDomain];
 		const noAi = { MAILBOX: env.MAILBOX, EMAIL_ADDRESSES: addresses } as Env;
 		const firstGrant = await issueMcpGrant(noAi, addresses[0]);
 		assert.equal(await hasMcpGrant(noAi, addresses[0], null), false);
@@ -70,6 +72,48 @@ export default {
 		await forwardStore.deleteEmail(forwardId, "trash");
 		assert.deepEqual(await (await submit()).json(), { status: "submitted", duplicate: true });
 		assert.equal(sent.calls, 1);
+
+		for (const scenario of ["latest", "explicit", "during-send", "after-send", "older", "failure", "forward"]) {
+			const replyStore = env.MAILBOX.get(env.MAILBOX.idFromName(crypto.randomUUID()));
+			const thread = crypto.randomUUID();
+			const sender = "sender@example.net";
+			const inbound = (id: string) => replyStore.createEmail("inbox", {
+				id, subject: "Customer question", sender, recipient: mailbox,
+				date: "2026-12-01T01:00:00Z", body: "Synthetic", thread_id: thread, message_id: id + "@example.net",
+			}, []);
+			await inbound("original");
+			if (scenario === "explicit") assert.equal(await replyStore.setSupportState(mailbox, "original", "pending", "original"), "saved");
+			if (scenario === "older") await inbound("newer");
+			const reply = new Hono<MailboxContext>();
+			reply.use("*", async (c, next) => { c.set("mailboxStub", replyStore); await next(); });
+			reply.post("/:mailboxId/:id", scenario === "forward" ? handleForwardEmail : handleReplyEmail);
+			const replyEnv = {
+				...noAi, EMAIL_ADDRESSES: [mailbox],
+				EMAIL: { send: async () => {
+					assert.equal((await replyStore.getEmail("original"))?.read, false);
+					if (scenario === "during-send") await inbound("newer");
+					if (scenario === "failure") throw Object.assign(new Error("Rejected"), { code: "E_RECIPIENT_NOT_ALLOWED" });
+					return { messageId: "reply@example.net" };
+				} },
+			} as unknown as Env;
+			const result = await reply.request("https://inbox.example/" + encodeURIComponent(mailbox) + "/original", {
+				method: "POST", headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ to: sender, from: mailbox, subject: "Re: Customer question", text: "Synthetic reply" }),
+			}, replyEnv);
+			assert.equal(result.status, scenario === "failure" ? 502 : 202, scenario + ": " + await result.text());
+			const handled = ["latest", "explicit", "after-send"].includes(scenario);
+			assert.equal((await replyStore.getSupportQueue(mailbox, handled ? "done" : "pending")).totalCount, 1, scenario);
+			assert.equal(Boolean((await replyStore.getEmail("original"))?.read), handled, scenario);
+			if (scenario === "after-send") {
+				await inbound("newer");
+				assert.equal((await replyStore.getSupportQueue(mailbox, "pending")).totalCount, 1, scenario);
+				assert.equal((await replyStore.getSupportQueue(mailbox, "done")).totalCount, 0, scenario);
+			}
+			if (["during-send", "after-send", "older"].includes(scenario)) {
+				assert.equal(Boolean((await replyStore.getEmail("newer"))?.read), false, scenario);
+			}
+		}
+
 		for (const address of addresses) {
 			const draftStore = env.MAILBOX.get(env.MAILBOX.idFromName(address));
 			const sourceId = crypto.randomUUID();
@@ -89,6 +133,8 @@ export default {
 			assert.deepEqual(JSON.parse(draft?.email_references ?? "null"), ["original@example.net"]);
 			assert.match(draft?.body ?? "", /&lt;script&gt;/);
 			assert.equal(await draftStore.countEmails({ folder: "sent" }), 0);
+			assert.equal((await draftStore.getSupportQueue(address, "pending")).totalCount, 1);
+			assert.equal(Boolean((await draftStore.getEmail(sourceId))?.read), false);
 			await assert.rejects(saveClientReplyDraft(noAi, address, original, "Duplicate"), /duplicate/);
 		}
 
@@ -160,6 +206,6 @@ export default {
         await stub.putReplyTemplate(template);
         assert.equal(await stub.manageMailDefinition({kind:'templates',action:'delete',expected:{...template,body:'Stale'}}),'changed');
         assert.equal(await stub.manageMailDefinition({kind:'templates',action:'delete',expected:template}),'ok');
-		return Response.json({ result: "PASS", protectedDraft: true, missingMove: false, normalMove: true, dedicatedDraftMove: true, searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
+		return Response.json({ result: "PASS", replyScenarios: 7, protectedDraft: true, missingMove: false, normalMove: true, dedicatedDraftMove: true, searchRows: 100, queueCount: 100, staleWrite: "changed", historicalRevision: "new", labelRevision: "new", ruleRevision: "new" });
 	},
 };

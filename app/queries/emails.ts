@@ -246,6 +246,7 @@ export function useSaveDraft() {
 
 export function useReplyToEmail() {
 	const invalidate = useInvalidateEmailData();
+	const client = useQueryClient();
 	return useMutation({
 		mutationFn: ({
 			mailboxId,
@@ -253,7 +254,13 @@ export function useReplyToEmail() {
 			email,
 		}: { mailboxId: string; emailId: string; email: unknown }) =>
 			api.replyToEmail(mailboxId, emailId, email),
-		onSuccess: (_data, { mailboxId }) => invalidate(mailboxId),
+		onSuccess: (_data, { mailboxId }) => {
+			invalidate(mailboxId);
+			void client.invalidateQueries({ queryKey: ["support-state", mailboxId] });
+			void client.invalidateQueries({ queryKey: ["support-queue", mailboxId] });
+			void client.invalidateQueries({ queryKey: ["search", mailboxId] });
+			void client.invalidateQueries({ queryKey: ["all-mail-search"] });
+		},
 	});
 }
 

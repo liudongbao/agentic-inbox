@@ -110,6 +110,8 @@ interface AttachmentData {
 	disposition?: string | null;
 }
 
+type SupportSnapshot = { thread_key: string; support_state: SupportState | null; last_inbound_id: string | null; last_inbound_date: string | null; last_inbound_sequence: number | null };
+
 const supportThreadsSql = (scope = "") => `
 WITH candidates AS (
 	SELECT id, subject, sender, recipient, date, read, starred, thread_id, direction, folder_id,
@@ -650,7 +652,7 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 
 	#getSupportSnapshot(mailboxId: string, emailId: string) {
-		return this.ctx.storage.sql.exec<{ thread_key: string; support_state: SupportState | null; last_inbound_id: string | null; last_inbound_date: string | null; last_inbound_sequence: number | null }>(`
+		return this.ctx.storage.sql.exec<SupportSnapshot>(`
 			${supportThreadsSql("AND COALESCE(thread_id, id) = (SELECT COALESCE(thread_id, id) FROM emails WHERE id = ?2 AND folder_id NOT IN ('draft', 'trash', 'spam'))")}
 			SELECT thread_key, support_state, last_inbound_id, last_inbound_date, last_inbound_sequence FROM support_queue`, mailboxId, emailId).toArray()[0];
 	}
@@ -673,14 +675,18 @@ export class MailboxDO extends DurableObject<Env> {
 		return row ? { state: row.support_state, revision: row.last_inbound_id } : null;
 	}
 
+	#writeSupportState(row: SupportSnapshot, state: SupportState) {
+		this.ctx.storage.sql.exec(`INSERT INTO support_threads (thread_key, state, last_inbound_id, last_inbound_date, last_inbound_sequence) VALUES (?, ?, ?, ?, ?)
+			ON CONFLICT(thread_key) DO UPDATE SET state = excluded.state, last_inbound_id = excluded.last_inbound_id, last_inbound_date = excluded.last_inbound_date, last_inbound_sequence = excluded.last_inbound_sequence`,
+			row.thread_key, state, row.last_inbound_id, row.last_inbound_date, row.last_inbound_sequence);
+	}
+
 	async setSupportState(mailboxId: string, emailId: string, state: SupportState, revision: string | null) {
 		return this.ctx.storage.transactionSync(() => {
 			const row = this.#getSupportSnapshot(mailboxId, emailId);
 			if (!row) return "missing";
 			if (row.last_inbound_id !== revision) return "changed";
-			this.ctx.storage.sql.exec(`INSERT INTO support_threads (thread_key, state, last_inbound_id, last_inbound_date, last_inbound_sequence) VALUES (?, ?, ?, ?, ?)
-				ON CONFLICT(thread_key) DO UPDATE SET state = excluded.state, last_inbound_id = excluded.last_inbound_id, last_inbound_date = excluded.last_inbound_date, last_inbound_sequence = excluded.last_inbound_sequence`,
-				row.thread_key, state, row.last_inbound_id, row.last_inbound_date, row.last_inbound_sequence);
+			this.#writeSupportState(row, state);
 			return "saved";
 		});
 	}
@@ -1164,6 +1170,7 @@ export class MailboxDO extends DurableObject<Env> {
 		folder: string,
 		email: EmailData,
 		attachments: AttachmentData[],
+		manualReply?: { mailboxId: string; originalId: string },
 	) {
 		// Resolve folder name or ID to the actual folder ID.
 		const folderRow = this.db
@@ -1197,6 +1204,19 @@ export class MailboxDO extends DurableObject<Env> {
 					"UPDATE support_receive_clock SET sequence = sequence + 1 WHERE id = 1 RETURNING sequence",
 				).one().sequence
 				: null;
+			if (isSent && manualReply) {
+				const snapshot = this.#getSupportSnapshot(manualReply.mailboxId, manualReply.originalId);
+				if (snapshot?.last_inbound_id === manualReply.originalId) {
+					this.#writeSupportState(snapshot, "done");
+					sql.exec(
+						"UPDATE emails SET read = 1 WHERE COALESCE(thread_id, id) = ? AND read = 0 AND folder_id NOT IN ('draft', 'trash', 'spam')",
+						snapshot.thread_key,
+					);
+				} else if (snapshot?.support_state === "pending") {
+					// Filing an outgoing reply to an older message must not hide a newer pending inbound.
+					this.#writeSupportState(snapshot, "pending");
+				}
+			}
 			// Sent emails are always read — the sender obviously knows what they wrote.
 			// This prevents sent replies from inflating thread_unread_count.
 			this.db
