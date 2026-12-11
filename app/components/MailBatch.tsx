@@ -2,11 +2,12 @@ import SelectHelp from "~/components/SelectHelp";
 // Modified from Cloudflare Agentic Inbox by the liudongbao fork.
 import { Button, Dialog, useKumoToastManager } from "@cloudflare/kumo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useInboxLocale } from "~/lib/inbox-locale";
 import { applyFollowupSnapshot, batchKey, runBatchItems } from "~/lib/mail-bulk-core";
 import { downloadAcrossMailboxes } from "~/lib/mailbox-batch";
 import api from "~/services/api";
+import type { SupportState } from "../../shared/support-workflow";
 import BulkForwardDialog from "./BulkForwardDialog";
 
 export type BatchMessage = { mailboxId: string; id: string; subject: string; sender?: string; recipient?: string; direction?: string|null; support_revision?: string | null; folder_id?: string | null; folder_name?: string };
@@ -16,7 +17,7 @@ type Snapshot = Awaited<ReturnType<typeof api.getSupportState>> | undefined;
 const field = "min-h-10 max-w-full rounded-md border border-kumo-line bg-kumo-base px-2 text-sm";
 
 /** Exact messages only. Folder/conversation batches keep their separate folder-aware runner. */
-export function useMailBatch(entries: BatchMessage[], scope: string, options?: { onBusyChange?: (busy: boolean) => void; onCompleted?: (rows: BatchMessage[], action: string) => void }) {
+export function useMailBatch(entries: BatchMessage[], scope: string, options?: { currentSupportState?: SupportState; onBusyChange?: (busy: boolean) => void; onCompleted?: (rows: BatchMessage[], action: string) => void }) {
 	const { t, folderLabel } = useInboxLocale();
 	const client = useQueryClient();
 	const toast = useKumoToastManager();
@@ -29,17 +30,18 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const [forward, setForward] = useState<{ scope: string; rows: BatchMessage[] }>();
 	const advancedId = useId();
-	const [action, setAction] = useState<Action>("read");
+	const [action, setAction] = useState<Action | "">("");
 	const [target, setTarget] = useState("");
 	const [due, setDue] = useState("");
-	const [preview, setPreview] = useState<{ scope: string; rows: BatchMessage[]; latest: BatchMessage[]; action: Action; target: string; due: number | null; revisions: Map<string, Snapshot> } | null>(null);
-	const scopeRef = useRef(scope); scopeRef.current = scope;
+	const [preview, setPreview] = useState<{ scope: { scope: string }; rows: BatchMessage[]; latest: BatchMessage[]; action: Action; target: string; due: number | null; revisions: Map<string, Snapshot> } | null>(null);
+	const scopeInstance = useMemo(() => ({ scope }), [scope]);
+	const scopeRef = useRef(scopeInstance); scopeRef.current = scopeInstance;
 	const snapshots = useRef(new Map<string, Promise<Snapshot>>());
 	useEffect(() => { setSelected(new Set()); setPreview(null); setForward(undefined); setAdvancedOpen(false); setFeedback(""); snapshots.current = new Map(); }, [scope]);
 	const rows = entries.filter(row => selected.has(batchKey(row)));
 	const mailboxIds = [...new Set(rows.map(row => row.mailboxId))];
 	const single = mailboxIds.length === 1 ? mailboxIds[0] : "";
-	useEffect(() => { setAction(previous => ["move", "label", "unlabel"].includes(previous) ? "read" : previous); setTarget(""); }, [single]);
+	useEffect(() => { setAction(previous => ["move", "label", "unlabel"].includes(previous) ? "" : previous); setTarget(""); }, [single]);
 	const folders = useQuery({ queryKey: ["folders", single], queryFn: () => api.listFolders(single), enabled: !!single });
 	const organization = useQuery({ queryKey: ["mail-organization", single, "settings"], queryFn: () => api.getOrganization(single), enabled: !!single });
 	const actions: [Action, string][] = [
@@ -51,6 +53,12 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 		["export", t("Export .eml", "导出 .eml")], ["attachments", t("Download attachments", "下载附件")],
 		...(single ? [["move", t("Move to folder", "移到文件夹")], ["label", t("Add label", "添加标签")], ["unlabel", t("Remove label", "移除标签")]] as [Action, string][] : []),
 	];
+	const availableActions = actions.filter(([value]) => value !== options?.currentSupportState);
+	const commonKeys = options?.currentSupportState
+		? ["read", "unread", "done", "pending", "waiting", "archive"]
+		: ["read", "unread", "done", "archive"];
+	const commonActions = availableActions.filter(([value]) => commonKeys.includes(value));
+	const additionalActions = availableActions.filter(([value]) => !commonKeys.includes(value));
 	const supportAction = (value: Action) => value === "pending" || value === "waiting" || value === "done";
 	function capture(row: BatchMessage) {
 		// The revision travels with the displayed row. A later GET must not authorize unseen mail.
@@ -67,11 +75,10 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 			aria-label={t(`Select ${row.subject || "message"} in ${row.mailboxId}`, `选择 ${row.mailboxId} 中的 ${row.subject || "无主题邮件"}`)}
 			onChange={event => toggle(row, event.target.checked)} />
 	</label>;
-	async function prepare(value: Action = action) {
-		if (lock.current || !rows.length) return;
+	async function prepare(value: Action | "" = action) {
+		if (lock.current || !rows.length || !value || !availableActions.some(([key]) => key === value)) return;
 		lock.current = true; setBusy(true); options?.onBusyChange?.(true); setFeedback("");
-		const originalScope = scope;
-		setAction(value);
+		const originalScope = scopeInstance;
 		try {
 			const revisions = new Map<string, Snapshot>();
 			if (supportAction(value)) await Promise.all(rows.map(async row => { revisions.set(batchKey(row), await snapshots.current.get(batchKey(row))); }));
@@ -101,7 +108,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 			setPreview(null); setFeedback(t("Selection scope changed. Review the batch again.", "选择范围已变化，请重新确认本批邮件。")); return;
 		}
 		lock.current = true; setBusy(true); options?.onBusyChange?.(true);
-		const plan = preview, originalScope = scope;
+		const plan = preview, originalScope = scopeInstance;
 		try {
 			if (plan.action === "export" || plan.action === "attachments") {
 				const downloaded = await downloadAcrossMailboxes(plan.rows, plan.action === "export", t("Selection exceeds 32 MB. Select fewer messages.", "所选内容超过 32 MB，请减少选择。"));
@@ -151,7 +158,7 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 			{rows.length > 0 && <>
 				<span className="text-sm">{t(`${rows.length} selected in ${mailboxIds.length} mailboxes`, `已选 ${mailboxIds.length} 个邮箱中的 ${rows.length} 封邮件`)}</span>
 				<div role="group" aria-label={t("Common actions", "常用操作")} className="flex flex-wrap gap-2">
-					{actions.filter(([value]) => ["read", "unread", "done", "archive"].includes(value)).map(([value, label]) => <Button key={value} size="sm" variant="secondary" disabled={busy || !!preview} onClick={() => void prepare(value)}>{label}</Button>)}
+					{commonActions.map(([value, label]) => <Button key={value} size="sm" variant="secondary" disabled={busy || !!preview} onClick={() => void prepare(value)}>{label}</Button>)}
 				</div>
 				<Button size="sm" variant={advancedOpen ? "secondary" : "ghost"} disabled={busy || !!preview} aria-expanded={advancedOpen} aria-controls={advancedOpen ? advancedId : undefined} onClick={() => setAdvancedOpen(open => !open)}>{t("More actions", "更多操作")}{advancedOpen ? " ▴" : " ▾"}</Button>
 				<Button title={t("Remove checkmarks without changing any messages or records.", "取消勾选，不修改邮件或资料。")} size="sm" variant="ghost" disabled={busy || !!preview} onClick={() => { setSelected(new Set()); setFeedback(""); }}>{t("Clear selection", "取消选择")}</Button>
@@ -160,15 +167,16 @@ export function useMailBatch(entries: BatchMessage[], scope: string, options?: {
 			{rows.length > 0 && advancedOpen && <div id={advancedId} role="group" aria-label={t("Additional batch actions", "更多批量操作")} className="mt-3 rounded-lg border border-kumo-line bg-kumo-recessed p-3">
 				<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
 				<SelectHelp className="flex-1" text={t('Choose an action, then review exact messages before confirming. Read and resolved are separate states; failed items are not automatically retried.','选择操作后先预览确切邮件再确认；已读与已处理不同，失败项不自动重试。')}> <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Action", "操作")}
-				<select className={field} disabled={busy || !!preview} aria-label={t("Batch action", "批量操作")} value={actions.some(([value]) => value === action) ? action : "read"} onChange={event => { setAction(event.target.value as Action); setTarget(""); }}>
-					{actions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+				<select className={field} disabled={busy || !!preview} aria-label={t("Batch action", "批量操作")} value={additionalActions.some(([value]) => value === action) ? action : ""} onChange={event => { setAction(event.target.value as Action); setTarget(""); }}>
+					<option value="" disabled>{t("Choose an action", "选择操作")}</option>
+					{additionalActions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
 				</select></label> </SelectHelp>
 				{needsTarget && single && <SelectHelp className="flex-1" text={t('Folder and label destinations belong to the current mailbox. Drafts are skipped when moving and remain editable in Drafts.','文件夹和标签属于当前邮箱；移动时跳过草稿，草稿仍可在草稿箱编辑。')}> <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-64">{t("Destination", "目标")}<select className={field} value={target} disabled={busy || !!preview} aria-label={t("Batch destination", "批量目标")} onChange={event => setTarget(event.target.value)}>
 					<option value="">{t("Choose destination", "选择目标")}</option>
 					{action === "move" ? folders.data?.filter(folder => !["sent", "draft"].includes(folder.id)).map(folder => <option key={folder.id} value={folder.id}>{folderLabel(folder.id, folder.name)}</option>) : organization.data?.labels.map(label => <option key={label.id} value={label.id}>{label.name}</option>)}
 				</select></label> </SelectHelp>}
 				{action === "snooze" && <label className="grid min-w-0 flex-1 gap-1.5 text-sm sm:max-w-72">{t("Reminder time (device timezone)", "提醒时间（设备时区）")}<input className={field} type="datetime-local" value={due} disabled={busy || !!preview} onInput={event => setDue(event.currentTarget.value)} onChange={event => setDue(event.target.value)} /></label>}
-				<Button size="sm" variant="primary" disabled={busy || !!preview || !actions.some(([value]) => value === action) || (needsTarget && (!single || !validTarget)) || (action === "snooze" && !(new Date(due).getTime() > Date.now()))} onClick={() => void prepare()}>{t("Review: ", "预览：")}{actions.find(([value]) => value === action)?.[1]}</Button>
+				<Button size="sm" variant="primary" disabled={busy || !!preview || !additionalActions.some(([value]) => value === action) || (needsTarget && (!single || !validTarget)) || (action === "snooze" && !(new Date(due).getTime() > Date.now()))} onClick={() => void prepare()}>{t("Review: ", "预览：")}{actions.find(([value]) => value === action)?.[1]}</Button>
 				<Button size="sm" variant="secondary" title={t("Review selected original messages and attachments before forwarding.", "转发前确认所选原件和附件范围。")}
 					disabled={busy || !!preview || rows.every(row => row.folder_id === "draft")} onClick={() => setForward({ scope, rows })}>
 					{t("Forward selected mail", "批量转发邮件")}</Button>

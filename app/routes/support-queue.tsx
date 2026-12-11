@@ -21,7 +21,7 @@ export default function SupportQueueRoute() {
 	const { selectedEmailId, selectEmail, isComposing, closePanel } = useUIStore();
 	const { data, isPending, isError } = useSupportQueue(mailboxId, state, page);
 	useEffect(() => { closePanel(); }, [mailboxId, closePanel]);
-	const batch = useMailBatch((data?.emails ?? []).map(email => ({ ...email, mailboxId: mailboxId! })), `${mailboxId}/${state}/${page}`);
+	const batch = useMailBatch((data?.emails ?? []).map(email => ({ ...email, mailboxId: mailboxId! })), `${mailboxId}/${state}/${page}`, { currentSupportState: state });
 	const entries: [SupportState, string][] = [
 		["pending", t("Needs reply", "待回复")],
 		["waiting", t("Waiting for customer", "等对方")],
